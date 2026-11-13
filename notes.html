@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phrase Notes — Okuma, Not & Araştırma Panosu</title>
+  <link rel="stylesheet" href="notes.css">
+  <script src="lib/pdf.min.js" defer></script>
+  <script src="content.js" defer></script>
+  <script src="notes.js" defer></script>
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Sol Kenar Çubuğu (Sidebar) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M9 7h6"/>
+            <path d="M9 11h4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Phrase Notes</h1>
+          <span class="subtitle">Okuma & Araştırma Panosu</span>
+        </div>
+      </div>
+
+      <!-- Tek Tıkla 5 Hazır Tema Seçici -->
+      <div class="nav-group theme-group">
+        <span class="nav-title">GÖRÜNÜM TEMASI</span>
+        <div id="theme-switcher" class="theme-switcher" role="radiogroup" aria-label="Hazır Tema Seçimi">
+          <button type="button" class="theme-pill active" data-theme="light" title="Klasik Açık Tema">☀️ Açık</button>
+          <button type="button" class="theme-pill" data-theme="dark" title="Gece / Obsidian Koyu Tema">🌙 Gece</button>
+          <button type="button" class="theme-pill" data-theme="sepia" title="Akademik Sepya / Kağıt Teması">📜 Sepya</button>
+          <button type="button" class="theme-pill" data-theme="nord" title="Nordic Okyanus Odak Teması">🌊 Nord</button>
+          <button type="button" class="theme-pill" data-theme="sage" title="Adaçayı / Doğa Yeşili Tema">🌿 Adaçayı</button>
+        </div>
+      </div>
+
+      <!-- Çalışma Modları -->
+      <nav class="nav-group" aria-label="Çalışma Modları">
+        <span class="nav-title">ÇALIŞMA ORTAMI</span>
+        <button type="button" class="nav-btn active" data-view="dashboard">
+          <span>📋 Tüm Notlar & Linkler</span>
+          <span id="nav-count-all" class="pill">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="reader">
+          <span>📖 PDF & Metin Tahtası</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="review">
+          <span>🧠 Tekrar Modu</span>
+        </button>
+      </nav>
+
+      <!-- Sade Çoklu Kullanıcı / Çalışma Profili Seçici -->
+      <div class="nav-group profile-group">
+        <div class="nav-title-row">
+          <span class="nav-title">ÇALIŞMA PROFİLİ</span>
+          <button id="add-profile-btn" type="button" class="mini-sidebar-btn" title="Yeni Çalışma Profili Ekle">+ Yeni</button>
+        </div>
+        <select id="profile-select" class="profile-select" aria-label="Çalışma Profili"></select>
+        <div id="new-profile-box" class="new-profile-box" hidden>
+          <input id="new-profile-input" type="text" placeholder="Profil adı (Örn: Tez)">
+          <button id="save-profile-btn" type="button" class="mini-sidebar-btn primary">Ekle</button>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <span class="nav-title">KATEGORİLER</span>
+        <div id="category-filters" class="filter-list">
+          <button type="button" class="filter-chip active" data-category="all">Tümü</button>
+          <button type="button" class="filter-chip" data-category="Ders Notu">📚 Ders Notu</button>
+          <button type="button" class="filter-chip" data-category="Yorum">💬 Yorum</button>
+          <button type="button" class="filter-chip" data-category="Önemli Tanım">⭐ Tanım</button>
+          <button type="button" class="filter-chip" data-category="Kelime / İfade">🔤 İfade</button>
+          <button type="button" class="filter-chip" data-category="Soru / Araştır">❓ Araştır</button>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <span class="nav-title">VURGU RENGİ</span>
+        <div id="color-filters" class="color-filter-row">
+          <button type="button" class="color-filter active" data-color="all">Tümü</button>
+          <button type="button" class="color-filter" data-color="blue">
+            <span class="dot blue"></span> Mavi
+          </button>
+          <button type="button" class="color-filter" data-color="yellow">
+            <span class="dot yellow"></span> Sarı
+          </button>
+          <button type="button" class="color-filter" data-color="green">
+            <span class="dot green"></span> Yeşil
+          </button>
+          <button type="button" class="color-filter" data-color="pink">
+            <span class="dot pink"></span> Pembe
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group sources-group">
+        <span class="nav-title">KAYNAKLAR & PDF'LER</span>
+        <div id="source-filters" class="source-list"></div>
+      </div>
+    </aside>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="main-content">
+      <!-- GÖRÜNÜM 1 & 3: Tüm Notlar Dashboard'u ve Tekrar Modu -->
+      <section id="notes-view" class="dashboard-section">
+        <section class="stats-grid" aria-label="Çalışma İstatistikleri">
+          <div class="stat-card">
+            <span class="stat-label">Toplam Vurgu & Not</span>
+            <strong id="stat-total" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Çalışılan Kaynak / PDF</span>
+            <strong id="stat-sources" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Bugün Eklenenler</span>
+            <strong id="stat-today" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Soru / Araştırılacaklar</span>
+            <strong id="stat-questions" class="stat-value">0</strong>
+          </div>
+        </section>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input id="search" type="search" placeholder="Cümle, not, araştırma linki veya PDF içinde ara...">
+          </div>
+          <div class="toolbar-actions">
+            <select id="sort-select" class="profile-select" aria-label="Sıralama">
+              <option value="newest">En yeni</option>
+              <option value="oldest">En eski</option>
+              <option value="alpha">A → Z</option>
+              <option value="updated">Son düzenlenen</option>
+            </select>
+            <div class="layout-switcher" role="group" aria-label="Görünüm Düzeni">
+              <button type="button" class="btn ghost layout-btn active" data-layout="grid" title="Kart Görünümü">⊞ Kart</button>
+              <button type="button" class="btn ghost layout-btn" data-layout="compact" title="Kompakt Liste Görünümü">☰ Liste</button>
+            </div>
+            <button id="toggle-new-note" type="button" class="btn primary">+ Yeni Not</button>
+            <button id="export-notes-btn" type="button" class="btn ghost" title="Filtrelenen notları .json olarak indir ve Markdown özetini kopyala">📤 Dışa Aktar</button>
+            <label class="btn ghost file-btn" tabindex="0" role="button" title=".json not paketini içe aktar">
+              📥 İçe Aktar
+              <input id="import-notes-file" type="file" accept=".json,application/json" hidden>
+            </label>
+          </div>
+        </div>
+
+        <!-- Sadeleştirilmiş Yeni Not & Araştırma Linki Paneli -->
+        <section id="new-note-panel" class="new-note-panel" hidden>
+          <form id="create-form">
+            <div class="form-row-split">
+              <label class="flex-1">
+                Vurgulanan Cümle / Kavram *
+                <input name="phrase" type="text" required placeholder="Örn: Self-Attention Mechanism veya önemli bir makale cümlesi...">
+              </label>
+              <label>
+                Kategori
+                <select name="category">
+                  <option value="Ders Notu">📚 Ders Notu</option>
+                  <option value="Yorum">💬 Yorum</option>
+                  <option value="Önemli Tanım">⭐ Önemli Tanım</option>
+                  <option value="Kelime / İfade">🔤 Kelime / İfade</option>
+                  <option value="Soru / Araştır">❓ Soru / Araştır</option>
+                </select>
+              </label>
+              <label>
+                Renk
+                <select name="color">
+                  <option value="blue">🔵 Mavi</option>
+                  <option value="yellow">🟡 Sarı</option>
+                  <option value="green">🟢 Yeşil</option>
+                  <option value="pink">🩷 Pembe</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              Kişisel Notun / Açıklama
+              <textarea name="meaning" rows="2" placeholder="Aldığın not, özet veya yorumun..."></textarea>
+            </label>
+            <input name="example" type="hidden" value="">
+
+            <div class="form-row-split">
+              <div class="form-links-editor flex-1">
+                <span class="field-label">🔗 Araştırma Linki (Yapıştırınca otomatik başlık alır)</span>
+                <div id="create-links-list" class="links-chip-list" hidden></div>
+                <div class="link-input-row">
+                  <input id="create-link-title" type="hidden" value="">
+                  <input id="create-link-url" type="text" class="link-url-field" placeholder="https://arxiv.org/abs/... veya makale linki yapıştır">
+                  <button id="create-link-add" type="button" class="btn ghost">+ Link Ekle</button>
+                </div>
+              </div>
+              <label class="source-title-label">
+                Kaynak / PDF Adı (İsteğe bağlı)
+                <input name="sourceTitle" type="text" placeholder="Örn: Makale.pdf">
+              </label>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="btn primary">Kaydet</button>
+              <button id="cancel-new-note" type="button" class="btn ghost">Vazgeç</button>
+            </div>
+          </form>
+        </section>
+
+        <div class="status-bar">
+          <p id="status" role="status"></p>
+          <span id="review-banner" class="review-banner" hidden>🧠 Tekrar Modu Aktif: Önce hatırlamaya çalış, sonra "Notu & Linkleri Göster"e tıkla.</span>
+        </div>
+
+        <section id="list" class="notes-grid" aria-label="Kayıtlı ifadeler ve ders notları"></section>
+      </section>
+
+      <!-- GÖRÜNÜM 2: PDF & Metin Çalışma Tahtası -->
+      <section id="reader-view" class="reader-section" hidden>
+        <header class="reader-toolbar">
+          <div class="reader-toolbar-left">
+            <label class="btn primary file-btn">
+              📂 PDF / Metin Aç
+              <input id="file-upload" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+            </label>
+            <div class="pdf-url-form">
+              <input id="pdf-url-input" type="text" placeholder="veya PDF URL'si yapıştır (https://...pdf)">
+              <button id="load-pdf-url" type="button" class="btn secondary">Yükle</button>
+            </div>
+            <button id="toggle-paste-box" type="button" class="btn ghost">✍️ Metin Yapıştır</button>
+            <button id="clear-reader" type="button" class="btn ghost">🔄 Örnek Metin</button>
+          </div>
+          <div class="reader-toolbar-right">
+            <div class="reader-font-controls" aria-label="Okuyucu Yazı Boyutu">
+              <button id="font-dec-btn" type="button" class="btn ghost font-btn" title="Yazıyı Küçült">A−</button>
+              <span id="font-size-label" class="font-size-label">16px</span>
+              <button id="font-inc-btn" type="button" class="btn ghost font-btn" title="Yazıyı Büyüt">A+</button>
+            </div>
+            <span class="pdf-tip">💡 Cümleyi seç → İkona tıkla → Vurgula & Link ekle</span>
+          </div>
+        </header>
+
+        <!-- Metin Yapıştırma / Düzenleme Kutusu -->
+        <section id="paste-modal" class="paste-modal" hidden>
+          <div class="paste-modal-inner">
+            <h3>✍️ Çalışma Metni veya Makale Özeti Yapıştır</h3>
+            <label>
+              Doküman / Makale Başlığı
+              <input id="doc-title-input" type="text" placeholder="Örn: Deep Learning Literature Review.pdf">
+            </label>
+            <label>
+              Metin İçeriği
+              <textarea id="doc-text-input" rows="6" placeholder="Üzerinde çalışmak, altını çizmek ve araştırma linkleri atamak istediğin metni buraya yapıştır..."></textarea>
+            </label>
+            <div class="actions">
+              <button id="apply-doc-text" type="button" class="btn primary">Çalışma Kağıdına Aktar</button>
+              <button id="cancel-paste-box" type="button" class="btn ghost">Kapat</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- İki Sütunlu PDF Önizleme + Etkileşimli Çalışma Kağıdı -->
+        <div class="reader-workspace">
+          <div id="pdf-frame-container" class="pdf-frame-container" hidden>
+            <div class="pdf-frame-header">
+              <strong id="pdf-filename">📕 Doküman.pdf</strong>
+              <span id="pdf-extract-status" class="extract-badge">PDF Metni Aktarıldı ✓</span>
+            </div>
+            <iframe id="pdf-viewer" class="pdf-viewer" title="PDF Görsel Önizleme"></iframe>
+          </div>
+
+          <div class="study-paper-wrapper">
+            <article id="study-paper" class="study-paper">
+              <header class="study-paper-header">
+                <h2 id="paper-title">Bilişsel Öğrenme ve Aktif Hatırlama (Örnek Çalışma Metni)</h2>
+                <p class="paper-subtitle">Herhangi bir cümleyi fareyle seçerek vurgulayabilir, kişisel not ve tıklanabilir araştırma linkleri ekleyebilirsin.</p>
+              </header>
+              <div id="paper-body" class="paper-body"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sade ve Ferah Dashboard Not Kartı Şablonu -->
+  <template id="card">
+    <article class="note-card" tabindex="-1">
+      <div class="card-top">
+        <div class="card-badges">
+          <span class="category-badge"></span>
+          <span class="color-pill"></span>
+          <span class="profile-badge" hidden></span>
+          <span class="page-badge" hidden></span>
+        </div>
+        <div class="card-meta">
+          <span class="date-label"></span>
+          <a class="scholar-link" target="_blank" rel="noopener noreferrer" title="Google Scholar'da Ara">🔍 Scholar</a>
+          <a class="source" target="_blank" rel="noopener noreferrer">Kaynağı aç ↗</a>
+        </div>
+      </div>
+
+      <blockquote class="phrase-highlight">
+        <h2 class="phrase-text"></h2>
+      </blockquote>
+
+      <div class="note-content">
+        <p class="meaning"></p>
+        <p class="example" hidden></p>
+        <div class="links-block" hidden>
+          <div class="card-links-list"></div>
+        </div>
+      </div>
+
+      <details class="answer" hidden>
+        <summary>Notu & Linkleri Göster</summary>
+        <div class="answer-body">
+          <p class="meaning-review"></p>
+          <p class="example-review" hidden></p>
+          <div class="card-links-review" hidden></div>
+        </div>
+      </details>
+
+      <div class="card-footer">
+        <button type="button" class="btn-small edit-toggle">✏️ Düzenle</button>
+        <button type="button" class="btn-small remove">🗑️ Sil</button>
+      </div>
+
+      <form class="edit-form" hidden>
+        <div class="form-row-split">
+          <label class="flex-1">
+            Kategori
+            <select name="category">
+              <option value="Ders Notu">📚 Ders Notu</option>
+              <option value="Yorum">💬 Yorum</option>
+              <option value="Önemli Tanım">⭐ Önemli Tanım</option>
+              <option value="Kelime / İfade">🔤 Kelime / İfade</option>
+              <option value="Soru / Araştır">❓ Soru / Araştır</option>
+            </select>
+          </label>
+          <label class="flex-1">
+            Renk
+            <select name="color">
+              <option value="blue">🔵 Mavi</option>
+              <option value="yellow">🟡 Sarı</option>
+              <option value="green">🟢 Yeşil</option>
+              <option value="pink">🩷 Pembe</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Kişisel Notun
+          <textarea name="meaning" rows="2" placeholder="Notun veya açıklaman..."></textarea>
+        </label>
+        <input type="hidden" name="example" value="">
+        <div class="form-links-editor">
+          <span class="field-label">🔗 Araştırma Linkleri</span>
+          <div class="edit-links-list links-chip-list" hidden></div>
+          <div class="link-input-row">
+            <input type="hidden" name="editLinkTitle" value="">
+            <input type="text" name="editLinkUrl" class="link-url-field" placeholder="https://... araştırma linki yapıştır">
+            <button type="button" class="btn ghost edit-link-add">+ Ekle</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn primary">Kaydet</button>
+          <button type="button" class="btn ghost cancel-edit">Kapat</button>
+        </div>
+      </form>
+    </article>
+  </template>
+</body>
+</html>
