@@ -1,4 +1,4 @@
-// Bağımlılıksız chrome.* + DOM mock'ları ve kaynak dosyaları vm içinde yükleyen yardımcılar.
+﻿// Bağımlılıksız chrome.* + DOM mock'ları ve kaynak dosyaları vm içinde yükleyen yardımcılar.
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -61,11 +61,16 @@ function makeEl(tag = "div") {
     getBoundingClientRect: () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     querySelector: (sel) => cache(base.__q, sel),
     querySelectorAll: () => [],
+    getElementById: (id) => cache(base.__q, '#' + id),
     cloneNode: () => makeEl(tag),
     insertAdjacentElement() {}, insertBefore(c) { return base.appendChild(c); },
     attachShadow() { return makeEl("shadow"); },
   };
   base.__q = {};
+  base.elements = new Proxy({}, { get: (t, k) => (typeof k === 'string' ? cache(base.__q, 'elements.' + k) : undefined) });
+  for (const p of ["parentElement", "parentNode", "nextElementSibling", "previousElementSibling", "firstElementChild", "lastElementChild", "offsetParent"]) {
+    let v; Object.defineProperty(base, p, { get: () => (v ||= makeEl(p)), set: (x) => (v = x), configurable: true });
+  }
   base.content = { cloneNode: () => makeEl("fragment"), firstElementChild: null };
   return base;
 }
@@ -177,6 +182,9 @@ function loadScript(name, { chrome = makeChrome(), extra = {}, location } = {}) 
     __blobs: blobs,
     ...extra,
   };
+  for (const k of Object.keys(window)) if (!(k in sandbox)) sandbox[k] = window[k];
+  Object.assign(sandbox, { addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, scrollTo() {}, open() {}, alert() {}, confirm: () => true, prompt: () => null });
+  sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   sandbox.self = sandbox;
   sandbox.URL = Object.assign(URL, { createObjectURL: () => "blob:mock", revokeObjectURL() {} });
@@ -191,3 +199,7 @@ const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 10) { for (let i = 0; i < n; i++) await tick(); }
 
 module.exports = { ROOT, makeEl, makeDocument, makeChrome, loadScript, readSrc, tick, settle };
+
+
+
+

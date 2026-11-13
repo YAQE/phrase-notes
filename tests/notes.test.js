@@ -1,0 +1,206 @@
+﻿const test = require("node:test");
+const assert = require("node:assert/strict");
+const { makeChrome, loadScript, settle } = require("./helpers/env");
+
+function boot(initial = {}) {
+  const chrome = makeChrome(initial);
+  const ctx = loadScript("notes.js", { chrome });
+  return { chrome, ctx };
+}
+const has = (ctx, name) => { try { return typeof ctx.eval(`typeof ${name}`) === "string" && ctx.eval(`typeof ${name}`) === "function"; } catch { return false; } };
+
+test("notes.js: DOM mock ile hatasız yüklenir ve bootstrap tamamlanır", async () => {
+  const { ctx } = boot();
+  await settle(30);
+  assert.ok(has(ctx, "sanitizeLinkItem"));
+});
+
+test("sanitizeLinkItem: tehlikeli şemaları reddeder", () => {
+  const { ctx } = boot();
+  for (const u of ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,x", "vbscript:x", "file:///etc/passwd", "chrome://settings", "chrome-extension://abc/x", "about:blank", "blob:http://a/b", ""]) {
+    assert.equal(ctx.sanitizeLinkItem(u, "t"), null, u);
+  }
+});
+
+test("sanitizeLinkItem: şemasız URL'ye https ekler, başlık üretir/kırpar", () => {
+  const { ctx } = boot();
+  const a = ctx.sanitizeLinkItem("www.example.com/docs/page", "");
+  assert.equal(a.url, "https://www.example.com/docs/page");
+  assert.equal(a.title, "example.com/docs/page");
+  const b = ctx.sanitizeLinkItem("http://localhost:3000/x", "Yerel");
+  assert.equal(b.url, "http://localhost:3000/x");
+  assert.equal(b.title, "Yerel");
+  const c = ctx.sanitizeLinkItem("https://a.com/", "x".repeat(200));
+  assert.equal(c.title.length, 80);
+  assert.equal(ctx.sanitizeLinkItem("nodots", ""), null);
+  const d = ctx.sanitizeLinkItem("https://a.com/" + "p".repeat(50), "");
+  assert.ok(d.title.endsWith("…"));
+});
+
+test("sanitizeLinksArray: dizi değilse boş, yinelenenleri ve geçersizleri eler", () => {
+  const { ctx } = boot();
+  assert.equal(ctx.sanitizeLinksArray(null).length, 0);
+  assert.equal(ctx.sanitizeLinksArray("x").length, 0);
+  const r = ctx.sanitizeLinksArray([{ url: "a.com", title: "A" }, { url: "https://a.com/", title: "dup" }, null, 5, { url: "javascript:1" }, { url: "b.org" }]);
+  assert.deepEqual(Array.from(r, (x) => x.url), ["https://a.com/", "https://b.org/"]);
+});
+
+function importFile(ctx, payload) {
+  const text = typeof payload === "string" ? payload : JSON.stringify(payload);
+  const input = ctx.document.querySelector("#import-notes-file");
+  const ev = { target: { files: [{ text: async () => text }], value: "x" } };
+  return input.fire("change", ev).then(() => settle(20));
+}
+const notesIn = (chrome) => Object.entries(chrome.__data).filter(([k]) => k.startsWith("note:"));
+const status = (ctx) => ctx.document.querySelector("#status").textContent;
+
+test("import: {notes:[...]} paketini doğrular ve şemaya uygun kaydeder", async () => {
+  const { chrome, ctx } = boot();
+  await settle(30);
+  await importFile(ctx, { app: "Phrase Notes", notes: [
+    { key: "note:abc", phrase: "  break the ice ", meaning: "buz kır", example: "e", source: "https://a.com", color: "red", category: "Kelime", links: [{ url: "a.com", title: "A" }, { url: "javascript:1" }], profileId: "p2", createdAt: 1700000000000 },
+    { phrase: "no extras" },
+  ] });
+  const n = notesIn(chrome);
+  assert.equal(n.length, 2);
+  const a = chrome.__data["note:abc"];
+  assert.equal(a.phrase, "break the ice");
+  assert.equal(a.profileId, "p2");
+  assert.equal(a.createdAt, 1700000000000);
+  assert.equal(a.links.length, 1);
+  const b = n.find(([k]) => k !== "note:abc")[1];
+  assert.equal(b.color, "blue");
+  assert.equal(b.category, "Ders Notu");
+  assert.equal(b.profileId, "default");
+  assert.equal(b.links.length, 0);
+  assert.equal(typeof b.createdAt, "number");
+});
+
+test("import: geçersiz öğeleri, tehlikeli source'u ve uzun alanları temizler", async () => {
+  const { chrome, ctx } = boot();
+  await settle(30);
+  await importFile(ctx, [
+    { phrase: 5 }, { phrase: "   " }, null, "str",
+    { key: "evil:1", phrase: "p", source: "javascript:alert(1)", color: "neon", meaning: "m".repeat(9000), profileId: "all" },
+  ]);
+  const n = notesIn(chrome);
+  assert.equal(n.length, 1);
+  const v = n[0][1];
+  assert.ok(n[0][0].startsWith("note:"), "geçersiz key yeniden üretilmeli");
+  assert.equal(v.source, "");
+  assert.equal(v.color, "blue");
+  assert.equal(v.meaning.length, 4000);
+  assert.equal(v.profileId, "default");
+});
+
+test("import: ham storage dökümü (note:* anahtarları) kabul edilir", async () => {
+  const { chrome, ctx } = boot();
+  await settle(30);
+  await importFile(ctx, { "note:x1": { phrase: "dump" }, other: { phrase: "no" }, "note:bad": 3 });
+  assert.deepEqual(notesIn(chrome).map(([k]) => k), ["note:x1"]);
+});
+
+test("import: bozuk JSON mevcut veriyi bozmaz, hata mesajı verir", async () => {
+  const { chrome, ctx } = boot({ "note:keep": { phrase: "keep", createdAt: 1 } });
+  await settle(30);
+  await importFile(ctx, "{not json");
+  assert.equal(notesIn(chrome).length, 1);
+  assert.match(status(ctx), /ba[sş]ar[ıi]s[ıi]z|ge[cç]ersiz/i);
+});
+
+test("import: geçerli kayıt yoksa hiçbir şey yazmaz", async () => {
+  const { chrome, ctx } = boot();
+  await settle(30);
+  await importFile(ctx, { notes: [{ foo: 1 }] });
+  assert.equal(notesIn(chrome).length, 0);
+});
+
+test("import: aynı key mevcut notu üzerine yazar, diğerlerine dokunmaz (birleştirme)", async () => {
+  const { chrome, ctx } = boot({ "note:old": { phrase: "old", createdAt: 5 }, "note:dup": { phrase: "v1", createdAt: 5 } });
+  await settle(30);
+  await importFile(ctx, { notes: [{ key: "note:dup", phrase: "v2" }, { key: "note:new", phrase: "n" }] });
+  assert.equal(chrome.__data["note:old"].phrase, "old");
+  assert.equal(chrome.__data["note:dup"].phrase, "v2");
+  assert.ok(chrome.__data["note:new"]);
+});
+
+test("export: görünür notları şemalı JSON paket olarak indirir", async () => {
+  const { chrome, ctx } = boot({ "note:e1": { phrase: "exp", meaning: "m", links: [{ url: "a.com", title: "A" }], createdAt: 10 } });
+  await settle(30);
+  // addCard mock'ta gerçek kart üretmez; görünür kartları taklit et.
+  const list = ctx.document.querySelector("#list");
+  list.children.length = 0;
+  list.children.push({ hidden: false, id: "note:e1" });
+  await ctx.document.querySelector("#export-notes-btn").fire("click");
+  await settle(10);
+  const blob = ctx.__blobs.at(-1);
+  assert.ok(blob, "Blob üretilmedi");
+  const payload = JSON.parse(blob.parts.join(""));
+  assert.equal(payload.app, "Phrase Notes");
+  assert.ok(payload.exportedAt && payload.version);
+  assert.equal(payload.notes.length, 1);
+  assert.equal(payload.notes[0].key, "note:e1");
+  assert.equal(payload.notes[0].links[0].url, "https://a.com/");
+});
+
+test("export → import gidiş-dönüş veriyi korur", async () => {
+  const src = { "note:r1": { phrase: "round", meaning: "trip", example: "ex", source: "https://s.com/a", pageTitle: "PT", links: [{ title: "L", url: "https://l.com/" }], profileId: "default", color: "green", category: "Kelime", createdAt: 123 } };
+  const a = boot(src);
+  await settle(30);
+  const list = a.ctx.document.querySelector("#list");
+  list.children.length = 0;
+  list.children.push({ hidden: false, id: "note:r1" });
+  await a.ctx.document.querySelector("#export-notes-btn").fire("click");
+  const json = a.ctx.__blobs.at(-1).parts.join("");
+  const b = boot();
+  await settle(30);
+  await importFile(b.ctx, json);
+  const got = b.chrome.__data["note:r1"];
+  assert.ok(got);
+  for (const k of ["phrase", "meaning", "example", "source", "pageTitle", "profileId", "color", "category", "createdAt"]) assert.equal(got[k], src["note:r1"][k], k);
+  assert.equal(JSON.stringify(got.links), JSON.stringify(src["note:r1"].links));
+});
+
+test("buildMarkdownSummary: başlık, link ve kaynak biçimi", () => {
+  const { ctx } = boot();
+  const md = ctx.buildMarkdownSummary([{ phrase: "hi", meaning: "selam", category: "Kelime", source: "https://a.com/x", links: [{ url: "b.com", title: "B" }] }]);
+  assert.match(md, /### .*"hi"/);
+  assert.match(md, /\*\*Kategori:\*\* Kelime/);
+  assert.match(md, /\[B\]\(https:\/\/b\.com\/\)/);
+});
+
+test("storage.onChanged: not değişimi dinleyicisi kayıtlı (sekmeler arası yansıtma)", async () => {
+  const { chrome } = boot();
+  await settle(30);
+  assert.ok(chrome.storage.onChanged.listeners.length >= 1);
+});
+
+test("getAllNotesEntries: yalnız geçerli note:* kayıtları, yeniden eskiye sıralı", async () => {
+  const { ctx } = boot({ "note:a": { phrase: "a", createdAt: 1 }, "note:b": { phrase: "b", createdAt: 9 }, "note:c": { nophrase: 1 }, profiles: [], "x": { phrase: "z" } });
+  await settle(30);
+  const e = await ctx.getAllNotesEntries();
+  assert.deepEqual(Array.from(e, ([k]) => k), ["note:b", "note:a"]);
+});
+
+
+
+test("import: yeni (opsiyonel) tekrar alanları reviewLast/reviewCount/lastReviewedAt korunur", async () => {
+  const { chrome, ctx } = boot();
+  await settle(30);
+  await importFile(ctx, { notes: [{ key: "note:rv", phrase: "p", reviewLast: "unknown", reviewCount: 3, lastReviewedAt: 1700000000000 }] });
+  const n = chrome.__data["note:rv"];
+  assert.ok(n);
+  assert.equal(n.reviewLast, "unknown");
+  assert.equal(n.reviewCount, 3);
+  assert.equal(n.lastReviewedAt, 1700000000000);
+});
+
+test("import birleştirme: yerelde daha yeni kayıt varsa üzerine yazılmaz", async () => {
+  const { chrome, ctx } = boot({ "note:m": { phrase: "local", createdAt: 1, updatedAt: 2000 } });
+  await settle(30);
+  await importFile(ctx, { notes: [{ key: "note:m", phrase: "older", updatedAt: 1000 }] });
+  assert.equal(chrome.__data["note:m"].phrase, "local");
+  await importFile(ctx, { notes: [{ key: "note:m", phrase: "newer", updatedAt: 3000 }] });
+  assert.equal(chrome.__data["note:m"].phrase, "newer");
+  assert.equal(chrome.__data["note:m"].createdAt, 1, "createdAt korunmalı");
+});

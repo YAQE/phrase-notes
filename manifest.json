@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Phrase Notes",
   "version": "0.2.0",
-  "description": "Save expressions from the web and PDFs with your own notes and clickable research links.",
+  "description": "Save quotes, notes and ideas from web pages and PDFs, and review them anytime with interactive recall mode.",
   "permissions": [
     "contextMenus",
     "storage",

@@ -81,20 +81,24 @@ const COLOR_LABELS = {
 
 const DEFAULT_PROFILES = [
   { id: "default", name: "👤 Kişisel / Genel" },
-  { id: "academic", name: "🎓 Akademik Araştırma" },
-  { id: "course", name: "📚 Ders & Sınav" },
+  { id: "academic", name: "💼 İş & Proje" },
+  { id: "course", name: "🎓 Okul & Ders" },
   { id: "collab", name: "🤝 Ortak Çalışma" }
 ];
 
 const DEFAULT_STUDY_TEXT = {
-  title: "Bilişsel Öğrenme ve Aktif Hatırlama (Örnek Çalışma Metni)",
-  content: `Spaced repetition and active recall are two of the most effective evidence-based techniques for long-term retention during academic study.
+  title: "Aktif Hatırlama Üzerine (Örnek Metin)",
+  content: `Spaced repetition and active recall are two of the most effective techniques for remembering what you read, whether you are studying, working, learning a language or simply reading for pleasure.
 
-When reading a textbook, scientific paper, or PDF lecture slide, passive reading often creates an illusion of competence. By contrast, selecting key expressions, highlighting core definitions, and attaching your own commentary or research links forces the brain to encode information deeply.
+Passive reading often creates an illusion of competence. By contrast, selecting key passages, highlighting definitions, and adding your own comments and links forces the brain to encode information more deeply.
 
-Bu metin üzerinde hemen deneme yapabilirsin: Yukarıdaki İngilizce veya Türkçe herhangi bir cümleyi ya da kelimeyi fareyle seç, beliren mavi Phrase Notes ikonuna tıkla, rengini seçip ders notunu ve araştırma linkini (örneğin arxiv.org veya scholar.google.com) kaydet. Kaydettiğin cümlenin altı otomatik olarak çizilecek ve fareyle üzerine geldiğinde (hover) aldığın not ile tıklanabilir araştırma linkleri görünecek!`
+Bu metin üzerinde hemen deneme yapabilirsin: Yukarıdaki herhangi bir cümleyi ya da kelimeyi fareyle seç, beliren Phrase Notes ikonuna tıkla, rengini seçip notunu ve istersen bir link ekleyerek kaydet. Kaydettiğin metnin altı otomatik olarak çizilecek ve üzerine geldiğinde notun ile linkler görünecek!`
 };
 
+const reviewedThisSession = new Set();
+let reviewOnlyUnknown = false;
+let ignoreChangesUntil = 0;
+let toastTimer = null;
 let activeView = "dashboard"; // "dashboard" | "reader" | "review"
 let activeCategory = "all";
 let activeColor = "all";
@@ -287,6 +291,17 @@ function renderReadonlyLinksChips(containerEl, linksArray) {
     containerEl.append(a);
   }
   return true;
+}
+
+const CATEGORY_LABELS = {
+  "Ders Notu": "📌 Not",
+  "Yorum": "💭 Fikir",
+  "Önemli Tanım": "⭐ Önemli",
+  "Kelime / İfade": "🔤 Kavram",
+  "Soru / Araştır": "❓ Soru / Yapılacak"
+};
+function categoryLabel(c) {
+  return CATEGORY_LABELS[c] || c;
 }
 
 function getProfileName(profileId) {
@@ -495,9 +510,14 @@ function renderSourceFilters(entries) {
 function updateView() {
   const isReview = activeView === "review";
   reviewBanner.hidden = !isReview;
+  for (const el of document.querySelectorAll(".stats-grid, #toggle-new-note, .layout-switcher, #sort-select")) el.hidden = isReview;
+  if (isReview) document.querySelector("#new-note-panel").hidden = true;
+  for (const el of list.querySelectorAll(".card-footer")) el.hidden = isReview;
 
   const query = search.value.trim().toLocaleLowerCase("tr");
   let visible = 0;
+  let reviewTotal = 0;
+  let reviewDone = 0;
 
   for (const card of list.children) {
     const matchesProfile =
@@ -507,13 +527,15 @@ function updateView() {
     const matchesColor = activeColor === "all" || card.dataset.color === activeColor;
     const matchesSource = activeSource === "all" || card.dataset.sourceLabel === activeSource;
 
-    card.hidden = !(
-      matchesProfile &&
-      matchesQuery &&
-      matchesCategory &&
-      matchesColor &&
-      matchesSource
-    );
+    const baseMatch =
+      matchesProfile && matchesQuery && matchesCategory && matchesColor && matchesSource;
+    if (baseMatch) {
+      reviewTotal++;
+      if (reviewedThisSession.has(card.id)) reviewDone++;
+    }
+    const matchesUnknown =
+      !isReview || !reviewOnlyUnknown || card.dataset.reviewLast === "unknown";
+    card.hidden = !(baseMatch && matchesUnknown);
 
     const profileBadge = card.querySelector(".profile-badge");
     if (profileBadge) {
@@ -529,9 +551,12 @@ function updateView() {
     if (!card.hidden) visible++;
   }
 
+  renderReviewProgress(isReview, reviewDone, reviewTotal);
+  renderEmptyState(list.children.length, visible);
+
   if (!list.children.length) {
     status.textContent =
-      "Henüz kayıtlı ders notu yok. Bir web sayfasında veya PDF & Metin Tahtası'nda metni seçip Phrase Notes ikonuna tıklayarak başlayabilirsin.";
+      "Henüz kayıtlı not yok. Bir web sayfasında veya PDF & Metin Tahtası'nda metni seçip Phrase Notes ikonuna tıklayarak başlayabilirsin.";
   } else {
     status.textContent = visible
       ? `${visible} çalışma notu gösteriliyor`
@@ -539,8 +564,122 @@ function updateView() {
   }
 }
 
-function addCard(key, note) {
-  const card = template.content.firstElementChild.cloneNode(true);
+function ensureUiBits() {
+  if (!document.querySelector("#review-progress")) {
+    const box = document.createElement("div");
+    box.id = "review-progress";
+    box.className = "review-progress";
+    box.hidden = true;
+    box.innerHTML =
+      '<span class="rp-text" role="status"></span>' +
+      '<button type="button" class="btn-small rp-unknown"></button>' +
+      '<button type="button" class="btn-small rp-reset">Oturumu sıfırla</button>';
+    reviewBanner.insertAdjacentElement("afterend", box);
+    box.querySelector(".rp-unknown").addEventListener("click", () => {
+      reviewOnlyUnknown = !reviewOnlyUnknown;
+      updateView();
+    });
+    box.querySelector(".rp-reset").addEventListener("click", () => {
+      reviewedThisSession.clear();
+      reviewOnlyUnknown = false;
+      for (const c of list.children) c.classList.remove("reviewed");
+      updateView();
+    });
+  }
+  if (!document.querySelector("#empty-state")) {
+    const el = document.createElement("div");
+    el.id = "empty-state";
+    el.className = "empty-state";
+    el.hidden = true;
+    list.insertAdjacentElement("afterend", el);
+  }
+  if (!document.querySelector("#toast")) {
+    const t = document.createElement("div");
+    t.id = "toast";
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.hidden = true;
+    document.body.append(t);
+  }
+}
+
+function showToast(message, actionLabel, onAction, ms = 8000) {
+  ensureUiBits();
+  const t = document.querySelector("#toast");
+  clearTimeout(toastTimer);
+  t.replaceChildren();
+  const span = document.createElement("span");
+  span.textContent = message;
+  t.append(span);
+  if (actionLabel) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = actionLabel;
+    b.addEventListener("click", () => {
+      t.hidden = true;
+      onAction();
+    });
+    t.append(b);
+  }
+  t.hidden = false;
+  toastTimer = setTimeout(() => (t.hidden = true), ms);
+}
+
+function renderReviewProgress(isReview, done, total) {
+  ensureUiBits();
+  const box = document.querySelector("#review-progress");
+  box.hidden = !isReview;
+  if (!isReview) return;
+  const unknown = [...list.children].filter((c) => c.dataset.reviewLast === "unknown").length;
+  box.querySelector(".rp-text").textContent =
+    total && done >= total
+      ? `Tebrikler! ${total}/${total} not tekrar edildi 🎉`
+      : `İlerleme: ${done} / ${total} tekrar edildi`;
+  const ub = box.querySelector(".rp-unknown");
+  ub.textContent = reviewOnlyUnknown ? "Hepsini göster" : `Sadece bilemediklerim (${unknown})`;
+  ub.setAttribute("aria-pressed", String(reviewOnlyUnknown));
+}
+
+function renderEmptyState(totalCards, visible) {
+  ensureUiBits();
+  const el = document.querySelector("#empty-state");
+  el.replaceChildren();
+  el.hidden = visible > 0;
+  if (visible > 0) return;
+  const h = document.createElement("p");
+  h.className = "empty-title";
+  const sub = document.createElement("p");
+  sub.className = "empty-sub";
+  if (!totalCards) {
+    h.textContent = "Henüz notun yok 📝";
+    sub.textContent =
+      "Bir web sayfasında bir kelime, alıntı veya cümle seç, çıkan Phrase Notes ikonuna tıkla, notunu yaz ve kaydet. Burada gözden geçirip tekrar modunda hatırlama çalışması yapabilirsin. Yedeğin varsa Ayarlar & Araçlar > İçe Aktar ile geri yükle.";
+    el.append(h, sub);
+    return;
+  }
+  h.textContent = "Filtrelere uygun not bulunamadı.";
+  sub.textContent = "Aramayı veya filtreleri temizleyip tekrar dene.";
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn ghost";
+  b.textContent = "Filtreleri temizle";
+  b.addEventListener("click", clearAllFilters);
+  el.append(h, sub, b);
+}
+
+function clearAllFilters() {
+  search.value = "";
+  activeCategory = "all";
+  activeColor = "all";
+  activeSource = "all";
+  reviewOnlyUnknown = false;
+  categoryButtons.forEach((b) => b.classList.toggle("active", b.dataset.category === "all"));
+  colorButtons.forEach((b) => b.classList.toggle("active", b.dataset.color === "all"));
+  renderSourceFilters(allNotesCache);
+  updateView();
+}
+
+function addCard(key, note) {  const card = template.content.firstElementChild.cloneNode(true);
   const categoryBadge = card.querySelector(".category-badge");
   const colorPill = card.querySelector(".color-pill");
   const profileBadge = card.querySelector(".profile-badge");
@@ -582,7 +721,7 @@ function addCard(key, note) {
     if (!rawUrl) return { empty: true, ok: true };
     const clean = sanitizeLinkItem(rawUrl, rawTitle);
     if (!clean) {
-      status.textContent = "Geçerli bir araştırma linki girin (https://...).";
+      status.textContent = "Geçerli bir link girin (https://...).";
       return { empty: false, ok: false };
     }
     if (!editLinksState.some((l) => l.url === clean.url)) {
@@ -614,6 +753,8 @@ function addCard(key, note) {
     const validLinks = sanitizeLinksArray(note.links);
     const linksSearchText = validLinks.map((l) => `${l.title} ${l.url}`).join(" ");
 
+    card.dataset.reviewLast = note.reviewLast || "";
+    card.classList.toggle("reviewed", reviewedThisSession.has(card.id));
     card.dataset.color = color;
     card.dataset.category = category;
     card.dataset.profileId = profileId;
@@ -629,7 +770,7 @@ function addCard(key, note) {
       .join(" ")
       .toLocaleLowerCase("tr");
 
-    categoryBadge.textContent = category;
+    categoryBadge.textContent = categoryLabel(category);
     colorPill.textContent = colorInfo.label;
     colorPill.style.backgroundColor = colorInfo.bg;
     colorPill.style.color = colorInfo.text;
@@ -693,6 +834,45 @@ function addCard(key, note) {
 
   populateCard();
 
+  const answerEl = card.querySelector(".answer");
+  if (answerEl) {
+    const rv = document.createElement("div");
+    rv.className = "review-actions";
+    for (const [result, label] of [["known", "✓ Bildim"], ["unknown", "✗ Bilemedim"]]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn-small review-" + result;
+      b.textContent = label;
+      b.addEventListener("click", async () => {
+        const updated = {
+          ...note,
+          reviewLast: result,
+          reviewCount: (Number(note.reviewCount) || 0) + 1,
+          lastReviewedAt: Date.now()
+        };
+        ignoreChangesUntil = Date.now() + 1000;
+        try {
+          await storage.set({ [key]: updated });
+        } catch {
+          status.textContent = "Tekrar sonucu kaydedilemedi.";
+          return;
+        }
+        note = updated;
+        card.dataset.reviewLast = result;
+        reviewedThisSession.add(key);
+        card.classList.add("reviewed");
+        answerEl.open = false;
+        updateView();
+        const next = [...list.children].find(
+          (c) => !c.hidden && !reviewedThisSession.has(c.id)
+        );
+        if (next) next.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      rv.append(b);
+    }
+    answerEl.append(rv);
+  }
+
   editToggle.addEventListener("click", () => {
     editForm.hidden = !editForm.hidden;
     if (!editForm.hidden) {
@@ -726,7 +906,7 @@ function addCard(key, note) {
       populateCard();
       editForm.hidden = true;
       await refreshAllStatsAndFilters();
-      status.textContent = "Not ve araştırma linkleri güncellendi ✓";
+      status.textContent = "Not ve linkler güncellendi ✓";
     } catch {
       status.textContent = "Not güncellenemedi.";
     } finally {
@@ -735,13 +915,20 @@ function addCard(key, note) {
   });
 
   removeBtn.addEventListener("click", async () => {
-    if (!confirm("Bu vurgu ve ders notu silinsin mi?")) return;
     removeBtn.disabled = true;
     try {
+      const backup = note;
+      ignoreChangesUntil = Date.now() + 1000;
       await storage.remove(key);
       card.remove();
       await refreshAllStatsAndFilters();
       window.dispatchEvent(new CustomEvent("phrase-notes:refresh-highlights"));
+      showToast("Not silindi.", "Geri al", async () => {
+        await storage.set({ [key]: backup });
+        await loadNotes();
+        window.dispatchEvent(new CustomEvent("phrase-notes:refresh-highlights"));
+        status.textContent = "Not geri yüklendi ✓";
+      });
     } catch {
       status.textContent = "Not silinemedi.";
       removeBtn.disabled = false;
@@ -868,7 +1055,7 @@ function tryAddPendingCreateLink() {
   if (!rawUrl) return { empty: true, ok: true };
   const clean = sanitizeLinkItem(rawUrl, rawTitle);
   if (!clean) {
-    status.textContent = "Geçerli bir araştırma linki girin (https://...).";
+    status.textContent = "Geçerli bir link girin (https://...).";
     return { empty: false, ok: false };
   }
   if (!createFormLinks.some((l) => l.url === clean.url)) {
@@ -918,7 +1105,7 @@ createForm.addEventListener("submit", async (event) => {
   const newNote = {
     phrase,
     source: isUrl ? sourceInput : "",
-    pageTitle: !isUrl && sourceInput ? sourceInput : "Dashboard Ders Notu",
+    pageTitle: !isUrl && sourceInput ? sourceInput : "Panodan Eklenen Not",
     category: createForm.elements.category.value,
     color: createForm.elements.color.value,
     meaning: createForm.elements.meaning.value.trim(),
@@ -934,7 +1121,7 @@ createForm.addEventListener("submit", async (event) => {
   syncCreateLinksUI();
   newNotePanel.hidden = true;
   await loadNotes();
-  status.textContent = "Yeni ders notu ve araştırma linkleri eklendi ✓";
+  status.textContent = "Yeni not ve linkler eklendi ✓";
 });
 
 // =========================================================
@@ -954,19 +1141,19 @@ function getCurrentlyVisibleNotes() {
 
 function buildMarkdownSummary(notesList) {
   const lines = [
-    `# 📚 Phrase Notes — Akademik Okuma & Araştırma Notları`,
+    `# 📚 Phrase Notes — Notlarım`,
     `_Tarih: ${new Date().toLocaleDateString("tr-TR")} • Toplam ${notesList.length} Not_`,
     ""
   ];
   for (const n of notesList) {
     lines.push(`### 📌 "${n.phrase}"`);
-    lines.push(`- **Kategori:** ${n.category || "Ders Notu"} | **Kaynak:** ${getSourceLabel(n)}`);
+    lines.push(`- **Kategori:** ${categoryLabel(n.category || "Ders Notu")} | **Kaynak:** ${getSourceLabel(n)}`);
     if (n.meaning) lines.push(`- **Not / Yorum:** ${n.meaning}`);
     if (n.example) lines.push(`- **Ek Açıklama:** _${n.example}_`);
     const validLinks = sanitizeLinksArray(n.links);
     if (validLinks.length) {
       const formattedLinks = validLinks.map((l) => `[${l.title}](${l.url})`).join(" , ");
-      lines.push(`- **🔗 Araştırma Linkleri:** ${formattedLinks}`);
+      lines.push(`- **🔗 Linkler:** ${formattedLinks}`);
     }
     lines.push("");
   }
@@ -1004,7 +1191,7 @@ exportNotesBtn.addEventListener("click", async () => {
   try {
     const md = buildMarkdownSummary(exportedNotes);
     await navigator.clipboard.writeText(md);
-    status.textContent = `${exportedNotes.length} not (.json) indirildi ve Markdown literatür özeti panoya kopyalandı ✓`;
+    status.textContent = `${exportedNotes.length} not (.json) indirildi ve Markdown özeti panoya kopyalandı ✓`;
   } catch {
     status.textContent = `${exportedNotes.length} not (.json) paylaşım paketi olarak indirildi ✓`;
   }
@@ -1075,6 +1262,15 @@ importNotesFile.addEventListener("change", async (event) => {
         createdAt: Number(item.createdAt) || Date.now(),
         updatedAt: Number(item.updatedAt) || Number(item.createdAt) || Date.now()
       };
+      if (item.reviewLast === "known" || item.reviewLast === "unknown") {
+        toSave[key].reviewLast = item.reviewLast;
+      }
+      if (Number.isFinite(Number(item.reviewCount)) && Number(item.reviewCount) > 0) {
+        toSave[key].reviewCount = Math.floor(Number(item.reviewCount));
+      }
+      if (Number.isFinite(Number(item.lastReviewedAt)) && Number(item.lastReviewedAt) > 0) {
+        toSave[key].lastReviewedAt = Number(item.lastReviewedAt);
+      }
       importedCount++;
     }
 
@@ -1102,7 +1298,7 @@ importNotesFile.addEventListener("change", async (event) => {
       status.textContent = `Tüm kayıtlar zaten güncel (${skipped} atlandı).`;
       return;
     }
-    status.textContent = `${importedCount} not ve araştırma linki başarıyla içe aktarıldı ✓`;
+    status.textContent = `${importedCount} not başarıyla içe aktarıldı ✓`;
   } catch {
     status.textContent = "İçe aktarma başarısız: Geçersiz JSON dosyası.";
   }
@@ -1284,7 +1480,7 @@ async function openPdfBufferInReader(buffer, filename, previewUrl) {
   const content =
     extracted.length > 20
       ? extracted
-      : `--- Sayfa 1 ---\n\n${filename} sol panelde açıldı.\n\nBu PDF taranmış resim formatında olduğu için metin katmanı bulunamadı. Üzerinde highlighter, kişisel not ve araştırma linkleriyle çalışmak istediğin cümleleri "✍️ Metin Yapıştır" butonuyla buraya ekleyebilirsin.`;
+      : `--- Sayfa 1 ---\n\n${filename} sol panelde açıldı.\n\nBu PDF taranmış resim formatında olduğu için metin katmanı bulunamadı. Üzerinde vurgu, kişisel not ve linklerle çalışmak istediğin cümleleri "✍️ Metin Yapıştır" butonuyla buraya ekleyebilirsin.`;
 
   docTitleInput.value = filename;
   docTextInput.value = content;
@@ -1316,7 +1512,7 @@ async function loadPdfFromUrl(rawUrl) {
   const targetUrl = clean ? clean.url : rawUrl.trim();
   if (!targetUrl) return;
 
-  let filename = "Akademik_Makale.pdf";
+  let filename = "Dokuman.pdf";
   try {
     const u = new URL(targetUrl);
     const lastSeg = decodeURIComponent(u.pathname.split("/").pop() || "");
@@ -1337,7 +1533,7 @@ async function loadPdfFromUrl(rawUrl) {
     await openPdfBufferInReader(buffer, filename, targetUrl);
   } catch {
     if (pdfExtractStatusEl) pdfExtractStatusEl.textContent = "PDF Önizleme Açık";
-    const fallbackText = `--- Sayfa 1 ---\n\n${filename} (${targetUrl}) sol panelde açıldı.\n\nÜzerinde çalışmak ve araştırma linkleri atamak istediğin önemli cümleleri sağdaki çalışma kağıdına yapıştırabilir veya buradaki notlarınla eşleştirebilirsin.`;
+    const fallbackText = `--- Sayfa 1 ---\n\n${filename} (${targetUrl}) sol panelde açıldı.\n\nÜzerinde çalışmak ve link eklemek istediğin önemli cümleleri sağdaki çalışma kağıdına yapıştırabilir veya buradaki notlarınla eşleştirebilirsin.`;
     docTitleInput.value = filename;
     docTextInput.value = fallbackText;
     renderStudyPaper(filename, fallbackText);
@@ -1374,7 +1570,7 @@ api.storage.onChanged.addListener((changes, area) => {
   const hasNoteChange = Object.keys(changes).some(
     (k) => k.startsWith("note:") || k === "activeProfileId" || k === "profiles"
   );
-  if (!hasNoteChange) return;
+  if (!hasNoteChange || Date.now() < ignoreChangesUntil) return;
 
   const activeForm = document.activeElement?.closest(".edit-form");
   if (!activeForm) {

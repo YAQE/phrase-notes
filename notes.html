@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Phrase Notes — Okuma, Not & Araştırma Panosu</title>
+  <title>Phrase Notes — Okuma & Not Panosu</title>
   <link rel="stylesheet" href="notes.css">
   <script src="lib/pdf.min.js" defer></script>
   <script src="content.js" defer></script>
@@ -23,21 +23,27 @@
         </div>
         <div>
           <h1>Phrase Notes</h1>
-          <span class="subtitle">Okuma & Araştırma Panosu</span>
+          <span class="subtitle">Okuma & Not Panosu</span>
         </div>
       </div>
 
       <!-- Tek Tıkla 5 Hazır Tema Seçici -->
-      <div class="nav-group theme-group">
+      <details class="nav-group theme-group tools-group">
+        <summary class="nav-title">AYARLAR & ARAÇLAR</summary>
         <span class="nav-title">GÖRÜNÜM TEMASI</span>
         <div id="theme-switcher" class="theme-switcher" role="radiogroup" aria-label="Hazır Tema Seçimi">
           <button type="button" class="theme-pill active" data-theme="light" title="Klasik Açık Tema">☀️ Açık</button>
           <button type="button" class="theme-pill" data-theme="dark" title="Gece / Obsidian Koyu Tema">🌙 Gece</button>
-          <button type="button" class="theme-pill" data-theme="sepia" title="Akademik Sepya / Kağıt Teması">📜 Sepya</button>
+          <button type="button" class="theme-pill" data-theme="sepia" title="Sepya / Kağıt Teması">📜 Sepya</button>
           <button type="button" class="theme-pill" data-theme="nord" title="Nordic Okyanus Odak Teması">🌊 Nord</button>
           <button type="button" class="theme-pill" data-theme="sage" title="Adaçayı / Doğa Yeşili Tema">🌿 Adaçayı</button>
         </div>
-      </div>
+      <div class="tools-actions"><button id="export-notes-btn" type="button" class="btn ghost" title="Filtrelenen notları .json olarak indir ve Markdown özetini kopyala">📤 Dışa Aktar</button>
+            <label class="btn ghost file-btn" tabindex="0" role="button" title=".json not paketini içe aktar">
+              📥 İçe Aktar
+              <input id="import-notes-file" type="file" accept=".json,application/json" hidden>
+            </label></div>
+      </details>
 
       <!-- Çalışma Modları -->
       <nav class="nav-group" aria-label="Çalışma Modları">
@@ -71,11 +77,11 @@
         <span class="nav-title">KATEGORİLER</span>
         <div id="category-filters" class="filter-list">
           <button type="button" class="filter-chip active" data-category="all">Tümü</button>
-          <button type="button" class="filter-chip" data-category="Ders Notu">📚 Ders Notu</button>
-          <button type="button" class="filter-chip" data-category="Yorum">💬 Yorum</button>
-          <button type="button" class="filter-chip" data-category="Önemli Tanım">⭐ Tanım</button>
-          <button type="button" class="filter-chip" data-category="Kelime / İfade">🔤 İfade</button>
-          <button type="button" class="filter-chip" data-category="Soru / Araştır">❓ Araştır</button>
+          <button type="button" class="filter-chip" data-category="Ders Notu">📌 Not</button>
+          <button type="button" class="filter-chip" data-category="Yorum">💭 Fikir</button>
+          <button type="button" class="filter-chip" data-category="Önemli Tanım">⭐ Önemli</button>
+          <button type="button" class="filter-chip" data-category="Kelime / İfade">🔤 Kavram</button>
+          <button type="button" class="filter-chip" data-category="Soru / Araştır">❓ Soru</button>
         </div>
       </div>
 
@@ -122,14 +128,14 @@
             <strong id="stat-today" class="stat-value">0</strong>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Soru / Araştırılacaklar</span>
+            <span class="stat-label">Soru / Yapılacaklar</span>
             <strong id="stat-questions" class="stat-value">0</strong>
           </div>
         </section>
 
         <div class="toolbar">
           <div class="search-box">
-            <input id="search" type="search" placeholder="Cümle, not, araştırma linki veya PDF içinde ara...">
+            <input id="search" type="search" placeholder="Not, alıntı, link veya kaynak içinde ara...">
           </div>
           <div class="toolbar-actions">
             <select id="sort-select" class="profile-select" aria-label="Sıralama">
@@ -142,31 +148,25 @@
               <button type="button" class="btn ghost layout-btn active" data-layout="grid" title="Kart Görünümü">⊞ Kart</button>
               <button type="button" class="btn ghost layout-btn" data-layout="compact" title="Kompakt Liste Görünümü">☰ Liste</button>
             </div>
-            <button id="toggle-new-note" type="button" class="btn primary">+ Yeni Not</button>
-            <button id="export-notes-btn" type="button" class="btn ghost" title="Filtrelenen notları .json olarak indir ve Markdown özetini kopyala">📤 Dışa Aktar</button>
-            <label class="btn ghost file-btn" tabindex="0" role="button" title=".json not paketini içe aktar">
-              📥 İçe Aktar
-              <input id="import-notes-file" type="file" accept=".json,application/json" hidden>
-            </label>
-          </div>
+            <button id="toggle-new-note" type="button" class="btn primary">+ Yeni Not</button>          </div>
         </div>
 
-        <!-- Sadeleştirilmiş Yeni Not & Araştırma Linki Paneli -->
+        <!-- Yeni Not Paneli -->
         <section id="new-note-panel" class="new-note-panel" hidden>
           <form id="create-form">
             <div class="form-row-split">
               <label class="flex-1">
-                Vurgulanan Cümle / Kavram *
-                <input name="phrase" type="text" required placeholder="Örn: Self-Attention Mechanism veya önemli bir makale cümlesi...">
+                Vurgulanan Metin *
+                <input name="phrase" type="text" required placeholder="Örn: kaydetmek istediğin kelime, alıntı veya cümle...">
               </label>
               <label>
                 Kategori
                 <select name="category">
-                  <option value="Ders Notu">📚 Ders Notu</option>
-                  <option value="Yorum">💬 Yorum</option>
-                  <option value="Önemli Tanım">⭐ Önemli Tanım</option>
-                  <option value="Kelime / İfade">🔤 Kelime / İfade</option>
-                  <option value="Soru / Araştır">❓ Soru / Araştır</option>
+                  <option value="Ders Notu">📌 Not</option>
+                  <option value="Yorum">💭 Fikir</option>
+                  <option value="Önemli Tanım">⭐ Önemli</option>
+                  <option value="Kelime / İfade">🔤 Kavram</option>
+                  <option value="Soru / Araştır">❓ Soru / Yapılacak</option>
                 </select>
               </label>
               <label>
@@ -188,7 +188,7 @@
 
             <div class="form-row-split">
               <div class="form-links-editor flex-1">
-                <span class="field-label">🔗 Araştırma Linki (Yapıştırınca otomatik başlık alır)</span>
+                <span class="field-label">🔗 Link (Yapıştırınca otomatik başlık alır)</span>
                 <div id="create-links-list" class="links-chip-list" hidden></div>
                 <div class="link-input-row">
                   <input id="create-link-title" type="hidden" value="">
@@ -214,7 +214,7 @@
           <span id="review-banner" class="review-banner" hidden>🧠 Tekrar Modu Aktif: Önce hatırlamaya çalış, sonra "Notu & Linkleri Göster"e tıkla.</span>
         </div>
 
-        <section id="list" class="notes-grid" aria-label="Kayıtlı ifadeler ve ders notları"></section>
+        <section id="list" class="notes-grid" aria-label="Kayıtlı notlar"></section>
       </section>
 
       <!-- GÖRÜNÜM 2: PDF & Metin Çalışma Tahtası -->
@@ -252,7 +252,7 @@
             </label>
             <label>
               Metin İçeriği
-              <textarea id="doc-text-input" rows="6" placeholder="Üzerinde çalışmak, altını çizmek ve araştırma linkleri atamak istediğin metni buraya yapıştır..."></textarea>
+              <textarea id="doc-text-input" rows="6" placeholder="Üzerinde çalışmak, altını çizmek ve link eklemek istediğin metni buraya yapıştır..."></textarea>
             </label>
             <div class="actions">
               <button id="apply-doc-text" type="button" class="btn primary">Çalışma Kağıdına Aktar</button>
@@ -275,7 +275,7 @@
             <article id="study-paper" class="study-paper">
               <header class="study-paper-header">
                 <h2 id="paper-title">Bilişsel Öğrenme ve Aktif Hatırlama (Örnek Çalışma Metni)</h2>
-                <p class="paper-subtitle">Herhangi bir cümleyi fareyle seçerek vurgulayabilir, kişisel not ve tıklanabilir araştırma linkleri ekleyebilirsin.</p>
+                <p class="paper-subtitle">Herhangi bir cümleyi fareyle seçerek vurgulayabilir, kişisel not ve tıklanabilir linkler ekleyebilirsin.</p>
               </header>
               <div id="paper-body" class="paper-body"></div>
             </article>
@@ -333,11 +333,11 @@
           <label class="flex-1">
             Kategori
             <select name="category">
-              <option value="Ders Notu">📚 Ders Notu</option>
-              <option value="Yorum">💬 Yorum</option>
-              <option value="Önemli Tanım">⭐ Önemli Tanım</option>
-              <option value="Kelime / İfade">🔤 Kelime / İfade</option>
-              <option value="Soru / Araştır">❓ Soru / Araştır</option>
+              <option value="Ders Notu">📌 Not</option>
+              <option value="Yorum">💭 Fikir</option>
+              <option value="Önemli Tanım">⭐ Önemli</option>
+              <option value="Kelime / İfade">🔤 Kavram</option>
+              <option value="Soru / Araştır">❓ Soru / Yapılacak</option>
             </select>
           </label>
           <label class="flex-1">
@@ -356,11 +356,11 @@
         </label>
         <input type="hidden" name="example" value="">
         <div class="form-links-editor">
-          <span class="field-label">🔗 Araştırma Linkleri</span>
+          <span class="field-label">🔗 Linkler</span>
           <div class="edit-links-list links-chip-list" hidden></div>
           <div class="link-input-row">
             <input type="hidden" name="editLinkTitle" value="">
-            <input type="text" name="editLinkUrl" class="link-url-field" placeholder="https://... araştırma linki yapıştır">
+            <input type="text" name="editLinkUrl" class="link-url-field" placeholder="https://... link yapıştır">
             <button type="button" class="btn ghost edit-link-add">+ Ekle</button>
           </div>
         </div>
