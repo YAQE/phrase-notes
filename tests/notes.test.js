@@ -225,16 +225,11 @@ test("pnParaBtn ayar anahtarı: #para-btn-toggle varsayılan true, değişince k
 test("renderStudyPaper: başlıklar, maddeli/numaralı listeler, sayfa ayırıcı, data-pdf-page ve görselleri doğru üretir", async () => {
   const { ctx } = boot();
   await settle(25);
-  let paperBody = ctx.document.getElementById("paper-body");
-  if (!paperBody) {
-    paperBody = ctx.document.createElement("div");
-    paperBody.id = "paper-body";
-    ctx.document.body.appendChild(paperBody);
-  }
+  const paperBody = ctx.document.querySelector("#paper-body");
 
   const structuredPages = [
     {
-      pageNum: 1,
+      page: 1,
       blocks: [
         { type: "h1", text: "Bölüm 1: Giriş", pageNum: 1, topY: 50 },
         { type: "h2", text: "1.1 Temel Kavramlar", pageNum: 1, topY: 100 },
@@ -258,12 +253,27 @@ test("renderStudyPaper: başlıklar, maddeli/numaralı listeler, sayfa ayırıc�
   assert.equal(ctx.joinLinesWithHyphenFix("kelime-", "sonu"), "kelimesonu");
   assert.equal(ctx.joinLinesWithHyphenFix("normal", "satır"), "normal satır");
 
-  ctx.renderStudyPaper("Örnek PDF", "Bölüm 1: Giriş\nBirinci madde", {
-    pageCount: 1,
-    pages: structuredPages,
-    figures,
-  });
-  assert.ok(paperBody);
+  ctx.renderStudyPaper(
+    "Örnek PDF",
+    "--- Page 1 ---\n\n# Bölüm 1: Giriş\n\n## 1.1 Temel Kavramlar\n\n- Birinci madde\n- İkinci madde\n\n1. Adım bir\n2. Adım iki\n\n### Alt Başlık",
+    { pageCount: 1, pages: structuredPages, figures }
+  );
+
+  const children = paperBody.children;
+  const hasCls = (el, cls) => (el.className || "").split(/\s+/).includes(cls) || Boolean(el.classList && el.classList.contains(cls));
+  const dividerIdx = children.findIndex((el) => hasCls(el, "paper-page-divider"));
+  const h1Idx = children.findIndex((el) => el.tagName === "H1" && hasCls(el, "paper-h1"));
+  const h2Idx = children.findIndex((el) => el.tagName === "H2" && hasCls(el, "paper-h2"));
+  const ulIdx = children.findIndex((el) => el.tagName === "UL" && hasCls(el, "paper-list"));
+  const olIdx = children.findIndex((el) => el.tagName === "OL" && hasCls(el, "paper-list-ol"));
+  const figIdx = children.findIndex((el) => el.tagName === "FIGURE" && hasCls(el, "paper-figure"));
+  const h3Idx = children.findIndex((el) => el.tagName === "H3" && hasCls(el, "paper-h3"));
+
+  assert.ok(dividerIdx >= 0);
+  assert.ok(dividerIdx < h1Idx && h1Idx < h2Idx && h2Idx < ulIdx && ulIdx < olIdx && olIdx < figIdx && figIdx < h3Idx);
+  for (const idx of [dividerIdx, h1Idx, h2Idx, ulIdx, olIdx, figIdx, h3Idx]) {
+    assert.equal(children[idx].getAttribute("data-pdf-page"), "1");
+  }
 });
 
 test("PDF çalışma ortamı: Sadece Yazılar (Resimleri Kaldır) ve görünüm modları", async () => {
