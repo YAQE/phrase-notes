@@ -1,133 +1,133 @@
 # Phrase Notes
 
-> **Web sayfalarından ve PDF'lerden alıntı, not ve fikirleri tek tıkla kaydedin; hatırlama modunda düzenli olarak gözden geçirin.**
+> **Web sayfalarÄ±ndan ve PDF'lerden alÄ±ntÄ±, not ve fikirleri tek tÄ±kla kaydedin; hatÄ±rlama modunda dÃ¼zenli olarak gÃ¶zden geÃ§irin.**
 
-Phrase Notes, tarayıcınızda gezinirken veya PDF okurken dikkatinizi çeken ifadeleri, alıntıları, kavramları ve yapılacakları kaydetmenizi sağlayan, tamamen yerel (gizlilik öncelikli) bir Chrome MV3 eklentisidir.
-
----
-
-## 🎯 Kimler İçin?
-
-Phrase Notes tek bir kitleyle sınırlı değildir; her okur için pratik bir çalışma arkadaşıdır:
-
-- 🎓 **Öğrenciler:** Ders çalışırken, akademik makale ve PDF okurken önemli tanımları, formülleri ve alıntıları kaynak bağlantısıyla birlikte saklayın.
-- 💼 **Çalışanlar ve Profesyoneller:** Sektörel makaleleri, dokümantasyonları incelerken fikirleri, yapılacak işleri ve referans linkleri anında not edin.
-- 📖 **Yazarlar ve Araştırmacılar:** Web üzerindeki kaynaklardan dikkat çeken cümleleri, istatistikleri ve kitap alıntılarını derleyin; Markdown olarak dışa aktarın.
-- 🌍 **Dil Öğrenenler:** Yabancı dilde okuma yaparken bilinmeyen kelimeleri veya deyimleri kendi cümlelerinizle kaydedin, hatırlama modunda bilip bilmediğinizi test edin.
-- 🌐 **Genel Web Okuyucusu:** Okuduğunuz hiçbir değerli fikri kaybetmeyin, sayfa içinde dilediğiniz gibi renklendirip kategorize edin.
+Phrase Notes, tarayÄ±cÄ±nÄ±zda gezinirken veya PDF okurken dikkatinizi Ã§eken ifadeleri, alÄ±ntÄ±larÄ±, kavramlarÄ± ve yapÄ±lacaklarÄ± kaydetmenizi saÄŸlayan, tamamen yerel (gizlilik Ã¶ncelikli) bir Chrome MV3 eklentisidir.
 
 ---
 
-## ⚡ 3 Adımda Kullanım
+## ğŸ¯ Kimler Ä°Ã§in?
 
-1. **Metni Seçin:** Web sayfasında veya PDF'te herhangi bir metni seçin.
-2. **Hızlı Not Alın:** Yanında beliren Phrase Notes ikonuna tıklayın (veya sağ tık menüsünden seçin). Dilerseniz kendi açıklamanızı, örnek cümlenizi veya etiketini ekleyip **Ctrl+Enter** ile kaydedin.
-3. **Gözden Geçirin ve Çalışın:** Eklenti ikonundan veya `Alt+Shift+P` kısayoluyla panoyu açın. **Hatırlama Modu** ile notlarınızı gözden geçirin, *Bildim / Bilemedim* butonlarıyla ilerlemenizi takip edin.
+Phrase Notes tek bir kitleyle sÄ±nÄ±rlÄ± deÄŸildir; her okur iÃ§in pratik bir Ã§alÄ±ÅŸma arkadaÅŸÄ±dÄ±r:
 
----
-
-## ✨ Öne Çıkan Özellikler
-
-### 🚀 Sayfadan Ayrılmadan Hızlı Kayıt
-- **Seçim Pop-up'ı (Shadow DOM):** Sayfa stillerinden izole pop-up ile anında not alın.
-- **Yinelenen Kayıt Koruması:** Önceden kaydettiğiniz bir metni seçtiğinizde mevcut not otomatik gelir ve *"Bu metin zaten kayıtlı — düzenliyorsun"* uyarısı verilir.
-- **Tek Tıkla Vurgulama:** Açıklama girmeden de sadece renk seçerek hızlıca kaydedebilirsiniz.
-- **Geri Al (Undo):** Sayfada bir notu sildiğinizde not ve renk anında silinir; yanlışlıkla silmelere karşı pop-up içinde **Geri al** bağlantısı sunulur.
-
-### 📋 Zengin Çalışma Panosu (`notes.html`)
-- **Filtreleme & Arama:** Renk, profil, kaynak site ve kategoriye göre süzün.
-- **Hızlı Arama Kısayolu:** `/` tuşuna basarak doğrudan arama kutusuna odaklanın; `Esc` ile aramayı temizleyin.
-- **Hatırlama / Tekrar Modu:** Not kartlarının anlamlarını gizleyerek kendinizi sınayın. *Bildim* veya *Bilemedim* ile işaretleyin; ilerleme sayacı (x/y) ve *"Yalnızca bilemediklerim"* filtresiyle eksiklerinize odaklanın.
-- **Korumalı Silme:** Panodan not sildiğinizde 8 saniye boyunca ekranın altında **Geri al** bildirimi görüntülenir; veriniz kaybolmaz.
-- **İçe / Dışa Aktarma (Akıllı Birleştirme):** Notlarınızı JSON formatında yedekleyin veya başka bir cihazdan içe aktarın. İçe aktarma sırasında mevcut notlar ezilmez; en güncel zaman damgasına sahip not korunur ve tekrar istatistikleri muhafaza edilir.
-- **Markdown Özeti:** Tek tıkla tüm seçili notlarınızı Markdown formatında panoya kopyalayın.
-
-### 📄 Dahili PDF Okuyucu
-- `lib/` altında bağımsız `pdf.js` motoru ile yerel ve web üzerindeki PDF'leri doğrudan Phrase Notes içinde açıp metin seçerek not alabilirsiniz.
-
-### 🔒 Gizlilik & Güvenlik
-- **%100 Yerel Depolama:** Tüm verileriniz tarayıcınızın `chrome.storage.local` deposunda tutulur.
-- **Sıfır İzleme, Sıfır Uzak Kod:** Harici sunuculara hiçbir veri iletilmez; harici CDN veya dinamik kod (`eval`) bulunmaz.
+- ğŸ“ **Ã–ÄŸrenciler:** Ders Ã§alÄ±ÅŸÄ±rken, akademik makale ve PDF okurken Ã¶nemli tanÄ±mlarÄ±, formÃ¼lleri ve alÄ±ntÄ±larÄ± kaynak baÄŸlantÄ±sÄ±yla birlikte saklayÄ±n.
+- ğŸ’¼ **Ã‡alÄ±ÅŸanlar ve Profesyoneller:** SektÃ¶rel makaleleri, dokÃ¼mantasyonlarÄ± incelerken fikirleri, yapÄ±lacak iÅŸleri ve referans linkleri anÄ±nda not edin.
+- ğŸ“– **Yazarlar ve AraÅŸtÄ±rmacÄ±lar:** Web Ã¼zerindeki kaynaklardan dikkat Ã§eken cÃ¼mleleri, istatistikleri ve kitap alÄ±ntÄ±larÄ±nÄ± derleyin; Markdown olarak dÄ±ÅŸa aktarÄ±n.
+- ğŸŒ **Dil Ã–ÄŸrenenler:** YabancÄ± dilde okuma yaparken bilinmeyen kelimeleri veya deyimleri kendi cÃ¼mlelerinizle kaydedin, hatÄ±rlama modunda bilip bilmediÄŸinizi test edin.
+- ğŸŒ **Genel Web Okuyucusu:** OkuduÄŸunuz hiÃ§bir deÄŸerli fikri kaybetmeyin, sayfa iÃ§inde dilediÄŸiniz gibi renklendirip kategorize edin.
 
 ---
 
-## 🎨 Arayüz Sadeleştirme
+## âš¡ 3 AdÄ±mda KullanÄ±m
 
-Gereksiz kalabalığı önlemek ve odağı korumak amacıyla arayüz sadeleştirilmiştir:
-
-- **Hızlı Kayıt Pop-up'ı (`content.js`):**
-  - Pop-up başlığındaki kitapçık butonu (📚) kaldırıldı; pop-up yalnızca hızlı not alma amacıyla temiz tutuldu. Not çekmecesine sayfa kenarındaki "Sayfa Notları" rozeti veya `Alt+N` kısayoluyla erişilebilir.
-  - Yalnızca temel kontroller bırakıldı: Renk paleti, kategori seçimi, not alanı, bağlantı ekleme, arama kısayolu, sil (yalnızca mevcut notlarda) ve kaydet.
-- **Çalışma Panosu (`notes.html` / `notes.js`):**
-  - **Ayarlar & Araçlar Bölümü:** Tema seçici (Açık / Koyu / Sistem) ve Dışa / İçe Aktar butonları kenar çubuğundaki *"Ayarlar & Araçlar"* akordeon paneli altına toplandı.
-  - **Hatırlama Modunda Sadeleşme:** Hatırlama moduna geçildiğinde istatistik kartları, "Yeni Not" formu, düzen/sıralama butonları ve kart düzenleme aksiyonları otomatik gizlenir; kullanıcı yalnızca öğrenme sürecine odaklanır.
+1. **Metni SeÃ§in:** Web sayfasÄ±nda veya PDF'te herhangi bir metni seÃ§in.
+2. **HÄ±zlÄ± Not AlÄ±n:** YanÄ±nda beliren Phrase Notes ikonuna tÄ±klayÄ±n (veya saÄŸ tÄ±k menÃ¼sÃ¼nden seÃ§in). Dilerseniz kendi aÃ§Ä±klamanÄ±zÄ±, Ã¶rnek cÃ¼mlenizi veya etiketini ekleyip **Ctrl+Enter** ile kaydedin.
+3. **GÃ¶zden GeÃ§irin ve Ã‡alÄ±ÅŸÄ±n:** Eklenti ikonundan veya `Alt+Shift+P` kÄ±sayoluyla panoyu aÃ§Ä±n. **HatÄ±rlama Modu** ile notlarÄ±nÄ±zÄ± gÃ¶zden geÃ§irin, *Bildim / Bilemedim* butonlarÄ±yla ilerlemenizi takip edin.
 
 ---
 
-## ⌨️ Klavye Kısayolları
+## âœ¨ Ã–ne Ã‡Ä±kan Ã–zellikler
 
-| Kısayol | İşlev |
+### ğŸš€ Sayfadan AyrÄ±lmadan HÄ±zlÄ± KayÄ±t
+- **SeÃ§im Pop-up'Ä± (Shadow DOM):** Sayfa stillerinden izole pop-up ile anÄ±nda not alÄ±n.
+- **Yinelenen KayÄ±t KorumasÄ±:** Ã–nceden kaydettiÄŸiniz bir metni seÃ§tiÄŸinizde mevcut not otomatik gelir ve *"Bu metin zaten kayÄ±tlÄ± â€” dÃ¼zenliyorsun"* uyarÄ±sÄ± verilir.
+- **Tek TÄ±kla Vurgulama:** AÃ§Ä±klama girmeden de sadece renk seÃ§erek hÄ±zlÄ±ca kaydedebilirsiniz.
+- **Geri Al (Undo):** Sayfada bir notu sildiÄŸinizde not ve renk anÄ±nda silinir; yanlÄ±ÅŸlÄ±kla silmelere karÅŸÄ± pop-up iÃ§inde **Geri al** baÄŸlantÄ±sÄ± sunulur.
+
+### ğŸ“‹ Zengin Ã‡alÄ±ÅŸma Panosu (`notes.html`)
+- **Filtreleme & Arama:** Renk, profil, kaynak site ve kategoriye gÃ¶re sÃ¼zÃ¼n.
+- **HÄ±zlÄ± Arama KÄ±sayolu:** `/` tuÅŸuna basarak doÄŸrudan arama kutusuna odaklanÄ±n; `Esc` ile aramayÄ± temizleyin.
+- **HatÄ±rlama / Tekrar Modu:** Not kartlarÄ±nÄ±n anlamlarÄ±nÄ± gizleyerek kendinizi sÄ±nayÄ±n. *Bildim* veya *Bilemedim* ile iÅŸaretleyin; ilerleme sayacÄ± (x/y) ve *"YalnÄ±zca bilemediklerim"* filtresiyle eksiklerinize odaklanÄ±n.
+- **KorumalÄ± Silme:** Panodan not sildiÄŸinizde 8 saniye boyunca ekranÄ±n altÄ±nda **Geri al** bildirimi gÃ¶rÃ¼ntÃ¼lenir; veriniz kaybolmaz.
+- **Ä°Ã§e / DÄ±ÅŸa Aktarma (AkÄ±llÄ± BirleÅŸtirme):** NotlarÄ±nÄ±zÄ± JSON formatÄ±nda yedekleyin veya baÅŸka bir cihazdan iÃ§e aktarÄ±n. Ä°Ã§e aktarma sÄ±rasÄ±nda mevcut notlar ezilmez; en gÃ¼ncel zaman damgasÄ±na sahip not korunur ve tekrar istatistikleri muhafaza edilir.
+- **Markdown Ã–zeti:** Tek tÄ±kla tÃ¼m seÃ§ili notlarÄ±nÄ±zÄ± Markdown formatÄ±nda panoya kopyalayÄ±n.
+
+### ğŸ“„ Dahili PDF Okuyucu
+- `lib/` altÄ±nda baÄŸÄ±msÄ±z `pdf.js` motoru ile yerel ve web Ã¼zerindeki PDF'leri doÄŸrudan Phrase Notes iÃ§inde aÃ§Ä±p metin seÃ§erek not alabilirsiniz.
+
+### ğŸ”’ Gizlilik & GÃ¼venlik
+- **%100 Yerel Depolama:** TÃ¼m verileriniz tarayÄ±cÄ±nÄ±zÄ±n `chrome.storage.local` deposunda tutulur.
+- **SÄ±fÄ±r Ä°zleme, SÄ±fÄ±r Uzak Kod:** Harici sunuculara hiÃ§bir veri iletilmez; harici CDN veya dinamik kod (`eval`) bulunmaz.
+
+---
+
+## ğŸ¨ ArayÃ¼z SadeleÅŸtirme
+
+Gereksiz kalabalÄ±ÄŸÄ± Ã¶nlemek ve odaÄŸÄ± korumak amacÄ±yla arayÃ¼z sadeleÅŸtirilmiÅŸtir:
+
+- **HÄ±zlÄ± KayÄ±t Pop-up'Ä± (`content.js`):**
+  - Pop-up baÅŸlÄ±ÄŸÄ±ndaki kitapÃ§Ä±k butonu (ğŸ“š) kaldÄ±rÄ±ldÄ±; pop-up yalnÄ±zca hÄ±zlÄ± not alma amacÄ±yla temiz tutuldu. Not Ã§ekmecesine sayfa kenarÄ±ndaki "Sayfa NotlarÄ±" rozeti veya `Alt+N` kÄ±sayoluyla eriÅŸilebilir.
+  - YalnÄ±zca temel kontroller bÄ±rakÄ±ldÄ±: Renk paleti, kategori seÃ§imi, not alanÄ±, baÄŸlantÄ± ekleme, arama kÄ±sayolu, sil (yalnÄ±zca mevcut notlarda) ve kaydet.
+- **Ã‡alÄ±ÅŸma Panosu (`notes.html` / `notes.js`):**
+  - **Ayarlar & AraÃ§lar BÃ¶lÃ¼mÃ¼:** Tema seÃ§ici (AÃ§Ä±k / Koyu / Sistem) ve DÄ±ÅŸa / Ä°Ã§e Aktar butonlarÄ± kenar Ã§ubuÄŸundaki *"Ayarlar & AraÃ§lar"* akordeon paneli altÄ±na toplandÄ±.
+  - **HatÄ±rlama Modunda SadeleÅŸme:** HatÄ±rlama moduna geÃ§ildiÄŸinde istatistik kartlarÄ±, "Yeni Not" formu, dÃ¼zen/sÄ±ralama butonlarÄ± ve kart dÃ¼zenleme aksiyonlarÄ± otomatik gizlenir; kullanÄ±cÄ± yalnÄ±zca Ã¶ÄŸrenme sÃ¼recine odaklanÄ±r.
+
+---
+
+## âŒ¨ï¸ Klavye KÄ±sayollarÄ±
+
+| KÄ±sayol | Ä°ÅŸlev |
 |---|---|
-| `Alt+Shift+P` | Mini çekmeceyi / panoyu aç / kapat (`chrome://extensions/shortcuts` ile değiştirilebilir) |
+| `Alt+Shift+P` | Mini Ã§ekmeceyi / panoyu aÃ§ / kapat (`chrome://extensions/shortcuts` ile deÄŸiÅŸtirilebilir) |
 | `Ctrl+Enter` | Pop-up'ta notu kaydet |
-| `Esc` | Açık pop-up'ı kapat veya arama kutusunu temizle |
-| `/` | Çalışma panosunda doğrudan arama çubuğuna odaklan |
-| `Alt+N` | Web sayfasında sayfa notları çekmecesini aç |
+| `Esc` | AÃ§Ä±k pop-up'Ä± kapat veya arama kutusunu temizle |
+| `/` | Ã‡alÄ±ÅŸma panosunda doÄŸrudan arama Ã§ubuÄŸuna odaklan |
+| `Alt+N` | Web sayfasÄ±nda sayfa notlarÄ± Ã§ekmecesini aÃ§ |
 
 ---
 
-## 📦 Kurulum (Geliştirici Modu)
+## ğŸ“¦ Kurulum (GeliÅŸtirici Modu)
 
-1. Proje dosyalarını bir klasöre indirin (kökte doğrudan `manifest.json` bulunmalıdır).
-2. Chrome'da `chrome://extensions` sayfasına gidin.
-3. Sağ üstteki **Geliştirici modu** (Developer mode) anahtarını açın.
-4. **Paketlenmemiş öğe yükle** (Load unpacked) düğmesine tıklayıp bu klasörü seçin.
-5. İsteğe bağlı: Eklenti simgesini tarayıcı araç çubuğuna sabitleyin.
+1. Proje dosyalarÄ±nÄ± bir klasÃ¶re indirin (kÃ¶kte doÄŸrudan `manifest.json` bulunmalÄ±dÄ±r).
+2. Chrome'da `chrome://extensions` sayfasÄ±na gidin.
+3. SaÄŸ Ã¼stteki **GeliÅŸtirici modu** (Developer mode) anahtarÄ±nÄ± aÃ§Ä±n.
+4. **PaketlenmemiÅŸ Ã¶ÄŸe yÃ¼kle** (Load unpacked) dÃ¼ÄŸmesine tÄ±klayÄ±p bu klasÃ¶rÃ¼ seÃ§in.
+5. Ä°steÄŸe baÄŸlÄ±: Eklenti simgesini tarayÄ±cÄ± araÃ§ Ã§ubuÄŸuna sabitleyin.
 
 ---
 
-## 🧪 Testler
+## ğŸ§ª Testler
 
-Eklenti bağımlılıksız yerel Node.js test paketine (`node:test` ve `node:assert`) sahiptir.
+Eklenti baÄŸÄ±mlÄ±lÄ±ksÄ±z yerel Node.js test paketine (`node:test` ve `node:assert`) sahiptir.
 
 ```bash
-# Tüm testleri çalıştırma (Node 24+ uyumlu)
+# TÃ¼m testleri Ã§alÄ±ÅŸtÄ±rma (Node 24+ uyumlu)
 node --test
 
 # veya desen belirterek
 node --test tests/*.test.js
 ```
 
-Sözdizimi kontrolleri:
+SÃ¶zdizimi kontrolleri:
 ```bash
 node --check background.js
 node --check content.js
 node --check notes.js
 ```
 
-İkonları pürüzsüz PNG olarak yeniden üretmek için:
+Ä°konlarÄ± pÃ¼rÃ¼zsÃ¼z PNG olarak yeniden Ã¼retmek iÃ§in:
 ```bash
 node icons/generate-icons.js
 ```
 
 ---
 
-## ❓ Sık Sorulan Sorular (SSS)
+## â“ SÄ±k Sorulan Sorular (SSS)
 
-**S: Verilerim sunucuya yükleniyor mu?**  
-C: Hayır. Phrase Notes sunucusuzdur. Tüm kayıtlar cihazınızda `chrome.storage.local` üzerinde saklanır.
+**S: Verilerim sunucuya yÃ¼kleniyor mu?**  
+C: HayÄ±r. Phrase Notes sunucusuzdur. TÃ¼m kayÄ±tlar cihazÄ±nÄ±zda `chrome.storage.local` Ã¼zerinde saklanÄ±r.
 
-**S: Farklı bilgisayarlar arasında eşitleme var mı?**  
-C: Otomatik bulut eşitlemesi yoktur; verilerinizi korumak için Ayarlar bölümünden JSON olarak dışa aktarabilir ve diğer tarayıcınızda içe aktararak akıllı birleştirme ile birleştirebilirsiniz.
+**S: FarklÄ± bilgisayarlar arasÄ±nda eÅŸitleme var mÄ±?**  
+C: Otomatik bulut eÅŸitlemesi yoktur; verilerinizi korumak iÃ§in Ayarlar bÃ¶lÃ¼mÃ¼nden JSON olarak dÄ±ÅŸa aktarabilir ve diÄŸer tarayÄ±cÄ±nÄ±zda iÃ§e aktararak akÄ±llÄ± birleÅŸtirme ile birleÅŸtirebilirsiniz.
 
-**S: Kısayol tuşunu değiştirebilir miyim?**  
-C: Evet, `chrome://extensions/shortcuts` adresinden dilediğiniz tuş kombinasyonunu atayabilirsiniz.
+**S: KÄ±sayol tuÅŸunu deÄŸiÅŸtirebilir miyim?**  
+C: Evet, `chrome://extensions/shortcuts` adresinden dilediÄŸiniz tuÅŸ kombinasyonunu atayabilirsiniz.
 
-**S: Gelecek planları nelerdir?**  
-C: **Phase 2 (i18n):** İngilizce (varsayılan) ve Türkçe çoklu dil desteği, dil anahtarı mekanizması ile planlanmıştır.
+**S: Gelecek planlarÄ± nelerdir?**  
+C: **Phase 2 (i18n):** Ä°ngilizce (varsayÄ±lan) ve TÃ¼rkÃ§e Ã§oklu dil desteÄŸi, dil anahtarÄ± mekanizmasÄ± ile planlanmÄ±ÅŸtÄ±r.
 
 ---
 
-## 📄 Lisans
+## ğŸ“„ Lisans
 
-Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
+Bu proje [MIT LisansÄ±](LICENSE) altÄ±nda lisanslanmÄ±ÅŸtÄ±r.

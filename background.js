@@ -1,21 +1,38 @@
+try {
+  if (typeof importScripts === "function") {
+    importScripts("i18n.js");
+  }
+} catch (_) {}
+
 const api = chrome;
 const menuSaveId = "save-phrase";
 const menuPdfId = "open-pdf-reader";
 
-api.runtime.onInstalled.addListener(async () => {
+function getI18nText(key, fallback) {
+  if (typeof i18n !== "undefined" && typeof i18n.t === "function") {
+    return i18n.t(key);
+  }
+  return fallback;
+}
+
+function setupContextMenus() {
   api.contextMenus.removeAll(() => {
     api.contextMenus.create({
       id: menuSaveId,
-      title: "Phrase Notes’a kaydet (Sayfadan Ayrılmadan)",
+      title: getI18nText("menu.save", "Save to Phrase Notes"),
       contexts: ["selection"]
     });
     api.contextMenus.create({
       id: menuPdfId,
-      title: "📕 Phrase Notes PDF Okuyucu’da Aç",
+      title: getI18nText("menu.open_pdf", "Open in Phrase Notes PDF Reader"),
       contexts: ["link", "page"],
       targetUrlPatterns: ["*://*/*.pdf*", "file://*/*.pdf*"]
     });
   });
+}
+
+api.runtime.onInstalled.addListener(async () => {
+  setupContextMenus();
 
   try {
     const tabs = await api.tabs.query({ url: ["http://*/*", "https://*/*"] });
@@ -24,12 +41,21 @@ api.runtime.onInstalled.addListener(async () => {
       api.scripting
         .executeScript({
           target: { tabId: tab.id },
-          files: ["content.js"]
+          files: ["i18n.js", "content.js"]
         })
         .catch(() => {});
     }
   } catch {
-    // Sekme erişim hatalarını yoksay
+    // Ignore tab access errors
+  }
+});
+
+api.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes && changes.pnLang) {
+    if (typeof i18n !== "undefined" && typeof i18n.setLanguage === "function") {
+      i18n.setLanguage(changes.pnLang.newValue, false);
+    }
+    setupContextMenus();
   }
 });
 
@@ -40,7 +66,7 @@ async function sendToTabOrInject(tabId, payload) {
     try {
       await api.scripting.executeScript({
         target: { tabId },
-        files: ["content.js"]
+        files: ["i18n.js", "content.js"]
       });
       return await api.tabs.sendMessage(tabId, payload);
     } catch {
@@ -86,7 +112,7 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
   const phrase = info.selectionText?.trim();
   if (info.menuItemId !== menuSaveId || !phrase) return;
 
-  // Önce aktif sekmedeki sayfa içi kompakt popup'ı açmayı dene (sekmeden koparmadan)
+  // Try opening in-page compact popup first
   if (tab?.id && /^(https?|file):\/\//i.test(tab.url || "")) {
     const res = await sendToTabOrInject(tab.id, {
       type: "open-popup-for-selection",
@@ -95,7 +121,7 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
     if (res && res.ok) return;
   }
 
-  // Eğer content script çalışmayan bir ortamdaysa (örn. gömülü PDF vb.), kaydı oluştur
+  // Fallback direct storage save if content script cannot run
   const key = "note:" + crypto.randomUUID();
   const source = info.frameUrl ?? info.pageUrl ?? tab?.url ?? "";
   const stored = await api.storage.local.get("activeProfileId");

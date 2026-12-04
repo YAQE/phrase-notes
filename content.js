@@ -17,6 +17,178 @@
     }
   }
 
+  // ---- i18n (i18n.js sağlar; bu bloktaki anahtarlar çalışma anında sözlüğe eklenir) ----
+  const CS_STRINGS = {
+    en: {
+      "cs.pdf_banner": "📕 Open this PDF in the Phrase Notes workspace (add notes & links)",
+      "cs.pill_aria": "Phrase Notes selection toolbar",
+      "cs.pill_colors": "One-click highlight",
+      "cs.pill_dot_title": "{color} highlight (one click save)",
+      "cs.swatch_title": "{color} highlight",
+      "cs.pill_note_title": "Add or edit note",
+      "cs.pill_note": "✏️ Note",
+      "cs.pill_link": "🔗 Link",
+      "cs.add_link": "Add link",
+      "cs.scholar_title": "Search Google Scholar",
+      "cs.scholar_sel_title": "Search selected text on Google Scholar",
+      "cs.highlighted": "✓ Highlighted",
+      "cs.hover_delete_title": "Delete note and highlight",
+      "cs.category_aria": "Note category",
+      "cs.chip_note": "📌 Note",
+      "cs.chip_question": "❓ Question / Task",
+      "cs.chip_important": "⭐ Important",
+      "cs.chip_concept": "🔤 Concept",
+      "cs.open_full": "Open full panel",
+      "cs.saved_badge": "Saved",
+      "cs.note_aria": "Note",
+      "cs.note_placeholder": "Your note... (Ctrl+Enter to save · Esc to close)",
+      "cs.link_aria": "Source link",
+      "cs.link_placeholder": "🔗 Paste a source or related link (https://...)",
+      "cs.add_btn": "+ Add",
+      "cs.quick_aria": "Quick search",
+      "cs.q_scholar": "🎓 Scholar",
+      "cs.q_scholar_open": "Search Google Scholar in a new tab",
+      "cs.q_scholar_attach": "Attach Scholar search link to this note",
+      "cs.q_web": "🌐 Web",
+      "cs.q_web_open": "Search the web in a new tab",
+      "cs.q_web_attach": "Attach web search link to this note",
+      "cs.q_wiki_open": "Search Wikipedia",
+      "cs.q_wiki_attach": "Attach Wikipedia link to this note",
+      "cs.save_enter": "Save ↵",
+      "cs.badge_title": "View notes on this page (Alt+N)",
+      "cs.badge_text": "📚 Page Notes",
+      "cs.dock_aria": "In-page notes drawer",
+      "cs.dock_title": "📚 Notes",
+      "cs.theme_title": "{theme} theme",
+      "cs.theme_light": "Light",
+      "cs.theme_dark": "Dark",
+      "cs.theme_sepia": "Sepia",
+      "cs.theme_nord": "Nord",
+      "cs.theme_sage": "Sage",
+      "cs.dock_panel_title": "Full panel & PDF workspace",
+      "cs.dock_panel": "Panel ↗",
+      "cs.minimize": "Minimize",
+      "cs.dock_search": "Search text, notes or links...",
+      "cs.dock_hint": "Click a card → jump to it on the page",
+      "cs.dock_shortcut": "Shortcut: Alt+N",
+      "cs.tab_page": "This page ({n})",
+      "cs.tab_all": "All notes ({n})",
+      "cs.dock_empty_page": "Nothing highlighted on this page yet. Select any text with your mouse to highlight it in one click, or add a note or link.",
+      "cs.dock_empty_all": "No saved notes match your search.",
+      "cs.search": "Search",
+      "cs.link_added": "Link added ✓",
+      "cs.remove_link": "Remove link",
+      "cs.link_invalid": "Enter a valid link (https://...).",
+      "cs.hover_default": "Highlighted. Click Edit to add a note or link.",
+      "cs.ctx_invalid": "Extension was updated, please reload the page (F5).",
+      "cs.save_failed": "Could not save.",
+      "cs.saving": "Saving...",
+      "cs.deleted": "Highlight and note removed.",
+      "cs.restored": "Restored ✓",
+      "cs.restore_failed": "Could not restore.",
+      "cs.delete_failed": "Could not delete.",
+      "cs.color_blue": "Blue",
+      "cs.color_yellow": "Yellow",
+      "cs.color_green": "Green",
+      "cs.color_pink": "Pink"
+    },
+    tr: {
+      "cs.pdf_banner": "📕 Bu PDF'i Phrase Notes çalışma alanında aç (not ve link ekle)",
+      "cs.pill_aria": "Phrase Notes seçim araç çubuğu",
+      "cs.pill_colors": "Tek tıkla vurgula",
+      "cs.pill_dot_title": "{color} vurgu (tek tıkla kaydet)",
+      "cs.swatch_title": "{color} vurgu",
+      "cs.pill_note_title": "Not ekle veya düzenle",
+      "cs.pill_note": "✏️ Not",
+      "cs.pill_link": "🔗 Link",
+      "cs.add_link": "Link ekle",
+      "cs.scholar_title": "Google Scholar'da ara",
+      "cs.scholar_sel_title": "Seçili metni Google Scholar'da ara",
+      "cs.highlighted": "✓ Vurgulandı",
+      "cs.hover_delete_title": "Notu ve vurguyu sil",
+      "cs.category_aria": "Not kategorisi",
+      "cs.chip_note": "📌 Not",
+      "cs.chip_question": "❓ Soru / Yapılacak",
+      "cs.chip_important": "⭐ Önemli",
+      "cs.chip_concept": "🔤 Kavram",
+      "cs.open_full": "Tam paneli aç",
+      "cs.saved_badge": "Kayıtlı",
+      "cs.note_aria": "Not",
+      "cs.note_placeholder": "Notun... (Ctrl+Enter kaydet · Esc kapat)",
+      "cs.link_aria": "Kaynak linki",
+      "cs.link_placeholder": "🔗 Kaynak veya ilgili link yapıştır (https://...)",
+      "cs.add_btn": "+ Ekle",
+      "cs.quick_aria": "Hızlı arama",
+      "cs.q_scholar": "🎓 Scholar",
+      "cs.q_scholar_open": "Google Scholar'da yeni sekmede ara",
+      "cs.q_scholar_attach": "Scholar arama linkini bu nota ekle",
+      "cs.q_web": "🌐 Web",
+      "cs.q_web_open": "Web'de yeni sekmede ara",
+      "cs.q_web_attach": "Web arama linkini bu nota ekle",
+      "cs.q_wiki_open": "Wikipedia'da ara",
+      "cs.q_wiki_attach": "Wikipedia linkini bu nota ekle",
+      "cs.save_enter": "Kaydet ↵",
+      "cs.badge_title": "Bu sayfadaki notları görüntüle (Alt+N)",
+      "cs.badge_text": "📚 Sayfa Notları",
+      "cs.dock_aria": "Sayfa içi not çekmecesi",
+      "cs.dock_title": "📚 Notlar",
+      "cs.theme_title": "{theme} tema",
+      "cs.theme_light": "Açık",
+      "cs.theme_dark": "Koyu",
+      "cs.theme_sepia": "Sepya",
+      "cs.theme_nord": "Nord",
+      "cs.theme_sage": "Adaçayı",
+      "cs.dock_panel_title": "Tam panel ve PDF çalışma alanı",
+      "cs.dock_panel": "Panel ↗",
+      "cs.minimize": "Küçült",
+      "cs.dock_search": "Metin, not veya link ara...",
+      "cs.dock_hint": "Karta tıkla → sayfada git",
+      "cs.dock_shortcut": "Kısayol: Alt+N",
+      "cs.tab_page": "Bu sayfa ({n})",
+      "cs.tab_all": "Tüm notlar ({n})",
+      "cs.dock_empty_page": "Bu sayfada henüz vurgulanmış bir metin yok. Herhangi bir metni fareyle seçip tek tıkla vurgulayabilir veya not/link ekleyebilirsin.",
+      "cs.dock_empty_all": "Aramana uygun kayıtlı not bulunamadı.",
+      "cs.search": "Arama",
+      "cs.link_added": "Link eklendi ✓",
+      "cs.remove_link": "Linki kaldır",
+      "cs.link_invalid": "Geçerli bir link gir (https://...).",
+      "cs.hover_default": "Vurgulandı. Not veya link eklemek için Düzenle'ye tıkla.",
+      "cs.ctx_invalid": "Eklenti güncellendi, lütfen sayfayı yenile (F5).",
+      "cs.save_failed": "Kaydedilemedi.",
+      "cs.saving": "Kaydediliyor...",
+      "cs.deleted": "Vurgu ve not kaldırıldı.",
+      "cs.restored": "Geri alındı ✓",
+      "cs.restore_failed": "Geri alınamadı.",
+      "cs.delete_failed": "Silinemedi.",
+      "cs.color_blue": "Mavi",
+      "cs.color_yellow": "Sarı",
+      "cs.color_green": "Yeşil",
+      "cs.color_pink": "Pembe"
+    }
+  };
+
+  const i18nApi = typeof globalThis !== "undefined" ? globalThis.i18n : undefined;
+  if (i18nApi && i18nApi.translations) {
+    for (const lang of Object.keys(CS_STRINGS)) {
+      if (i18nApi.translations[lang]) Object.assign(i18nApi.translations[lang], CS_STRINGS[lang]);
+    }
+  }
+
+  function getLang() {
+    try {
+      return i18nApi && typeof i18nApi.getLanguage === "function" ? i18nApi.getLanguage() : "en";
+    } catch {
+      return "en";
+    }
+  }
+
+  function T(key, params) {
+    if (i18nApi && typeof i18nApi.t === "function") return i18nApi.t(key, params);
+    let val = (CS_STRINGS.en && CS_STRINGS.en[key]) || key;
+    if (params) val = val.replace(/\{(\w+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+    return val;
+  }
+
   const isDashboardPage =
     location.protocol === "chrome-extension:" && location.pathname.endsWith("/notes.html");
 
@@ -117,17 +289,17 @@
     }
   }
 
-  const CATEGORY_LABELS = {
-    "Ders Notu": "Not",
-    "Soru / Araştır": "Soru / Yapılacak",
-    "Önemli Tanım": "Önemli",
-    "Yorum": "Fikir",
-    "Kelime / İfade": "Kavram"
+  const CATEGORY_KEYS = {
+    "Ders Notu": "cat.note",
+    "Soru / Araştır": "cat.question",
+    "Önemli Tanım": "cat.important",
+    "Kelime / İfade": "cat.concept",
+    "Yorum": "cat.idea"
   };
 
   function categoryLabel(value) {
     const v = value || "Ders Notu";
-    return Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, v) ? CATEGORY_LABELS[v] : v;
+    return Object.prototype.hasOwnProperty.call(CATEGORY_KEYS, v) ? T(CATEGORY_KEYS[v]) : v;
   }
 
   function sanitizeLinksArray(links) {
@@ -1181,30 +1353,30 @@
     </style>
 
     <button id="pdf-open-banner" class="pdf-open-banner" type="button" hidden>
-      <span>📕 Bu PDF'i Phrase Notes Çalışma Tahtası'nda Aç (Not & Link Ata)</span>
+      <span data-i18n="cs.pdf_banner">📕 Open this PDF in the Phrase Notes workspace (add notes & links)</span>
     </button>
 
     <!-- 1. FLOATING SELECTION PILL TOOLBAR -->
-    <div id="trigger" class="selection-pill trigger" role="toolbar" aria-label="Phrase Notes Seçim Kapsülü" hidden>
-      <div class="pill-colors" role="group" aria-label="Tek Tıkla Anında Boya">
-        <button type="button" class="pill-color-dot" data-pill-color="blue" title="Mavi Boya (1-Tıkla Kaydet)" style="background:#3b82f6"></button>
-        <button type="button" class="pill-color-dot" data-pill-color="yellow" title="Sarı Boya (1-Tıkla Kaydet)" style="background:#eab308"></button>
-        <button type="button" class="pill-color-dot" data-pill-color="green" title="Yeşil Boya (1-Tıkla Kaydet)" style="background:#22c55e"></button>
-        <button type="button" class="pill-color-dot" data-pill-color="pink" title="Pembe Boya (1-Tıkla Kaydet)" style="background:#ec4899"></button>
+    <div id="trigger" class="selection-pill trigger" role="toolbar" aria-label="Phrase Notes selection toolbar" data-i18n-aria="cs.pill_aria" hidden>
+      <div class="pill-colors" role="group" aria-label="One-click highlight" data-i18n-aria="cs.pill_colors">
+        <button type="button" class="pill-color-dot" data-pill-color="blue" title="Highlight (one click save)" style="background:#3b82f6"></button>
+        <button type="button" class="pill-color-dot" data-pill-color="yellow" title="Highlight (one click save)" style="background:#eab308"></button>
+        <button type="button" class="pill-color-dot" data-pill-color="green" title="Highlight (one click save)" style="background:#22c55e"></button>
+        <button type="button" class="pill-color-dot" data-pill-color="pink" title="Highlight (one click save)" style="background:#ec4899"></button>
       </div>
       <span class="pill-divider" aria-hidden="true"></span>
-      <button id="pill-note-btn" type="button" class="pill-action-btn" title="Not Ekle veya Düzenle">
-        <span>✏️ Not</span>
+      <button id="pill-note-btn" type="button" class="pill-action-btn" title="Add or edit note" data-i18n-title="cs.pill_note_title">
+        <span data-i18n="cs.pill_note">✏️ Note</span>
         <span id="trigger-dot" class="pill-saved-dot" hidden></span>
       </button>
-      <button id="pill-link-btn" type="button" class="pill-action-btn" title="Link Ekle">
-        <span>🔗 Link</span>
+      <button id="pill-link-btn" type="button" class="pill-action-btn" title="Add link" data-i18n-title="cs.add_link">
+        <span data-i18n="cs.pill_link">🔗 Link</span>
       </button>
       <span class="pill-divider" aria-hidden="true"></span>
-      <button id="pill-scholar-btn" type="button" class="pill-action-btn pill-scholar-btn" title="Google Scholar'da Ara">
+      <button id="pill-scholar-btn" type="button" class="pill-action-btn pill-scholar-btn" title="Search Google Scholar" data-i18n-title="cs.scholar_title">
         <span>🎓</span>
       </button>
-      <span id="pill-feedback" class="pill-feedback" hidden>✓ Boyandı</span>
+      <span id="pill-feedback" class="pill-feedback" hidden data-i18n="cs.highlighted">✓ Highlighted</span>
     </div>
 
     <!-- HOVER CARD -->
@@ -1212,12 +1384,12 @@
       <div class="hover-top">
         <span id="hover-tag" class="hover-tag">
           <span id="hover-dot" class="hover-tag-dot"></span>
-          <span id="hover-category">Not</span>
+          <span id="hover-category">Note</span>
         </span>
         <div class="hover-actions">
-          <a id="hover-scholar" class="hover-btn" target="_blank" rel="noopener noreferrer" title="Seçili metni Google Scholar'da ara">🎓 Scholar</a>
-          <button id="hover-edit" class="hover-btn" type="button">Düzenle</button>
-          <button id="hover-delete" class="hover-btn hover-btn-danger" type="button" title="Notu ve vurguyu sil">Sil</button>
+          <a id="hover-scholar" class="hover-btn" target="_blank" rel="noopener noreferrer" title="Search selected text on Google Scholar" data-i18n-title="cs.scholar_sel_title">🎓 Scholar</a>
+          <button id="hover-edit" class="hover-btn" type="button" data-i18n="common.edit">Edit</button>
+          <button id="hover-delete" class="hover-btn hover-btn-danger" type="button" title="Delete note and highlight" data-i18n-title="cs.hover_delete_title" data-i18n="common.delete">Delete</button>
         </div>
       </div>
       <p id="hover-meaning" class="hover-meaning"></p>
@@ -1228,53 +1400,53 @@
     <!-- 2. ULTRA-KOMPAKT NOT & ARAŞTIRMA LİNKİ KARTI (.popup) -->
     <section id="popup" class="popup" role="dialog" aria-modal="false" aria-label="Phrase Notes" hidden>
       <header class="popup-top-bar">
-        <div class="color-picker" role="radiogroup" aria-label="Vurgu rengi">
-          <button type="button" class="color-swatch active" data-color="blue" title="Mavi Boya" style="background:#3b82f6"></button>
-          <button type="button" class="color-swatch" data-color="yellow" title="Sarı Boya" style="background:#eab308"></button>
-          <button type="button" class="color-swatch" data-color="green" title="Yeşil Boya" style="background:#22c55e"></button>
-          <button type="button" class="color-swatch" data-color="pink" title="Pembe Boya" style="background:#ec4899"></button>
+        <div class="color-picker" role="radiogroup" aria-label="Highlight color" data-i18n-aria="popup.color_label">
+          <button type="button" class="color-swatch active" data-color="blue" title="Highlight color" style="background:#3b82f6"></button>
+          <button type="button" class="color-swatch" data-color="yellow" title="Highlight color" style="background:#eab308"></button>
+          <button type="button" class="color-swatch" data-color="green" title="Highlight color" style="background:#22c55e"></button>
+          <button type="button" class="color-swatch" data-color="pink" title="Highlight color" style="background:#ec4899"></button>
         </div>
-        <div id="category-chips" class="category-chips" role="radiogroup" aria-label="Not kategorisi">
-          <button type="button" class="cat-chip active" data-cat="Ders Notu" title="Not">📌 Not</button>
-          <button type="button" class="cat-chip" data-cat="Soru / Araştır" title="Soru / Yapılacak">❓ Soru / Yapılacak</button>
-          <button type="button" class="cat-chip" data-cat="Önemli Tanım" title="Önemli">⭐ Önemli</button>
-          <button type="button" class="cat-chip" data-cat="Kelime / İfade" title="Kavram">🔤 Kavram</button>
+        <div id="category-chips" class="category-chips" role="radiogroup" aria-label="Note category" data-i18n-aria="cs.category_aria">
+          <button type="button" class="cat-chip active" data-cat="Ders Notu" title="Note" data-i18n-title="cat.note" data-i18n="cs.chip_note">📌 Note</button>
+          <button type="button" class="cat-chip" data-cat="Soru / Araştır" title="Question / Task" data-i18n-title="cat.question" data-i18n="cs.chip_question">❓ Question / Task</button>
+          <button type="button" class="cat-chip" data-cat="Önemli Tanım" title="Important" data-i18n-title="cat.important" data-i18n="cs.chip_important">⭐ Important</button>
+          <button type="button" class="cat-chip" data-cat="Kelime / İfade" title="Concept" data-i18n-title="cat.concept" data-i18n="cs.chip_concept">🔤 Concept</button>
         </div>
         <div class="header-actions">
-          <button id="open-all" class="icon-btn" type="button" title="Detaylı Çalışma Panelini Aç" aria-label="Detaylı çalışma panelini aç">↗</button>
-          <button id="close" class="icon-btn close-btn" type="button" title="Kapat" aria-label="Kapat">×</button>
+          <button id="open-all" class="icon-btn" type="button" title="Open full panel" aria-label="Open full panel" data-i18n-title="cs.open_full" data-i18n-aria="cs.open_full">↗</button>
+          <button id="close" class="icon-btn close-btn" type="button" title="Close" aria-label="Close" data-i18n-title="common.close" data-i18n-aria="common.close">×</button>
         </div>
       </header>
       <div class="body">
         <div class="phrase-quote-row">
           <div id="phrase-display" class="phrase-preview"></div>
-          <span id="saved-badge" class="badge" hidden>Kayıtlı</span>
+          <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
         </div>
         <form id="note-form">
           <input type="hidden" name="category" value="Ders Notu">
           <input type="hidden" name="example" value="">
           <input id="popup-link-title" type="hidden" value="">
 
-          <textarea name="meaning" rows="2" aria-label="Not" placeholder="Bu seçim için notun... (Ctrl+Enter kaydet · Esc kapat)"></textarea>
+          <textarea name="meaning" rows="2" aria-label="Note" placeholder="Your note... (Ctrl+Enter to save · Esc to close)" data-i18n-aria="cs.note_aria" data-i18n-placeholder="cs.note_placeholder"></textarea>
 
           <div class="links-section">
             <div id="popup-links-list" class="links-chip-list" hidden></div>
             <div class="link-add-row">
-              <input id="popup-link-url" type="text" class="text-input" aria-label="Kaynak linki" placeholder="🔗 Kaynak veya ilgili link yapıştır (https://...)">
-              <button id="popup-link-add" type="button" class="link-add-btn">+ Ekle</button>
+              <input id="popup-link-url" type="text" class="text-input" aria-label="Source link" placeholder="🔗 Paste a source or related link (https://...)" data-i18n-aria="cs.link_aria" data-i18n-placeholder="cs.link_placeholder">
+              <button id="popup-link-add" type="button" class="link-add-btn" data-i18n="cs.add_btn">+ Add</button>
             </div>
-            <div class="quick-research-row" aria-label="1-Tıkla Hızlı Arama">
+            <div class="quick-research-row" aria-label="Quick search" data-i18n-aria="cs.quick_aria">
               <span class="quick-research-pill">
-                <button type="button" class="quick-research-open" data-engine="scholar" title="Google Scholar'da yeni sekmede ara">🎓 Scholar'da Ara</button>
-                <button type="button" class="quick-research-attach" data-engine="scholar" title="Scholar arama linkini bu nota ekle">+</button>
+                <button type="button" class="quick-research-open" data-engine="scholar" title="Search Google Scholar in a new tab" data-i18n-title="cs.q_scholar_open" data-i18n="cs.q_scholar">🎓 Scholar</button>
+                <button type="button" class="quick-research-attach" data-engine="scholar" title="Attach Scholar search link to this note" data-i18n-title="cs.q_scholar_attach">+</button>
               </span>
               <span class="quick-research-pill">
-                <button type="button" class="quick-research-open" data-engine="web" title="Web'de yeni sekmede ara">🌐 Web'de Ara</button>
-                <button type="button" class="quick-research-attach" data-engine="web" title="Web arama linkini bu nota ekle">+</button>
+                <button type="button" class="quick-research-open" data-engine="web" title="Search the web in a new tab" data-i18n-title="cs.q_web_open" data-i18n="cs.q_web">🌐 Web</button>
+                <button type="button" class="quick-research-attach" data-engine="web" title="Attach web search link to this note" data-i18n-title="cs.q_web_attach">+</button>
               </span>
               <span class="quick-research-pill">
-                <button type="button" class="quick-research-open" data-engine="wiki" title="Wikipedia'da ara">📖 Wiki</button>
-                <button type="button" class="quick-research-attach" data-engine="wiki" title="Wikipedia linkini bu nota ekle">+</button>
+                <button type="button" class="quick-research-open" data-engine="wiki" title="Search Wikipedia" data-i18n-title="cs.q_wiki_open">📖 Wiki</button>
+                <button type="button" class="quick-research-attach" data-engine="wiki" title="Attach Wikipedia link to this note" data-i18n-title="cs.q_wiki_attach">+</button>
               </span>
             </div>
           </div>
@@ -1282,47 +1454,47 @@
           <div class="footer">
             <span id="status" class="status" role="status"></span>
             <div class="buttons">
-              <button id="delete-btn" class="danger" type="button" hidden>Sil</button>
-              <button id="save-btn" class="primary" type="submit">Kaydet ↵</button>
+              <button id="delete-btn" class="danger" type="button" hidden data-i18n="common.delete">Delete</button>
+              <button id="save-btn" class="primary" type="submit" data-i18n="cs.save_enter">Save ↵</button>
             </div>
           </div>
         </form>
       </div>
     </section>
 
-    <button id="dock-badge" class="dock-badge" type="button" title="Sayfadaki notları görüntüle (Alt+N)" hidden>
-      <span>📚 Sayfa Notları</span>
+    <button id="dock-badge" class="dock-badge" type="button" title="View notes on this page (Alt+N)" data-i18n-title="cs.badge_title" hidden>
+      <span data-i18n="cs.badge_text">📚 Page Notes</span>
       <span id="dock-badge-count" class="dock-badge-count">0</span>
     </button>
 
-    <aside id="mini-dock" class="mini-dock" aria-label="Sayfa İçi Not Çekmecesi" hidden>
+    <aside id="mini-dock" class="mini-dock" aria-label="In-page notes drawer" data-i18n-aria="cs.dock_aria" hidden>
       <header class="dock-header">
         <div class="dock-title">
-          <span>📚 Notlar</span>
+          <span data-i18n="cs.dock_title">📚 Notes</span>
         </div>
-        <div id="dock-theme-bar" class="dock-theme-bar" role="radiogroup" aria-label="Tema Seçimi">
-          <button type="button" class="theme-dot-btn active" data-theme-choice="light" title="Klasik Açık Tema">☀️</button>
-          <button type="button" class="theme-dot-btn" data-theme-choice="dark" title="Gece / Obsidian Tema">🌙</button>
-          <button type="button" class="theme-dot-btn" data-theme-choice="sepia" title="Akademik Sepya Tema">📜</button>
-          <button type="button" class="theme-dot-btn" data-theme-choice="nord" title="Nordic Okyanus Tema">🌊</button>
-          <button type="button" class="theme-dot-btn" data-theme-choice="sage" title="Adaçayı / Orman Tema">🌿</button>
+        <div id="dock-theme-bar" class="dock-theme-bar" role="radiogroup" aria-label="Theme" data-i18n-aria="common.theme">
+          <button type="button" class="theme-dot-btn active" data-theme-choice="light" title="Theme">☀️</button>
+          <button type="button" class="theme-dot-btn" data-theme-choice="dark" title="Theme">🌙</button>
+          <button type="button" class="theme-dot-btn" data-theme-choice="sepia" title="Theme">📜</button>
+          <button type="button" class="theme-dot-btn" data-theme-choice="nord" title="Theme">🌊</button>
+          <button type="button" class="theme-dot-btn" data-theme-choice="sage" title="Theme">🌿</button>
         </div>
         <div class="dock-header-actions">
-          <button id="dock-open-dashboard" class="dock-header-btn" type="button" title="Detaylı Panel & PDF Çalışma Tahtası">Panel ↗</button>
-          <button id="dock-close" class="dock-header-btn" type="button" title="Küçült">✕</button>
+          <button id="dock-open-dashboard" class="dock-header-btn" type="button" title="Full panel & PDF workspace" data-i18n-title="cs.dock_panel_title" data-i18n="cs.dock_panel">Panel ↗</button>
+          <button id="dock-close" class="dock-header-btn" type="button" title="Minimize" data-i18n-title="cs.minimize">✕</button>
         </div>
       </header>
       <div class="dock-controls">
         <div class="dock-tabs">
-          <button id="dock-tab-page" type="button" class="dock-tab active" data-tab="page">Bu Sayfa (0)</button>
-          <button id="dock-tab-all" type="button" class="dock-tab" data-tab="all">Tüm Notlar (0)</button>
+          <button id="dock-tab-page" type="button" class="dock-tab active" data-tab="page">This page (0)</button>
+          <button id="dock-tab-all" type="button" class="dock-tab" data-tab="all">All notes (0)</button>
         </div>
-        <input id="dock-search" type="search" class="text-input" placeholder="Metin, not veya link ara...">
+        <input id="dock-search" type="search" class="text-input" placeholder="Search text, notes or links..." data-i18n-placeholder="cs.dock_search">
       </div>
       <div id="dock-list" class="dock-list"></div>
       <footer class="dock-footer">
-        <span>Seçime tıkla → Sayfada git</span>
-        <span>Kısayol: Alt+N</span>
+        <span data-i18n="cs.dock_hint">Click a card → jump to it on the page</span>
+        <span data-i18n="cs.dock_shortcut">Shortcut: Alt+N</span>
       </footer>
     </aside>
   `;
@@ -1412,6 +1584,37 @@
   let pillFeedbackTimer = null;
   let activeDockTab = "page";
 
+  function applyStaticI18n() {
+    for (const el of shadow.querySelectorAll("[data-i18n]")) el.textContent = T(el.dataset.i18n);
+    for (const el of shadow.querySelectorAll("[data-i18n-title]")) el.title = T(el.dataset.i18nTitle);
+    for (const el of shadow.querySelectorAll("[data-i18n-aria]")) {
+      el.setAttribute("aria-label", T(el.dataset.i18nAria));
+    }
+    for (const el of shadow.querySelectorAll("[data-i18n-placeholder]")) {
+      el.placeholder = T(el.dataset.i18nPlaceholder);
+    }
+    for (const btn of pillColorDots) {
+      btn.title = T("cs.pill_dot_title", { color: T("cs.color_" + btn.dataset.pillColor) });
+    }
+    for (const btn of colorSwatches) {
+      btn.title = T("cs.swatch_title", { color: T("cs.color_" + btn.dataset.color) });
+    }
+    for (const btn of themeDotBtns) {
+      btn.title = T("cs.theme_title", { theme: T("cs.theme_" + btn.dataset.themeChoice) });
+    }
+  }
+  applyStaticI18n();
+
+  const onLanguageChange = () => {
+    if (!host.isConnected) return;
+    applyStaticI18n();
+    updateMiniDockUI();
+    hoverCard.hidden = true;
+  };
+  if (i18nApi && typeof i18nApi.onLanguageChanged === "function") {
+    i18nApi.onLanguageChanged(onLanguageChange);
+  }
+
   function applyTheme(themeName) {
     const cleanTheme = VALID_THEMES.includes(themeName) ? themeName : "light";
     currentTheme = cleanTheme;
@@ -1456,18 +1659,18 @@
     const shortQ = q.length > 32 ? q.slice(0, 30) + "…" : q;
     if (engine === "scholar") {
       return {
-        title: `Scholar: ${shortQ || "Arama"}`,
+        title: `Scholar: ${shortQ || T("cs.search")}`,
         url: "https://scholar.google.com/scholar?q=" + encodeURIComponent(q)
       };
     }
     if (engine === "wiki") {
       return {
-        title: `Wiki: ${shortQ || "Arama"}`,
-        url: "https://tr.wikipedia.org/w/index.php?search=" + encodeURIComponent(q)
+        title: `Wiki: ${shortQ || T("cs.search")}`,
+        url: "https://" + (getLang() === "tr" ? "tr" : "en") + ".wikipedia.org/w/index.php?search=" + encodeURIComponent(q)
       };
     }
     return {
-      title: `Web: ${shortQ || "Arama"}`,
+      title: `Web: ${shortQ || T("cs.search")}`,
       url: "https://www.google.com/search?q=" + encodeURIComponent(q)
     };
   }
@@ -1487,7 +1690,7 @@
         currentLinks.push(clean);
         renderPopupLinks();
         statusEl.classList.remove("error");
-        statusEl.textContent = "Link eklendi ✓";
+        statusEl.textContent = T("cs.link_added");
       }
     });
   });
@@ -1517,7 +1720,7 @@
       const removeBtn = document.createElement("button");
       removeBtn.type = "button";
       removeBtn.className = "link-chip-remove";
-      removeBtn.title = "Linki kaldır";
+      removeBtn.title = T("cs.remove_link");
       removeBtn.textContent = "×";
       removeBtn.addEventListener("click", () => {
         currentLinks.splice(index, 1);
@@ -1538,7 +1741,7 @@
     const clean = sanitizeLinkItem(rawUrl, rawTitle);
     if (!clean) {
       statusEl.classList.add("error");
-      statusEl.textContent = "Geçerli bir link girin (https://...).";
+      statusEl.textContent = T("cs.link_invalid");
       return { empty: false, ok: false };
     }
     if (!currentLinks.some((l) => l.url === clean.url)) {
@@ -1980,8 +2183,8 @@
     const pageEntries = getPageNotesEntries();
 
     dockBadgeCount.textContent = String(pageEntries.length);
-    dockTabPage.textContent = `Bu Sayfa (${pageEntries.length})`;
-    dockTabAll.textContent = `Tüm Notlar (${allEntries.length})`;
+    dockTabPage.textContent = T("cs.tab_page", { n: pageEntries.length });
+    dockTabAll.textContent = T("cs.tab_all", { n: allEntries.length });
 
     if (!isDashboardPage && !isNativePdfViewer) {
       dockBadge.hidden = !miniDock.hidden || pageEntries.length === 0;
@@ -2010,8 +2213,8 @@
       empty.className = "dock-empty";
       empty.textContent =
         activeDockTab === "page"
-          ? "Bu sayfada henüz vurgulanmış bir metin yok. Sayfadaki herhangi bir metni fareyle seçip tek tıkla boyayabilir veya not/link atayabilirsin."
-          : "Aramana uygun kayıtlı not bulunamadı.";
+          ? T("cs.dock_empty_page")
+          : T("cs.dock_empty_all");
       dockList.append(empty);
       return;
     }
@@ -2036,14 +2239,14 @@
       scholarBtn.href = "https://scholar.google.com/scholar?q=" + encodeURIComponent(note.phrase || "");
       scholarBtn.target = "_blank";
       scholarBtn.rel = "noopener noreferrer";
-      scholarBtn.title = "Google Scholar'da ara";
+      scholarBtn.title = T("cs.scholar_title");
       scholarBtn.textContent = "🎓";
       scholarBtn.addEventListener("click", (e) => e.stopPropagation());
 
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.className = "dock-mini-btn";
-      editBtn.textContent = "✏️ Düzenle";
+      editBtn.textContent = "✏️ " + T("common.edit");
       editBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         const mark = document.querySelector(`.pn-highlight[data-pn-key="${CSS.escape(key)}"]`);
@@ -2055,7 +2258,7 @@
       delBtn.type = "button";
       delBtn.className = "dock-mini-btn del";
       delBtn.textContent = "🗑️";
-      delBtn.title = "Sil";
+      delBtn.title = T("common.delete");
       delBtn.addEventListener("click", async (e) => {
         e.stopPropagation();
         await deleteNoteByKey(key);
@@ -2293,7 +2496,7 @@
       document.getElementById("paper-title")?.textContent?.trim() ||
       document.getElementById("pdf-filename")?.textContent?.replace(/^📕\s*/, "")?.trim() ||
       document.getElementById("pdf-doc-title")?.textContent?.trim() ||
-      "Çalışma Tahtası"
+      "Workspace"
     );
   }
 
@@ -2392,10 +2595,10 @@
     statusEl.classList.remove("error", "info");
     if (existingKey) {
       statusEl.classList.add("info");
-      statusEl.textContent = "Bu metin zaten kayıtlı — düzenliyorsun.";
+      statusEl.textContent = T("popup.already_saved");
     } else if (!Object.keys(notesCache).some((k) => k.startsWith("note:"))) {
       statusEl.classList.add("info");
-      statusEl.textContent = "İpucu: not yazmadan da kaydedebilirsin (sadece boya).";
+      statusEl.textContent = T("popup.empty_hint");
     }
 
     triggerBtn.hidden = true;
@@ -2435,7 +2638,7 @@
     hoverScholarLink.href =
       "https://scholar.google.com/scholar?q=" + encodeURIComponent(note.phrase || "");
     hoverMeaning.textContent =
-      note.meaning || "Vurgulandı. Not veya link eklemek için Düzenle'ye tıkla.";
+      note.meaning || T("cs.hover_default");
 
     if (note.example) {
       hoverExample.textContent = "💬 " + note.example;
@@ -2733,7 +2936,7 @@
     event.preventDefault();
     if (!isContextValid()) {
       statusEl.classList.add("error");
-      statusEl.textContent = "Eklenti güncellendi, lütfen sayfayı yenile (F5).";
+      statusEl.textContent = T("cs.ctx_invalid");
       return;
     }
 
@@ -2745,7 +2948,7 @@
 
     saveBtn.disabled = deleteBtn.disabled = true;
     statusEl.classList.remove("error", "info");
-    statusEl.textContent = "Kaydediliyor...";
+    statusEl.textContent = T("cs.saving");
 
     try {
       const currentDocTitle = getActiveDocumentTitle();
@@ -2799,12 +3002,12 @@
       window.getSelection()?.removeAllRanges();
       currentSelectionRange = null;
       currentPdfSelectionMeta = null;
-      statusEl.textContent = noteData.meaning || noteData.links.length ? "Kaydedildi ✓" : "Kaydedildi ✓ (yalnızca boya)";
+      statusEl.textContent = noteData.meaning || noteData.links.length ? T("popup.saved") : T("popup.only_highlight");
     } catch {
       statusEl.classList.add("error");
       statusEl.textContent = isContextValid()
-        ? "Kaydedilemedi."
-        : "Eklenti güncellendi, lütfen sayfayı yenile (F5).";
+        ? T("cs.save_failed")
+        : T("cs.ctx_invalid");
     } finally {
       saveBtn.disabled = deleteBtn.disabled = false;
     }
@@ -2820,11 +3023,11 @@
       const ok = await deleteNoteByKey(existingKey);
       if (ok) {
         statusEl.classList.remove("info");
-        statusEl.textContent = "Boya ve not kaldırıldı.";
+        statusEl.textContent = T("cs.deleted");
         const undoBtn = document.createElement("button");
         undoBtn.type = "button";
         undoBtn.className = "status-undo";
-        undoBtn.textContent = "Geri al";
+        undoBtn.textContent = T("common.undo");
         undoBtn.addEventListener("click", async () => {
           if (!deletedKey || !deletedNote || !isContextValid()) return;
           try {
@@ -2841,16 +3044,16 @@
             applyDOMHighlights();
             updateMiniDockUI();
             statusEl.classList.remove("error");
-            statusEl.textContent = "Geri alındı ✓";
+            statusEl.textContent = T("cs.restored");
           } catch {
             statusEl.classList.add("error");
-            statusEl.textContent = "Geri alınamadı.";
+            statusEl.textContent = T("cs.restore_failed");
           }
         });
         statusEl.append(undoBtn);
       } else {
         statusEl.classList.add("error");
-        statusEl.textContent = "Silinemedi.";
+        statusEl.textContent = T("cs.delete_failed");
       }
     } finally {
       saveBtn.disabled = deleteBtn.disabled = false;

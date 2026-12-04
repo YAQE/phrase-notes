@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="tr" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Phrase Notes — Okuma & Not Panosu</title>
+  <title data-i18n="nt.title">Phrase Notes — Reading &amp; Notes Board</title>
   <link rel="stylesheet" href="notes.css">
   <script src="lib/pdf.min.js" defer></script>
+  <script src="i18n.js" defer></script>
+  <script src="notes-i18n.js" defer></script>
   <script src="content.js" defer></script>
   <script src="notes.js" defer></script>
 </head>
@@ -23,89 +25,96 @@
         </div>
         <div>
           <h1>Phrase Notes</h1>
-          <span class="subtitle">Okuma & Not Panosu</span>
+          <span class="subtitle" data-i18n="nt.subtitle">Reading &amp; Notes Board</span>
         </div>
       </div>
 
       <!-- Tek Tıkla 5 Hazır Tema Seçici -->
       <details class="nav-group theme-group tools-group">
-        <summary class="nav-title">AYARLAR & ARAÇLAR</summary>
-        <span class="nav-title">GÖRÜNÜM TEMASI</span>
-        <div id="theme-switcher" class="theme-switcher" role="radiogroup" aria-label="Hazır Tema Seçimi">
-          <button type="button" class="theme-pill active" data-theme="light" title="Klasik Açık Tema">☀️ Açık</button>
-          <button type="button" class="theme-pill" data-theme="dark" title="Gece / Obsidian Koyu Tema">🌙 Gece</button>
-          <button type="button" class="theme-pill" data-theme="sepia" title="Sepya / Kağıt Teması">📜 Sepya</button>
-          <button type="button" class="theme-pill" data-theme="nord" title="Nordic Okyanus Odak Teması">🌊 Nord</button>
-          <button type="button" class="theme-pill" data-theme="sage" title="Adaçayı / Doğa Yeşili Tema">🌿 Adaçayı</button>
+        <summary class="nav-title" data-i18n="nt.settings">SETTINGS &amp; TOOLS</summary>
+        <span class="nav-title" data-i18n="nt.theme_title">APPEARANCE</span>
+        <div id="theme-switcher" class="theme-switcher" role="radiogroup" aria-label="Theme selection" data-i18n-aria="nt.a_theme_group">
+          <button type="button" class="theme-pill active" data-theme="light" title="Classic light theme" data-i18n-title="nt.a_theme_light" data-i18n="nt.theme_light">☀️ Light</button>
+          <button type="button" class="theme-pill" data-theme="dark" title="Night / obsidian dark theme" data-i18n-title="nt.a_theme_dark" data-i18n="nt.theme_dark">🌙 Night</button>
+          <button type="button" class="theme-pill" data-theme="sepia" title="Sepia / paper theme" data-i18n-title="nt.a_theme_sepia" data-i18n="nt.theme_sepia">📜 Sepia</button>
+          <button type="button" class="theme-pill" data-theme="nord" title="Nordic ocean focus theme" data-i18n-title="nt.a_theme_nord" data-i18n="nt.theme_nord">🌊 Nord</button>
+          <button type="button" class="theme-pill" data-theme="sage" title="Sage / nature green theme" data-i18n-title="nt.a_theme_sage" data-i18n="nt.theme_sage">🌿 Sage</button>
         </div>
-      <div class="tools-actions"><button id="export-notes-btn" type="button" class="btn ghost" title="Filtrelenen notları .json olarak indir ve Markdown özetini kopyala">📤 Dışa Aktar</button>
-            <label class="btn ghost file-btn" tabindex="0" role="button" title=".json not paketini içe aktar">
-              📥 İçe Aktar
+      <div class="lang-row">
+          <span class="nav-title" data-i18n="nt.lang_title">LANGUAGE</span>
+          <select id="lang-select" class="profile-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </div>
+        <div class="tools-actions"><button id="export-notes-btn" type="button" class="btn ghost" title="Download the filtered notes as .json and copy a Markdown summary" data-i18n-title="nt.a_export" data-i18n="nt.export">📤 Export</button>
+            <label class="btn ghost file-btn" tabindex="0" role="button" title="Import a .json notes file" data-i18n-title="nt.a_import">
+              <span data-i18n="nt.import">📥 Import</span>
               <input id="import-notes-file" type="file" accept=".json,application/json" hidden>
             </label></div>
       </details>
 
       <!-- Çalışma Modları -->
-      <nav class="nav-group" aria-label="Çalışma Modları">
-        <span class="nav-title">ÇALIŞMA ORTAMI</span>
+      <nav class="nav-group" aria-label="Workspace modes" data-i18n-aria="nt.a_modes">
+        <span class="nav-title" data-i18n="nt.nav_title">WORKSPACE</span>
         <button type="button" class="nav-btn active" data-view="dashboard">
-          <span>📋 Tüm Notlar & Linkler</span>
+          <span data-i18n="nt.nav_all">📋 All Notes &amp; Links</span>
           <span id="nav-count-all" class="pill">0</span>
         </button>
         <button type="button" class="nav-btn" data-view="reader">
-          <span>📖 PDF & Metin Tahtası</span>
+          <span data-i18n="nt.nav_reader">📖 PDF &amp; Text Board</span>
         </button>
         <button type="button" class="nav-btn" data-view="review">
-          <span>🧠 Tekrar Modu</span>
+          <span data-i18n="nt.nav_review">🧠 Review Mode</span>
         </button>
       </nav>
 
       <!-- Sade Çoklu Kullanıcı / Çalışma Profili Seçici -->
       <div class="nav-group profile-group">
         <div class="nav-title-row">
-          <span class="nav-title">ÇALIŞMA PROFİLİ</span>
-          <button id="add-profile-btn" type="button" class="mini-sidebar-btn" title="Yeni Çalışma Profili Ekle">+ Yeni</button>
+          <span class="nav-title" data-i18n="nt.profile_title">PROFILE</span>
+          <button id="add-profile-btn" type="button" class="mini-sidebar-btn" title="Add new profile" data-i18n-title="nt.a_profile_add" data-i18n="nt.profile_new">+ New</button>
         </div>
-        <select id="profile-select" class="profile-select" aria-label="Çalışma Profili"></select>
+        <select id="profile-select" class="profile-select" aria-label="Profile" data-i18n-aria="nt.a_profile"></select>
         <div id="new-profile-box" class="new-profile-box" hidden>
-          <input id="new-profile-input" type="text" placeholder="Profil adı (Örn: Tez)">
-          <button id="save-profile-btn" type="button" class="mini-sidebar-btn primary">Ekle</button>
+          <input id="new-profile-input" type="text" placeholder="Profile name (e.g. Thesis)" data-i18n-placeholder="nt.a_profile_ph">
+          <button id="save-profile-btn" type="button" class="mini-sidebar-btn primary" data-i18n="nt.profile_add">Add</button>
         </div>
       </div>
 
       <div class="nav-group">
-        <span class="nav-title">KATEGORİLER</span>
+        <span class="nav-title" data-i18n="nt.cat_title">CATEGORIES</span>
         <div id="category-filters" class="filter-list">
-          <button type="button" class="filter-chip active" data-category="all">Tümü</button>
-          <button type="button" class="filter-chip" data-category="Ders Notu">📌 Not</button>
-          <button type="button" class="filter-chip" data-category="Yorum">💭 Fikir</button>
-          <button type="button" class="filter-chip" data-category="Önemli Tanım">⭐ Önemli</button>
-          <button type="button" class="filter-chip" data-category="Kelime / İfade">🔤 Kavram</button>
-          <button type="button" class="filter-chip" data-category="Soru / Araştır">❓ Soru</button>
+          <button type="button" class="filter-chip active" data-category="all" data-i18n="nt.all">All</button>
+          <button type="button" class="filter-chip" data-category="Ders Notu" data-i18n="nt.cat_note">📌 Note</button>
+          <button type="button" class="filter-chip" data-category="Yorum" data-i18n="nt.cat_idea">💭 Idea</button>
+          <button type="button" class="filter-chip" data-category="Önemli Tanım" data-i18n="nt.cat_important">⭐ Important</button>
+          <button type="button" class="filter-chip" data-category="Kelime / İfade" data-i18n="nt.cat_concept">🔤 Concept</button>
+          <button type="button" class="filter-chip" data-category="Soru / Araştır" data-i18n="nt.cat_question_short">❓ Question</button>
         </div>
       </div>
 
       <div class="nav-group">
-        <span class="nav-title">VURGU RENGİ</span>
+        <span class="nav-title" data-i18n="nt.color_title">HIGHLIGHT COLOR</span>
         <div id="color-filters" class="color-filter-row">
-          <button type="button" class="color-filter active" data-color="all">Tümü</button>
+          <button type="button" class="color-filter active" data-color="all" data-i18n="nt.all">All</button>
           <button type="button" class="color-filter" data-color="blue">
-            <span class="dot blue"></span> Mavi
+            <span class="dot blue"></span> <span data-i18n="nt.blue">Blue</span>
           </button>
           <button type="button" class="color-filter" data-color="yellow">
-            <span class="dot yellow"></span> Sarı
+            <span class="dot yellow"></span> <span data-i18n="nt.yellow">Yellow</span>
           </button>
           <button type="button" class="color-filter" data-color="green">
-            <span class="dot green"></span> Yeşil
+            <span class="dot green"></span> <span data-i18n="nt.green">Green</span>
           </button>
           <button type="button" class="color-filter" data-color="pink">
-            <span class="dot pink"></span> Pembe
+            <span class="dot pink"></span> <span data-i18n="nt.pink">Pink</span>
           </button>
         </div>
       </div>
 
       <div class="nav-group sources-group">
-        <span class="nav-title">KAYNAKLAR & PDF'LER</span>
+        <span class="nav-title" data-i18n="nt.sources_title">SOURCES &amp; PDFS</span>
         <div id="source-filters" class="source-list"></div>
       </div>
     </aside>
@@ -114,41 +123,41 @@
     <main class="main-content">
       <!-- GÖRÜNÜM 1 & 3: Tüm Notlar Dashboard'u ve Tekrar Modu -->
       <section id="notes-view" class="dashboard-section">
-        <section class="stats-grid" aria-label="Çalışma İstatistikleri">
+        <section class="stats-grid" aria-label="Statistics" data-i18n-aria="nt.a_stats">
           <div class="stat-card">
-            <span class="stat-label">Toplam Vurgu & Not</span>
+            <span class="stat-label" data-i18n="nt.stat_total">Total Highlights &amp; Notes</span>
             <strong id="stat-total" class="stat-value">0</strong>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Çalışılan Kaynak / PDF</span>
+            <span class="stat-label" data-i18n="nt.stat_sources">Sources / PDFs</span>
             <strong id="stat-sources" class="stat-value">0</strong>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Bugün Eklenenler</span>
+            <span class="stat-label" data-i18n="nt.stat_today">Added Today</span>
             <strong id="stat-today" class="stat-value">0</strong>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Soru / Yapılacaklar</span>
+            <span class="stat-label" data-i18n="nt.stat_questions">Questions / To-dos</span>
             <strong id="stat-questions" class="stat-value">0</strong>
           </div>
         </section>
 
         <div class="toolbar">
           <div class="search-box">
-            <input id="search" type="search" placeholder="Not, alıntı, link veya kaynak içinde ara...">
+            <input id="search" type="search" placeholder="Search notes, quotes, links or sources...  ( / )" data-i18n-placeholder="nt.a_search_ph">
           </div>
           <div class="toolbar-actions">
-            <select id="sort-select" class="profile-select" aria-label="Sıralama">
-              <option value="newest">En yeni</option>
-              <option value="oldest">En eski</option>
-              <option value="alpha">A → Z</option>
-              <option value="updated">Son düzenlenen</option>
+            <select id="sort-select" class="profile-select" aria-label="Sort" data-i18n-aria="nt.a_sort">
+              <option value="newest" data-i18n="nt.sort_newest">Newest</option>
+              <option value="oldest" data-i18n="nt.sort_oldest">Oldest</option>
+              <option value="alpha" data-i18n="nt.sort_alpha">A → Z</option>
+              <option value="updated" data-i18n="nt.sort_updated">Recently edited</option>
             </select>
-            <div class="layout-switcher" role="group" aria-label="Görünüm Düzeni">
-              <button type="button" class="btn ghost layout-btn active" data-layout="grid" title="Kart Görünümü">⊞ Kart</button>
-              <button type="button" class="btn ghost layout-btn" data-layout="compact" title="Kompakt Liste Görünümü">☰ Liste</button>
+            <div class="layout-switcher" role="group" aria-label="Layout" data-i18n-aria="nt.a_layout">
+              <button type="button" class="btn ghost layout-btn active" data-layout="grid" title="Card view" data-i18n-title="nt.a_card_view" data-i18n="nt.layout_grid">⊞ Cards</button>
+              <button type="button" class="btn ghost layout-btn" data-layout="compact" title="Compact list view" data-i18n-title="nt.a_list_view" data-i18n="nt.layout_list">☰ List</button>
             </div>
-            <button id="toggle-new-note" type="button" class="btn primary">+ Yeni Not</button>          </div>
+            <button id="toggle-new-note" type="button" class="btn primary" data-i18n="nt.new_note">+ New Note</button>          </div>
         </div>
 
         <!-- Yeni Not Paneli -->
@@ -156,65 +165,65 @@
           <form id="create-form">
             <div class="form-row-split">
               <label class="flex-1">
-                Vurgulanan Metin *
-                <input name="phrase" type="text" required placeholder="Örn: kaydetmek istediğin kelime, alıntı veya cümle...">
+                <span data-i18n="nt.f_phrase">Highlighted text *</span>
+                <input name="phrase" type="text" required placeholder="e.g. a word, quote or sentence you want to save..." data-i18n-placeholder="nt.a_phrase_ph">
               </label>
               <label>
-                Kategori
+                <span data-i18n="nt.f_category">Category</span>
                 <select name="category">
-                  <option value="Ders Notu">📌 Not</option>
-                  <option value="Yorum">💭 Fikir</option>
-                  <option value="Önemli Tanım">⭐ Önemli</option>
-                  <option value="Kelime / İfade">🔤 Kavram</option>
-                  <option value="Soru / Araştır">❓ Soru / Yapılacak</option>
+                  <option value="Ders Notu" data-i18n="nt.cat_note">📌 Note</option>
+                  <option value="Yorum" data-i18n="nt.cat_idea">💭 Idea</option>
+                  <option value="Önemli Tanım" data-i18n="nt.cat_important">⭐ Important</option>
+                  <option value="Kelime / İfade" data-i18n="nt.cat_concept">🔤 Concept</option>
+                  <option value="Soru / Araştır" data-i18n="nt.cat_question">❓ Question / To-do</option>
                 </select>
               </label>
               <label>
-                Renk
+                <span data-i18n="nt.f_color">Color</span>
                 <select name="color">
-                  <option value="blue">🔵 Mavi</option>
-                  <option value="yellow">🟡 Sarı</option>
-                  <option value="green">🟢 Yeşil</option>
-                  <option value="pink">🩷 Pembe</option>
+                  <option value="blue" data-i18n="nt.opt_blue">🔵 Blue</option>
+                  <option value="yellow" data-i18n="nt.opt_yellow">🟡 Yellow</option>
+                  <option value="green" data-i18n="nt.opt_green">🟢 Green</option>
+                  <option value="pink" data-i18n="nt.opt_pink">🩷 Pink</option>
                 </select>
               </label>
             </div>
 
             <label>
-              Kişisel Notun / Açıklama
-              <textarea name="meaning" rows="2" placeholder="Aldığın not, özet veya yorumun..."></textarea>
+              <span data-i18n="nt.f_note">Your note / description</span>
+              <textarea name="meaning" rows="2" placeholder="Your note, summary or comment..." data-i18n-placeholder="nt.a_note_ph"></textarea>
             </label>
             <input name="example" type="hidden" value="">
 
             <div class="form-row-split">
               <div class="form-links-editor flex-1">
-                <span class="field-label">🔗 Link (Yapıştırınca otomatik başlık alır)</span>
+                <span class="field-label" data-i18n="nt.f_link">🔗 Link (title is fetched when pasted)</span>
                 <div id="create-links-list" class="links-chip-list" hidden></div>
                 <div class="link-input-row">
                   <input id="create-link-title" type="hidden" value="">
-                  <input id="create-link-url" type="text" class="link-url-field" placeholder="https://arxiv.org/abs/... veya makale linki yapıştır">
-                  <button id="create-link-add" type="button" class="btn ghost">+ Link Ekle</button>
+                  <input id="create-link-url" type="text" class="link-url-field" placeholder="Paste a link (https://...)" data-i18n-placeholder="nt.a_link_ph">
+                  <button id="create-link-add" type="button" class="btn ghost" data-i18n="nt.add_link">+ Add Link</button>
                 </div>
               </div>
               <label class="source-title-label">
-                Kaynak / PDF Adı (İsteğe bağlı)
-                <input name="sourceTitle" type="text" placeholder="Örn: Makale.pdf">
+                <span data-i18n="nt.f_source">Source / PDF name (optional)</span>
+                <input name="sourceTitle" type="text" placeholder="e.g. Article.pdf" data-i18n-placeholder="nt.a_source_ph">
               </label>
             </div>
 
             <div class="actions">
-              <button type="submit" class="btn primary">Kaydet</button>
-              <button id="cancel-new-note" type="button" class="btn ghost">Vazgeç</button>
+              <button type="submit" class="btn primary" data-i18n="nt.save">Save</button>
+              <button id="cancel-new-note" type="button" class="btn ghost" data-i18n="nt.cancel">Cancel</button>
             </div>
           </form>
         </section>
 
         <div class="status-bar">
           <p id="status" role="status"></p>
-          <span id="review-banner" class="review-banner" hidden>🧠 Tekrar Modu Aktif: Önce hatırlamaya çalış, sonra "Notu & Linkleri Göster"e tıkla.</span>
+          <span id="review-banner" class="review-banner" hidden data-i18n="nt.review_banner">🧠 Review mode: try to recall first, then click "Show note &amp; links".</span>
         </div>
 
-        <section id="list" class="notes-grid" aria-label="Kayıtlı notlar"></section>
+        <section id="list" class="notes-grid" aria-label="Saved notes" data-i18n-aria="nt.a_list"></section>
       </section>
 
       <!-- GÖRÜNÜM 2: PDF & Metin Çalışma Tahtası -->
@@ -222,41 +231,41 @@
         <header class="reader-toolbar">
           <div class="reader-toolbar-left">
             <label class="btn primary file-btn">
-              📂 PDF / Metin Aç
+              <span data-i18n="nt.open_pdf">📂 Open PDF / Text</span>
               <input id="file-upload" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
             </label>
             <div class="pdf-url-form">
-              <input id="pdf-url-input" type="text" placeholder="veya PDF URL'si yapıştır (https://...pdf)">
-              <button id="load-pdf-url" type="button" class="btn secondary">Yükle</button>
+              <input id="pdf-url-input" type="text" placeholder="or paste a PDF URL (https://...pdf)" data-i18n-placeholder="nt.a_pdfurl_ph">
+              <button id="load-pdf-url" type="button" class="btn secondary" data-i18n="nt.load">Load</button>
             </div>
-            <button id="toggle-paste-box" type="button" class="btn ghost">✍️ Metin Yapıştır</button>
-            <button id="clear-reader" type="button" class="btn ghost">🔄 Örnek Metin</button>
+            <button id="toggle-paste-box" type="button" class="btn ghost" data-i18n="nt.paste_text">✍️ Paste Text</button>
+            <button id="clear-reader" type="button" class="btn ghost" data-i18n="nt.sample_text">🔄 Sample Text</button>
           </div>
           <div class="reader-toolbar-right">
-            <div class="reader-font-controls" aria-label="Okuyucu Yazı Boyutu">
-              <button id="font-dec-btn" type="button" class="btn ghost font-btn" title="Yazıyı Küçült">A−</button>
+            <div class="reader-font-controls" aria-label="Reader font size" data-i18n-aria="nt.a_fontsize">
+              <button id="font-dec-btn" type="button" class="btn ghost font-btn" title="Decrease text size" data-i18n-title="nt.a_font_dec">A−</button>
               <span id="font-size-label" class="font-size-label">16px</span>
-              <button id="font-inc-btn" type="button" class="btn ghost font-btn" title="Yazıyı Büyüt">A+</button>
+              <button id="font-inc-btn" type="button" class="btn ghost font-btn" title="Increase text size" data-i18n-title="nt.a_font_inc">A+</button>
             </div>
-            <span class="pdf-tip">💡 Cümleyi seç → İkona tıkla → Vurgula & Link ekle</span>
+            <span class="pdf-tip" data-i18n="nt.pdf_tip">💡 Select text → click the icon → Highlight &amp; add link</span>
           </div>
         </header>
 
         <!-- Metin Yapıştırma / Düzenleme Kutusu -->
         <section id="paste-modal" class="paste-modal" hidden>
           <div class="paste-modal-inner">
-            <h3>✍️ Çalışma Metni veya Makale Özeti Yapıştır</h3>
+            <h3 data-i18n="nt.paste_title">✍️ Paste text to study</h3>
             <label>
-              Doküman / Makale Başlığı
-              <input id="doc-title-input" type="text" placeholder="Örn: Deep Learning Literature Review.pdf">
+              <span data-i18n="nt.doc_title">Document title</span>
+              <input id="doc-title-input" type="text" placeholder="e.g. Literature Review.pdf" data-i18n-placeholder="nt.a_doctitle_ph">
             </label>
             <label>
-              Metin İçeriği
-              <textarea id="doc-text-input" rows="6" placeholder="Üzerinde çalışmak, altını çizmek ve link eklemek istediğin metni buraya yapıştır..."></textarea>
+              <span data-i18n="nt.doc_text">Text content</span>
+              <textarea id="doc-text-input" rows="6" placeholder="Paste the text you want to work on, underline and add links to..." data-i18n-placeholder="nt.a_doctext_ph"></textarea>
             </label>
             <div class="actions">
-              <button id="apply-doc-text" type="button" class="btn primary">Çalışma Kağıdına Aktar</button>
-              <button id="cancel-paste-box" type="button" class="btn ghost">Kapat</button>
+              <button id="apply-doc-text" type="button" class="btn primary" data-i18n="nt.apply_doc">Send to study board</button>
+              <button id="cancel-paste-box" type="button" class="btn ghost" data-i18n="nt.close">Close</button>
             </div>
           </div>
         </section>
@@ -265,17 +274,17 @@
         <div class="reader-workspace">
           <div id="pdf-frame-container" class="pdf-frame-container" hidden>
             <div class="pdf-frame-header">
-              <strong id="pdf-filename">📕 Doküman.pdf</strong>
-              <span id="pdf-extract-status" class="extract-badge">PDF Metni Aktarıldı ✓</span>
+              <strong id="pdf-filename" data-i18n="nt.pdf_default_name">📕 Document.pdf</strong>
+              <span id="pdf-extract-status" class="extract-badge" data-i18n="nt.pdf_extracted">PDF text imported ✓</span>
             </div>
-            <iframe id="pdf-viewer" class="pdf-viewer" title="PDF Görsel Önizleme"></iframe>
+            <iframe id="pdf-viewer" class="pdf-viewer" title="PDF preview" data-i18n-title="nt.a_pdf_preview"></iframe>
           </div>
 
           <div class="study-paper-wrapper">
             <article id="study-paper" class="study-paper">
               <header class="study-paper-header">
-                <h2 id="paper-title">Bilişsel Öğrenme ve Aktif Hatırlama (Örnek Çalışma Metni)</h2>
-                <p class="paper-subtitle">Herhangi bir cümleyi fareyle seçerek vurgulayabilir, kişisel not ve tıklanabilir linkler ekleyebilirsin.</p>
+                <h2 id="paper-title" data-i18n="nt.sample_title">On Active Recall (Sample Text)</h2>
+                <p class="paper-subtitle" data-i18n="nt.paper_subtitle">Select any sentence with your mouse to highlight it and add a personal note and clickable links.</p>
               </header>
               <div id="paper-body" class="paper-body"></div>
             </article>
@@ -297,8 +306,8 @@
         </div>
         <div class="card-meta">
           <span class="date-label"></span>
-          <a class="scholar-link" target="_blank" rel="noopener noreferrer" title="Google Scholar'da Ara">🔍 Scholar</a>
-          <a class="source" target="_blank" rel="noopener noreferrer">Kaynağı aç ↗</a>
+          <a class="scholar-link" target="_blank" rel="noopener noreferrer" title="Search on Google Scholar" data-i18n-title="nt.a_scholar" data-i18n="nt.scholar">🔍 Scholar</a>
+          <a class="source" target="_blank" rel="noopener noreferrer" data-i18n="nt.open_source">Open source ↗</a>
         </div>
       </div>
 
@@ -315,7 +324,7 @@
       </div>
 
       <details class="answer" hidden>
-        <summary>Notu & Linkleri Göster</summary>
+        <summary data-i18n="nt.show_note">Show note &amp; links</summary>
         <div class="answer-body">
           <p class="meaning-review"></p>
           <p class="example-review" hidden></p>
@@ -324,49 +333,49 @@
       </details>
 
       <div class="card-footer">
-        <button type="button" class="btn-small edit-toggle">✏️ Düzenle</button>
-        <button type="button" class="btn-small remove">🗑️ Sil</button>
+        <button type="button" class="btn-small edit-toggle" data-i18n="nt.edit">✏️ Edit</button>
+        <button type="button" class="btn-small remove" data-i18n="nt.delete">🗑️ Delete</button>
       </div>
 
       <form class="edit-form" hidden>
         <div class="form-row-split">
           <label class="flex-1">
-            Kategori
+            <span data-i18n="nt.f_category">Category</span>
             <select name="category">
-              <option value="Ders Notu">📌 Not</option>
-              <option value="Yorum">💭 Fikir</option>
-              <option value="Önemli Tanım">⭐ Önemli</option>
-              <option value="Kelime / İfade">🔤 Kavram</option>
-              <option value="Soru / Araştır">❓ Soru / Yapılacak</option>
+              <option value="Ders Notu" data-i18n="nt.cat_note">📌 Note</option>
+              <option value="Yorum" data-i18n="nt.cat_idea">💭 Idea</option>
+              <option value="Önemli Tanım" data-i18n="nt.cat_important">⭐ Important</option>
+              <option value="Kelime / İfade" data-i18n="nt.cat_concept">🔤 Concept</option>
+              <option value="Soru / Araştır" data-i18n="nt.cat_question">❓ Question / To-do</option>
             </select>
           </label>
           <label class="flex-1">
-            Renk
+            <span data-i18n="nt.f_color">Color</span>
             <select name="color">
-              <option value="blue">🔵 Mavi</option>
-              <option value="yellow">🟡 Sarı</option>
-              <option value="green">🟢 Yeşil</option>
-              <option value="pink">🩷 Pembe</option>
+              <option value="blue" data-i18n="nt.opt_blue">🔵 Blue</option>
+              <option value="yellow" data-i18n="nt.opt_yellow">🟡 Yellow</option>
+              <option value="green" data-i18n="nt.opt_green">🟢 Green</option>
+              <option value="pink" data-i18n="nt.opt_pink">🩷 Pink</option>
             </select>
           </label>
         </div>
         <label>
-          Kişisel Notun
-          <textarea name="meaning" rows="2" placeholder="Notun veya açıklaman..."></textarea>
+          <span data-i18n="nt.f_note_short">Your note</span>
+          <textarea name="meaning" rows="2" placeholder="Your note or description..." data-i18n-placeholder="nt.a_edit_note_ph"></textarea>
         </label>
         <input type="hidden" name="example" value="">
         <div class="form-links-editor">
-          <span class="field-label">🔗 Linkler</span>
+          <span class="field-label" data-i18n="nt.links">🔗 Links</span>
           <div class="edit-links-list links-chip-list" hidden></div>
           <div class="link-input-row">
             <input type="hidden" name="editLinkTitle" value="">
-            <input type="text" name="editLinkUrl" class="link-url-field" placeholder="https://... link yapıştır">
-            <button type="button" class="btn ghost edit-link-add">+ Ekle</button>
+            <input type="text" name="editLinkUrl" class="link-url-field" placeholder="Paste a link (https://...)" data-i18n-placeholder="nt.a_edit_link_ph">
+            <button type="button" class="btn ghost edit-link-add" data-i18n="nt.add_short">+ Add</button>
           </div>
         </div>
         <div class="actions">
-          <button type="submit" class="btn primary">Kaydet</button>
-          <button type="button" class="btn ghost cancel-edit">Kapat</button>
+          <button type="submit" class="btn primary" data-i18n="nt.save">Save</button>
+          <button type="button" class="btn ghost cancel-edit" data-i18n="nt.close">Close</button>
         </div>
       </form>
     </article>

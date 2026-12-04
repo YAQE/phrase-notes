@@ -1,4 +1,9 @@
 const api = chrome;
+const T = (key, params) => t("nt." + key, params);
+const LEGACY_PROFILE_NAMES = {
+  academic: ["🎓 Akademik Araştırma"],
+  course: ["📚 Ders & Sınav"]
+};
 const storage = api.storage.local;
 
 if (typeof window.pdfjsLib !== "undefined" && api?.runtime?.getURL) {
@@ -73,26 +78,30 @@ const paperBody = document.querySelector("#paper-body");
 const VALID_THEMES = new Set(["light", "dark", "sepia", "nord", "sage"]);
 
 const COLOR_LABELS = {
-  blue: { label: "Mavi Vurgu", bg: "#dbeafe", text: "#1e40af" },
-  yellow: { label: "Sarı Vurgu", bg: "#fef9c3", text: "#854d0e" },
-  green: { label: "Yeşil Vurgu", bg: "#dcfce7", text: "#166534" },
-  pink: { label: "Pembe Vurgu", bg: "#fce7f3", text: "#9d174d" }
+  blue: { bg: "#dbeafe", text: "#1e40af" },
+  yellow: { bg: "#fef9c3", text: "#854d0e" },
+  green: { bg: "#dcfce7", text: "#166534" },
+  pink: { bg: "#fce7f3", text: "#9d174d" }
 };
 
 const DEFAULT_PROFILES = [
-  { id: "default", name: "👤 Kişisel / Genel" },
-  { id: "academic", name: "💼 İş & Proje" },
-  { id: "course", name: "🎓 Okul & Ders" },
-  { id: "collab", name: "🤝 Ortak Çalışma" }
+  { id: "default", name: "👤 Personal / General" },
+  { id: "academic", name: "💼 Work & Projects" },
+  { id: "course", name: "🎓 School & Courses" },
+  { id: "collab", name: "🤝 Shared Work" }
 ];
 
 const DEFAULT_STUDY_TEXT = {
-  title: "Aktif Hatırlama Üzerine (Örnek Metin)",
-  content: `Spaced repetition and active recall are two of the most effective techniques for remembering what you read, whether you are studying, working, learning a language or simply reading for pleasure.
+  get title() {
+    return T("sample_title");
+  },
+  get content() {
+    return `Spaced repetition and active recall are two of the most effective techniques for remembering what you read, whether you are studying, working, learning a language or simply reading for pleasure.
 
 Passive reading often creates an illusion of competence. By contrast, selecting key passages, highlighting definitions, and adding your own comments and links forces the brain to encode information more deeply.
 
-Bu metin üzerinde hemen deneme yapabilirsin: Yukarıdaki herhangi bir cümleyi ya da kelimeyi fareyle seç, beliren Phrase Notes ikonuna tıkla, rengini seçip notunu ve istersen bir link ekleyerek kaydet. Kaydettiğin metnin altı otomatik olarak çizilecek ve üzerine geldiğinde notun ile linkler görünecek!`
+${T("sample_try")}`;
+  }
 };
 
 const reviewedThisSession = new Set();
@@ -256,7 +265,7 @@ function renderEditableLinksChips(containerEl, linksArray, onRemove) {
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "chip-remove-btn";
-    removeBtn.title = "Linki kaldır";
+    removeBtn.title = T("remove_link");
     removeBtn.textContent = "×";
     removeBtn.addEventListener("click", () => {
       onRemove(idx);
@@ -293,21 +302,32 @@ function renderReadonlyLinksChips(containerEl, linksArray) {
   return true;
 }
 
-const CATEGORY_LABELS = {
-  "Ders Notu": "📌 Not",
-  "Yorum": "💭 Fikir",
-  "Önemli Tanım": "⭐ Önemli",
-  "Kelime / İfade": "🔤 Kavram",
-  "Soru / Araştır": "❓ Soru / Yapılacak"
+const CATEGORY_KEYS = {
+  "Ders Notu": "cat_note",
+  "Yorum": "cat_idea",
+  "Önemli Tanım": "cat_important",
+  "Kelime / İfade": "cat_concept",
+  "Soru / Araştır": "cat_question"
 };
 function categoryLabel(c) {
-  return CATEGORY_LABELS[c] || c;
+  return CATEGORY_KEYS[c] ? T(CATEGORY_KEYS[c]) : c;
+}
+
+function displayProfileName(p) {
+  const key = "p_" + p.id;
+  const known = ["default", "academic", "course", "collab"].includes(p.id);
+  if (!known) return p.name;
+  const d = i18n.translations;
+  const names = [d.en["nt." + key], d.tr["nt." + key], ...(LEGACY_PROFILE_NAMES[p.id] || [])];
+  const defaults = DEFAULT_PROFILES.find((x) => x.id === p.id);
+  if (defaults) names.push(defaults.name);
+  return names.includes(p.name) ? T(key) : p.name;
 }
 
 function getProfileName(profileId) {
   const id = profileId || "default";
   const found = profilesList.find((p) => p.id === id);
-  return found ? found.name : "👤 Kişisel / Genel";
+  return found ? displayProfileName(found) : T("p_default");
 }
 
 async function initProfiles() {
@@ -338,13 +358,13 @@ function renderProfileSelect() {
 
   const allOpt = document.createElement("option");
   allOpt.value = "all";
-  allOpt.textContent = "👥 Tüm Profiller (Ortak Görünüm)";
+  allOpt.textContent = T("p_all");
   profileSelect.append(allOpt);
 
   for (const p of profilesList) {
     const opt = document.createElement("option");
     opt.value = p.id;
-    opt.textContent = p.name;
+    opt.textContent = displayProfileName(p);
     profileSelect.append(opt);
   }
 
@@ -393,15 +413,15 @@ function getSourceLabel(note) {
   if (note.pageTitle && note.pageTitle.trim()) {
     return note.pageTitle.trim();
   }
-  if (!note.source) return "Serbest Çalışma Notu";
+  if (!note.source) return T("src_free");
   try {
     const url = new URL(note.source);
     if (url.protocol === "file:" || url.protocol === "pdf:") {
       const parts = decodeURIComponent(url.pathname || url.host).split("/");
-      return parts[parts.length - 1] || "Yerel Dosya / PDF";
+      return parts[parts.length - 1] || T("src_local");
     }
     if (url.protocol === "chrome-extension:") {
-      return "Çalışma Tahtası";
+      return T("src_board");
     }
     return url.hostname.replace(/^www\./, "");
   } catch {
@@ -412,7 +432,7 @@ function getSourceLabel(note) {
 function formatDate(timestamp) {
   if (!timestamp) return "";
   try {
-    return new Intl.DateTimeFormat("tr-TR", {
+    return new Intl.DateTimeFormat(i18n.getLanguage() === "tr" ? "tr-TR" : "en-US", {
       day: "2-digit",
       month: "short",
       hour: "2-digit",
@@ -471,7 +491,7 @@ function renderSourceFilters(entries) {
   allBtn.className = "source-item" + (activeSource === "all" ? " active" : "");
   const allName = document.createElement("span");
   allName.className = "source-name";
-  allName.textContent = "🌐 Tüm Kaynaklar";
+  allName.textContent = T("all_sources");
   const allPill = document.createElement("span");
   allPill.className = "pill";
   allPill.textContent = String(profileFiltered.length);
@@ -555,12 +575,11 @@ function updateView() {
   renderEmptyState(list.children.length, visible);
 
   if (!list.children.length) {
-    status.textContent =
-      "Henüz kayıtlı not yok. Bir web sayfasında veya PDF & Metin Tahtası'nda metni seçip Phrase Notes ikonuna tıklayarak başlayabilirsin.";
+    status.textContent = T("empty_none");
   } else {
     status.textContent = visible
-      ? `${visible} çalışma notu gösteriliyor`
-      : "Filtrelere uygun not bulunamadı.";
+      ? T(visible === 1 ? "showing_one" : "showing_many", { n: visible })
+      : T("no_match");
   }
 }
 
@@ -573,7 +592,7 @@ function ensureUiBits() {
     box.innerHTML =
       '<span class="rp-text" role="status"></span>' +
       '<button type="button" class="btn-small rp-unknown"></button>' +
-      '<button type="button" class="btn-small rp-reset">Oturumu sıfırla</button>';
+      '<button type="button" class="btn-small rp-reset"></button>';
     reviewBanner.insertAdjacentElement("afterend", box);
     box.querySelector(".rp-unknown").addEventListener("click", () => {
       reviewOnlyUnknown = !reviewOnlyUnknown;
@@ -629,14 +648,15 @@ function renderReviewProgress(isReview, done, total) {
   ensureUiBits();
   const box = document.querySelector("#review-progress");
   box.hidden = !isReview;
+  box.querySelector(".rp-reset").textContent = T("rp_reset");
   if (!isReview) return;
   const unknown = [...list.children].filter((c) => c.dataset.reviewLast === "unknown").length;
   box.querySelector(".rp-text").textContent =
     total && done >= total
-      ? `Tebrikler! ${total}/${total} not tekrar edildi 🎉`
-      : `İlerleme: ${done} / ${total} tekrar edildi`;
+      ? T("rp_done", { total })
+      : T("rp_progress", { done, total });
   const ub = box.querySelector(".rp-unknown");
-  ub.textContent = reviewOnlyUnknown ? "Hepsini göster" : `Sadece bilemediklerim (${unknown})`;
+  ub.textContent = reviewOnlyUnknown ? T("rp_all") : T("rp_unknown", { n: unknown });
   ub.setAttribute("aria-pressed", String(reviewOnlyUnknown));
 }
 
@@ -651,18 +671,17 @@ function renderEmptyState(totalCards, visible) {
   const sub = document.createElement("p");
   sub.className = "empty-sub";
   if (!totalCards) {
-    h.textContent = "Henüz notun yok 📝";
-    sub.textContent =
-      "Bir web sayfasında bir kelime, alıntı veya cümle seç, çıkan Phrase Notes ikonuna tıkla, notunu yaz ve kaydet. Burada gözden geçirip tekrar modunda hatırlama çalışması yapabilirsin. Yedeğin varsa Ayarlar & Araçlar > İçe Aktar ile geri yükle.";
+    h.textContent = T("empty_title");
+    sub.textContent = T("empty_sub");
     el.append(h, sub);
     return;
   }
-  h.textContent = "Filtrelere uygun not bulunamadı.";
-  sub.textContent = "Aramayı veya filtreleri temizleyip tekrar dene.";
+  h.textContent = T("no_match");
+  sub.textContent = T("no_match_sub");
   const b = document.createElement("button");
   b.type = "button";
   b.className = "btn ghost";
-  b.textContent = "Filtreleri temizle";
+  b.textContent = T("clear_filters");
   b.addEventListener("click", clearAllFilters);
   el.append(h, sub, b);
 }
@@ -721,7 +740,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
     if (!rawUrl) return { empty: true, ok: true };
     const clean = sanitizeLinkItem(rawUrl, rawTitle);
     if (!clean) {
-      status.textContent = "Geçerli bir link girin (https://...).";
+      status.textContent = T("bad_link");
       return { empty: false, ok: false };
     }
     if (!editLinksState.some((l) => l.url === clean.url)) {
@@ -771,7 +790,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
       .toLocaleLowerCase("tr");
 
     categoryBadge.textContent = categoryLabel(category);
-    colorPill.textContent = colorInfo.label;
+    colorPill.textContent = T("c_" + color);
     colorPill.style.backgroundColor = colorInfo.bg;
     colorPill.style.color = colorInfo.text;
 
@@ -782,7 +801,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
 
     if (pageBadge) {
       if (note.pdfPage) {
-        pageBadge.textContent = `Sayfa ${note.pdfPage}`;
+        pageBadge.textContent = T("page", { n: note.pdfPage });
         pageBadge.hidden = false;
       } else {
         pageBadge.hidden = true;
@@ -803,7 +822,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
 
     phraseText.textContent = note.phrase;
     const hasMeaning = Boolean(note.meaning && note.meaning.trim());
-    meaningEl.textContent = hasMeaning ? note.meaning : "Not eklenmedi.";
+    meaningEl.textContent = hasMeaning ? note.meaning : T("no_note_text");
     meaningEl.classList.toggle("muted-empty", !hasMeaning && !validLinks.length && !note.example);
     meaningEl.hidden = !hasMeaning && (validLinks.length > 0 || Boolean(note.example));
 
@@ -815,7 +834,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
     const hasLinks = renderReadonlyLinksChips(cardLinksList, validLinks);
     linksBlock.hidden = !hasLinks;
 
-    meaningReview.textContent = note.meaning || "Henüz açıklama eklenmedi.";
+    meaningReview.textContent = note.meaning || T("no_desc");
     if (exampleReview) {
       exampleReview.textContent = note.example || "";
       exampleReview.hidden = !note.example;
@@ -838,11 +857,12 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
   if (answerEl) {
     const rv = document.createElement("div");
     rv.className = "review-actions";
-    for (const [result, label] of [["known", "✓ Bildim"], ["unknown", "✗ Bilemedim"]]) {
+    for (const result of ["known", "unknown"]) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "btn-small review-" + result;
-      b.textContent = label;
+      b.dataset.i18n = "nt.review_" + result;
+      b.textContent = T("review_" + result);
       b.addEventListener("click", async () => {
         const updated = {
           ...note,
@@ -854,7 +874,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
         try {
           await storage.set({ [key]: updated });
         } catch {
-          status.textContent = "Tekrar sonucu kaydedilemedi.";
+          status.textContent = T("review_save_fail");
           return;
         }
         note = updated;
@@ -906,9 +926,9 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
       populateCard();
       editForm.hidden = true;
       await refreshAllStatsAndFilters();
-      status.textContent = "Not ve linkler güncellendi ✓";
+      status.textContent = T("updated_ok");
     } catch {
-      status.textContent = "Not güncellenemedi.";
+      status.textContent = T("update_fail");
     } finally {
       submitBtn.disabled = removeBtn.disabled = false;
     }
@@ -923,14 +943,14 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
       card.remove();
       await refreshAllStatsAndFilters();
       window.dispatchEvent(new CustomEvent("phrase-notes:refresh-highlights"));
-      showToast("Not silindi.", "Geri al", async () => {
+      showToast(T("deleted"), T("undo"), async () => {
         await storage.set({ [key]: backup });
         await loadNotes();
         window.dispatchEvent(new CustomEvent("phrase-notes:refresh-highlights"));
-        status.textContent = "Not geri yüklendi ✓";
+        status.textContent = T("restored");
       });
     } catch {
-      status.textContent = "Not silinemedi.";
+      status.textContent = T("delete_fail");
       removeBtn.disabled = false;
     }
   });
@@ -954,7 +974,13 @@ async function refreshAllStatsAndFilters() {
   updateView();
 }
 
-async function loadNotes() {
+let loadChain = Promise.resolve();
+function loadNotes() {
+  loadChain = loadChain.then(loadNotesNow, loadNotesNow);
+  return loadChain;
+}
+
+async function loadNotesNow() {
   list.replaceChildren();
   const entries = await getAllNotesEntries();
   const mode = sortSelect ? sortSelect.value : "newest";
@@ -1055,7 +1081,7 @@ function tryAddPendingCreateLink() {
   if (!rawUrl) return { empty: true, ok: true };
   const clean = sanitizeLinkItem(rawUrl, rawTitle);
   if (!clean) {
-    status.textContent = "Geçerli bir link girin (https://...).";
+    status.textContent = T("bad_link");
     return { empty: false, ok: false };
   }
   if (!createFormLinks.some((l) => l.url === clean.url)) {
@@ -1141,19 +1167,22 @@ function getCurrentlyVisibleNotes() {
 
 function buildMarkdownSummary(notesList) {
   const lines = [
-    `# 📚 Phrase Notes — Notlarım`,
-    `_Tarih: ${new Date().toLocaleDateString("tr-TR")} • Toplam ${notesList.length} Not_`,
+    T("md_title"),
+    T("md_meta", {
+      date: new Date().toLocaleDateString(i18n.getLanguage() === "tr" ? "tr-TR" : "en-US"),
+      n: notesList.length
+    }),
     ""
   ];
   for (const n of notesList) {
     lines.push(`### 📌 "${n.phrase}"`);
-    lines.push(`- **Kategori:** ${categoryLabel(n.category || "Ders Notu")} | **Kaynak:** ${getSourceLabel(n)}`);
-    if (n.meaning) lines.push(`- **Not / Yorum:** ${n.meaning}`);
-    if (n.example) lines.push(`- **Ek Açıklama:** _${n.example}_`);
+    lines.push(`- ${T("md_cat")} ${categoryLabel(n.category || "Ders Notu")} | ${T("md_src")} ${getSourceLabel(n)}`);
+    if (n.meaning) lines.push(`- ${T("md_note")} ${n.meaning}`);
+    if (n.example) lines.push(`- ${T("md_extra")} _${n.example}_`);
     const validLinks = sanitizeLinksArray(n.links);
     if (validLinks.length) {
       const formattedLinks = validLinks.map((l) => `[${l.title}](${l.url})`).join(" , ");
-      lines.push(`- **🔗 Linkler:** ${formattedLinks}`);
+      lines.push(`- ${T("md_links")} ${formattedLinks}`);
     }
     lines.push("");
   }
@@ -1163,7 +1192,7 @@ function buildMarkdownSummary(notesList) {
 exportNotesBtn.addEventListener("click", async () => {
   const exportedNotes = getCurrentlyVisibleNotes();
   if (!exportedNotes.length) {
-    status.textContent = "Dışa aktarılacak not bulunamadı.";
+    status.textContent = T("export_none");
     return;
   }
 
@@ -1191,9 +1220,9 @@ exportNotesBtn.addEventListener("click", async () => {
   try {
     const md = buildMarkdownSummary(exportedNotes);
     await navigator.clipboard.writeText(md);
-    status.textContent = `${exportedNotes.length} not (.json) indirildi ve Markdown özeti panoya kopyalandı ✓`;
+    status.textContent = T("export_md", { n: exportedNotes.length });
   } catch {
-    status.textContent = `${exportedNotes.length} not (.json) paylaşım paketi olarak indirildi ✓`;
+    status.textContent = T("export_ok", { n: exportedNotes.length });
   }
 });
 
@@ -1249,7 +1278,7 @@ importNotesFile.addEventListener("change", async (event) => {
         pageTitle:
           typeof item.pageTitle === "string" && item.pageTitle.trim()
             ? item.pageTitle.trim().slice(0, 180)
-            : "İçe Aktarılan Not",
+            : T("imported_title"),
         meaning: typeof item.meaning === "string" ? item.meaning.trim().slice(0, 4000) : "",
         example: typeof item.example === "string" ? item.example.trim().slice(0, 4000) : "",
         links: sanitizeLinksArray(item.links),
@@ -1275,7 +1304,7 @@ importNotesFile.addEventListener("change", async (event) => {
     }
 
     if (!importedCount) {
-      status.textContent = "Dosyada geçerli bir Phrase Notes kaydı bulunamadı.";
+      status.textContent = T("import_none");
       return;
     }
 
@@ -1295,20 +1324,23 @@ importNotesFile.addEventListener("change", async (event) => {
     await loadNotes();
     window.dispatchEvent(new CustomEvent("phrase-notes:refresh-highlights"));
     if (!importedCount) {
-      status.textContent = `Tüm kayıtlar zaten güncel (${skipped} atlandı).`;
+      status.textContent = T("import_uptodate", { n: skipped });
       return;
     }
-    status.textContent = `${importedCount} not başarıyla içe aktarıldı ✓`;
+    status.textContent = T("import_ok", { n: importedCount });
   } catch {
-    status.textContent = "İçe aktarma başarısız: Geçersiz JSON dosyası.";
+    status.textContent = T("import_fail");
   }
 });
 
 // =========================================================
 // PDF.JS & METİN ÇALIŞMA TAHTASI (STUDY READER)
 // =========================================================
+// Accepts the current marker and the legacy one saved by older versions.
+const PAGE_HEADER_RE = new RegExp("^---\\s*(?:Page|Say" + "fa)\\s+(\\d+)[^-]*\\s*---$", "i");
+
 function renderStudyPaper(title, text) {
-  paperTitle.textContent = title || "Çalışma Metni";
+  paperTitle.textContent = title || T("paper_default");
   paperBody.replaceChildren();
 
   const blocks = (text || "")
@@ -1317,11 +1349,11 @@ function renderStudyPaper(title, text) {
     .filter(Boolean);
 
   for (const block of blocks) {
-    const pageHeaderMatch = /^---\s*(Sayfa\s+\d+[^-]*)\s*---$/i.exec(block);
+    const pageHeaderMatch = PAGE_HEADER_RE.exec(block);
     if (pageHeaderMatch) {
       const div = document.createElement("div");
       div.className = "paper-page-divider";
-      div.textContent = "📄 " + pageHeaderMatch[1].trim();
+      div.textContent = "📄 " + T("page", { n: pageHeaderMatch[1] });
       paperBody.append(div);
     } else {
       const p = document.createElement("p");
@@ -1357,7 +1389,7 @@ if (cancelPasteBtn) {
 }
 
 applyDocTextBtn.addEventListener("click", async () => {
-  const title = docTitleInput.value.trim() || "Çalışma Metni";
+  const title = docTitleInput.value.trim() || T("paper_default");
   const content = docTextInput.value.trim();
   if (!content) return;
 
@@ -1367,7 +1399,7 @@ applyDocTextBtn.addEventListener("click", async () => {
 });
 
 clearReaderBtn.addEventListener("click", async () => {
-  if (!confirm("Çalışma tahtası varsayılan örnek metne sıfırlansın mı?")) return;
+  if (!confirm(T("reset_confirm"))) return;
   if (currentPdfBlobUrl) {
     URL.revokeObjectURL(currentPdfBlobUrl);
     currentPdfBlobUrl = null;
@@ -1444,7 +1476,7 @@ async function extractTextFromPdfBuffer(buffer) {
 
         const pageParagraphs = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
         if (pageParagraphs) {
-          pagesText.push(`--- Sayfa ${pageNum} ---\n\n${pageParagraphs}`);
+          pagesText.push(`--- Page ${pageNum} ---\n\n${pageParagraphs}`);
         }
       }
 
@@ -1472,15 +1504,15 @@ async function openPdfBufferInReader(buffer, filename, previewUrl) {
     pdfExtractStatusEl.textContent =
       extracted.length > 20
         ? viaPdfJs
-          ? `${pageCount} Sayfa Metni Aktarıldı ✓`
-          : "Metin Aktarıldı ✓"
-        : "Görsel PDF Önizleme";
+          ? T("pdf_pages_ok", { n: pageCount })
+          : T("pdf_text_ok")
+        : T("pdf_visual");
   }
 
   const content =
     extracted.length > 20
       ? extracted
-      : `--- Sayfa 1 ---\n\n${filename} sol panelde açıldı.\n\nBu PDF taranmış resim formatında olduğu için metin katmanı bulunamadı. Üzerinde vurgu, kişisel not ve linklerle çalışmak istediğin cümleleri "✍️ Metin Yapıştır" butonuyla buraya ekleyebilirsin.`;
+      : T("pdf_scanned", { file: filename });
 
   docTitleInput.value = filename;
   docTextInput.value = content;
@@ -1512,7 +1544,7 @@ async function loadPdfFromUrl(rawUrl) {
   const targetUrl = clean ? clean.url : rawUrl.trim();
   if (!targetUrl) return;
 
-  let filename = "Dokuman.pdf";
+  let filename = T("pdf_default_file");
   try {
     const u = new URL(targetUrl);
     const lastSeg = decodeURIComponent(u.pathname.split("/").pop() || "");
@@ -1527,13 +1559,13 @@ async function loadPdfFromUrl(rawUrl) {
   readerWorkspace.classList.add("split-pdf");
 
   try {
-    if (pdfExtractStatusEl) pdfExtractStatusEl.textContent = "Metin çıkarılıyor...";
+    if (pdfExtractStatusEl) pdfExtractStatusEl.textContent = T("pdf_extracting");
     const response = await fetch(targetUrl);
     const buffer = await response.arrayBuffer();
     await openPdfBufferInReader(buffer, filename, targetUrl);
   } catch {
-    if (pdfExtractStatusEl) pdfExtractStatusEl.textContent = "PDF Önizleme Açık";
-    const fallbackText = `--- Sayfa 1 ---\n\n${filename} (${targetUrl}) sol panelde açıldı.\n\nÜzerinde çalışmak ve link eklemek istediğin önemli cümleleri sağdaki çalışma kağıdına yapıştırabilir veya buradaki notlarınla eşleştirebilirsin.`;
+    if (pdfExtractStatusEl) pdfExtractStatusEl.textContent = T("pdf_preview_open");
+    const fallbackText = T("pdf_fallback", { file: filename, url: targetUrl });
     docTitleInput.value = filename;
     docTextInput.value = fallbackText;
     renderStudyPaper(filename, fallbackText);
@@ -1596,11 +1628,61 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+const I18N_SKIP_IDS = new Set(["pdf-filename", "pdf-extract-status", "paper-title"]);
+
+function applyStaticI18n(root) {
+  const skip = (el) => el.id && I18N_SKIP_IDS.has(el.id);
+  root.querySelectorAll("[data-i18n]").forEach((el) => {
+    if (!skip(el)) el.textContent = t(el.dataset.i18n);
+  });
+  root.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  root.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    if (!skip(el)) el.title = t(el.dataset.i18nTitle);
+  });
+  root.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria));
+  });
+}
+
+function applyLanguageToPage() {
+  const lang = i18n.getLanguage();
+  document.documentElement.lang = lang;
+  applyStaticI18n(document);
+  applyStaticI18n(template.content);
+  const sel = document.querySelector("#lang-select");
+  if (sel) sel.value = lang;
+}
+
+async function onLanguageChange() {
+  applyLanguageToPage();
+  activeSource = "all";
+  renderProfileSelect();
+  await loadNotes();
+  const saved = await storage.get("studyDoc");
+  if (!saved.studyDoc) {
+    docTitleInput.value = DEFAULT_STUDY_TEXT.title;
+    docTextInput.value = DEFAULT_STUDY_TEXT.content;
+    renderStudyPaper(DEFAULT_STUDY_TEXT.title, DEFAULT_STUDY_TEXT.content);
+  }
+}
+
+i18n.onLanguageChanged(() => {
+  onLanguageChange().catch(() => {});
+});
+
+document.querySelector("#lang-select")?.addEventListener("change", (e) => {
+  i18n.setLanguage(e.target.value);
+});
+
 async function bootstrap() {
+  applyLanguageToPage();
   await initPreferences();
   await initProfiles();
   await loadNotes();
   await initStudyReader();
+  applyLanguageToPage();
 
   const params = new URLSearchParams(location.search);
   const pdfUrlParam = params.get("pdf");
@@ -1614,5 +1696,5 @@ async function bootstrap() {
 }
 
 bootstrap().catch(() => {
-  status.textContent = "Notlar yüklenemedi. Sekmeyi yenilemeyi dene.";
+  status.textContent = T("load_fail");
 });

@@ -1200,3 +1200,5 @@ a.link-badge-chip:hover {
 .toast button { background:transparent; border:1px solid currentColor; color:inherit; border-radius:6px; padding:.2rem .6rem; cursor:pointer; font-weight:700; }
 
 .review-progress[hidden], .empty-state[hidden], .card-footer[hidden], .stats-grid[hidden], .layout-switcher[hidden], #sort-select[hidden], #toggle-new-note[hidden] { display:none !important; }
+
+.lang-row { margin-top:.6rem; display:flex; flex-direction:column; gap:.3rem; }

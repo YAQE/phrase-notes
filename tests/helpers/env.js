@@ -1,4 +1,4 @@
-﻿// Bağımlılıksız chrome.* + DOM mock'ları ve kaynak dosyaları vm içinde yükleyen yardımcılar.
+// Bağımlılıksız chrome.* + DOM mock'ları ve kaynak dosyaları vm içinde yükleyen yardımcılar.
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -71,7 +71,7 @@ function makeEl(tag = "div") {
   for (const p of ["parentElement", "parentNode", "nextElementSibling", "previousElementSibling", "firstElementChild", "lastElementChild", "offsetParent"]) {
     let v; Object.defineProperty(base, p, { get: () => (v ||= makeEl(p)), set: (x) => (v = x), configurable: true });
   }
-  base.content = { cloneNode: () => makeEl("fragment"), firstElementChild: null };
+  base.content = { querySelectorAll: () => [], querySelector: () => null, cloneNode: () => makeEl("fragment"), firstElementChild: null };
   return base;
 }
 function cache(store, sel) {
@@ -92,6 +92,7 @@ function makeDocument() {
     createElement: (t) => makeEl(t),
     createElementNS: (_n, t) => makeEl(t),
     createTextNode: (t) => ({ textContent: t }),
+    createTreeWalker: () => ({ nextNode: () => null, currentNode: null }),
     createDocumentFragment: () => makeEl("fragment"),
     querySelector: (sel) => cache(store, sel),
     querySelectorAll: () => [],
@@ -154,6 +155,22 @@ function makeChrome(initial = {}) {
   return chrome;
 }
 
+// Gerçek yükleme sırasını taklit eder: notes.html script sırası / manifest content_scripts sırası.
+function scriptsFor(name) {
+  if (name === "i18n.js" || name === "background.js" || name === "notes-i18n.js") {
+    if (name === "background.js") {
+      const bg = readSrc(name); const m = bg.match(/importScripts\(([^)]*)\)/);
+      return [...(m ? [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1]) : []), name];
+    }
+    return [name];
+  }
+  let list;
+  if (name === "notes.js") list = [...readSrc("notes.html").matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1]).filter((s) => !s.startsWith("lib/"));
+  else list = (JSON.parse(readSrc("manifest.json")).content_scripts[0].js || []);
+  if (!list.includes(name)) list.push(name);
+  return list.slice(0, list.indexOf(name) + 1);
+}
+
 function readSrc(name) {
   return fs.readFileSync(path.join(ROOT, name), "utf8");
 }
@@ -178,6 +195,7 @@ function loadScript(name, { chrome = makeChrome(), extra = {}, location } = {}) 
     IntersectionObserver: class { observe() {} disconnect() {} },
     FileReader: class {},
     crypto: { randomUUID: () => require("node:crypto").randomUUID() },
+    NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 },
     Intl, JSON, Date, Math, Promise,
     __blobs: blobs,
     ...extra,
@@ -189,8 +207,7 @@ function loadScript(name, { chrome = makeChrome(), extra = {}, location } = {}) 
   sandbox.self = sandbox;
   sandbox.URL = Object.assign(URL, { createObjectURL: () => "blob:mock", revokeObjectURL() {} });
   const ctx = vm.createContext(sandbox);
-  const code = readSrc(name);
-  vm.runInContext(code, ctx, { filename: name });
+  for (const dep of scriptsFor(name)) vm.runInContext(readSrc(dep), ctx, { filename: dep });
   ctx.eval = (src) => vm.runInContext(src, ctx);
   return ctx;
 }
@@ -199,6 +216,7 @@ const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 10) { for (let i = 0; i < n; i++) await tick(); }
 
 module.exports = { ROOT, makeEl, makeDocument, makeChrome, loadScript, readSrc, tick, settle };
+
 
 
 

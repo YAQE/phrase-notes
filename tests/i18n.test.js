@@ -1,0 +1,145 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { ROOT, makeChrome, loadScript, readSrc, settle } = require("./helpers/env");
+
+const i18n = require("../i18n.js");
+const { translations, t } = i18n;
+const en = translations.en, tr = translations.tr;
+
+test("i18n: varsayılan dil en, desteklenenler en+tr", () => {
+  assert.equal(i18n.defaultLanguage, "en");
+  assert.equal(JSON.stringify(i18n.supportedLanguages), '["en","tr"]');
+  assert.equal(i18n.getLanguage(), "en");
+});
+
+test("i18n: EN ve TR anahtar kümeleri eşit", () => {
+  const e = Object.keys(en), r = Object.keys(tr);
+  const missingTr = e.filter((k) => !(k in tr));
+  const missingEn = r.filter((k) => !(k in en));
+  assert.equal(missingTr.length, 0, "TR'de eksik: " + missingTr.join(", "));
+  assert.equal(missingEn.length, 0, "EN'de eksik: " + missingEn.join(", "));
+});
+
+test("i18n: boş değer yok; {param} yer tutucuları iki dilde aynı", () => {
+  const ph = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(",");
+  for (const k of Object.keys(en)) {
+    assert.ok(typeof en[k] === "string" && en[k].trim(), "EN boş: " + k);
+    if (k in tr) {
+      assert.ok(typeof tr[k] === "string" && tr[k].trim(), "TR boş: " + k);
+      assert.equal(ph(tr[k]), ph(en[k]), "yer tutucu farkı: " + k);
+    }
+  }
+});
+
+test("i18n: sözlük değerlerinde bozuk karakter (mojibake) yok", () => {
+  for (const lang of ["en", "tr"]) for (const [k, v] of Object.entries(translations[lang])) assert.ok(!/[ÃÂâ][\u0080-\u00BF€™œ]|Ã|â€/.test(v), `${lang}.${k} bozuk kodlama: ${v}`);
+});
+
+test("i18n: t() parametre, eksik anahtar ve dil geri düşüşü", () => {
+  assert.equal(t("__yok__"), "__yok__");
+  assert.equal(t(null), "");
+  const k = Object.keys(en).find((x) => /\{\w+\}/.test(en[x]));
+  if (k) {
+    const name = en[k].match(/\{(\w+)\}/)[1];
+    assert.ok(t(k, { [name]: "42" }).includes("42"));
+    assert.ok(t(k).includes("{" + name + "}"), "param verilmezse yer tutucu kalmalı");
+  }
+});
+
+test("i18n: dil değişimi (setLanguage) metni değiştirir, geçersiz dil en'e düşer", () => {
+  const fresh = loadScript("i18n.js", { chrome: makeChrome() }).i18n;
+  const key = Object.keys(tr).find((k) => tr[k] !== en[k]);
+  assert.ok(key, "TR ve EN tamamen aynı?");
+  fresh.setLanguage("tr", false);
+  assert.equal(fresh.t(key), tr[key]);
+  fresh.setLanguage("xx", false);
+  assert.equal(fresh.getLanguage(), "en");
+  assert.equal(fresh.t(key), en[key]);
+});
+
+test("i18n: pnLang storage'dan okunur ve onChanged ile canlı güncellenir", async () => {
+  const chrome = makeChrome({ pnLang: "tr" });
+  const m = loadScript("i18n.js", { chrome }).i18n;
+  await settle(5);
+  assert.equal(m.getLanguage(), "tr");
+  for (const l of chrome.storage.onChanged.listeners) l({ pnLang: { newValue: "en" } }, "local");
+  assert.equal(m.getLanguage(), "en");
+  let got;
+  m.onLanguageChanged((l) => (got = l));
+  for (const l of chrome.storage.onChanged.listeners) l({ pnLang: { newValue: "tr" } }, "local");
+  assert.equal(got, "tr");
+  m.setLanguage("tr");
+  await settle(2);
+  assert.equal(chrome.__data.pnLang, "tr");
+});
+
+test("i18n: bozuk/eski pnLang değeri en'e düşer", async () => {
+  for (const bad of [123, "", "de", null]) {
+    const m = loadScript("i18n.js", { chrome: makeChrome({ pnLang: bad }) }).i18n;
+    await settle(3);
+    assert.equal(m.getLanguage(), "en", String(bad));
+  }
+});
+
+test("i18n: manifest content script sırası [i18n.js, content.js]; notes.html i18n.js'i notes.js'ten önce yükler", () => {
+  const manifest = JSON.parse(readSrc("manifest.json"));
+  const js = manifest.content_scripts[0].js;
+  assert.ok(js.includes("i18n.js"), "manifest'te i18n.js yok");
+  assert.ok(js.indexOf("i18n.js") < js.indexOf("content.js"));
+  const html = readSrc("notes.html");
+  const i = html.search(/src="i18n\.js"/), n = html.search(/src="notes\.js"/);
+  assert.ok(i >= 0 && i < n, "notes.html'de i18n.js, notes.js'ten önce olmalı");
+});
+
+test("i18n: background.js'in yeniden enjekte ettiği dosya listesi i18n.js içerir (varsa)", () => {
+  const bg = readSrc("background.js");
+  if (/files:\s*\[[^\]]*content\.js/.test(bg)) assert.match(bg, /files:\s*\[\s*"i18n\.js"\s*,\s*"content\.js"/);
+});
+
+// ---- Kaynak kod taraması ----
+function stripComments(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/ .*$/, "")).join("\n");
+}
+// Dil bağımsız veri anahtarları (şema uyumluluğu) ve eski profil adları bilerek Türkçe kalır.
+const ALLOWED_TR_DATA = /data-cat="|"(Soru \/ Araştır|Önemli Tanım|Kelime \/ İfade)"|^\s*name: "(Sarı|Yeşil|Mavi|Pembe)"|academic: \[|course: \[|note\.category === /;
+const TR_CHARS = /[çğıöşüÇĞİÖŞÜ]/;
+
+test("i18n: kodda kullanılan t('anahtar') sabitleri sözlükte var", () => {
+  const missing = [];
+  for (const f of ["content.js", "notes.js"]) {
+    const src = readSrc(f);
+    for (const m of src.matchAll(/\bt\(\s*["'`]([\w.]+)["'`]/g)) if (!(m[1] in en)) missing.push(`${f}: ${m[1]}`);
+  }
+  const html = readSrc("notes.html");
+  for (const m of html.matchAll(/data-i18n(?:-[\w-]+)?="([\w.]+)"/g)) if (!(m[1] in en)) missing.push(`notes.html: ${m[1]}`);
+  assert.equal(missing.length, 0, "sözlükte yok: " + [...new Set(missing)].join(", "));
+});
+
+test("i18n: sabit Türkçe metin kalıntısı yok (content.js, notes.js, background.js)", () => {
+  for (const f of ["content.js", "notes.js", "background.js"]) {
+    const lines = stripComments(readSrc(f)).replace(/^\s*tr:\s*\{[\s\S]*?^\s*\},?\s*$/m, "").split("\n");
+    const hits = [];
+    lines.forEach((l, i) => { if (TR_CHARS.test(l) && /["'`]/.test(l) && !ALLOWED_TR_DATA.test(l)) hits.push(l.trim().slice(0, 100)); });
+    assert.equal(hits.length, 0, `${f}: ${hits.length} satırda sabit Türkçe karakter, ör: ${hits.slice(0, 3).join(" | ")}`);
+  }
+});
+
+test("i18n: notes.html görünen metinlerde sabit Türkçe yok", () => {
+  const html = readSrc("notes.html").replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "").replace(/<option value="tr">[^<]*<\/option>/, "");
+  const texts = [...html.matchAll(/>([^<>]+)</g)].map((m) => m[1].trim()).filter(Boolean);
+  const attrs = [...html.matchAll(/\b(?:title|placeholder|aria-label|alt)="([^"]*)"/g)].map((m) => m[1]);
+  const hits = [...texts, ...attrs].filter((s) => TR_CHARS.test(s));
+  assert.equal(hits.length, 0, "sabit Türkçe: " + hits.slice(0, 5).join(" | "));
+});
+
+test("i18n: manifest açıklaması/ismi İngilizce (Türkçe karakter yok)", () => {
+  const m = JSON.parse(readSrc("manifest.json"));
+  assert.ok(!TR_CHARS.test(m.name + m.description + (m.action.default_title || "")));
+});
+
+test("i18n: i18n.js CSP uyumlu (eval yok) ve kaynakta dil seçici anahtarı var", () => {
+  assert.ok(!/\beval\(|new Function/.test(readSrc("i18n.js")));
+  assert.ok("common.language" in en);
+});

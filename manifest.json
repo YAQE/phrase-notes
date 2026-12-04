@@ -23,13 +23,14 @@
         "file:///*"
       ],
       "js": [
+        "i18n.js",
         "content.js"
       ],
       "run_at": "document_idle"
     }
   ],
   "action": {
-    "default_title": "Phrase Notes (Sayfa Notları & Çalışma Panosu)",
+    "default_title": "Phrase Notes (Page Notes & Dashboard)",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

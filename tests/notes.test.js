@@ -1,4 +1,4 @@
-﻿const test = require("node:test");
+const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeChrome, loadScript, settle } = require("./helpers/env");
 
@@ -105,7 +105,7 @@ test("import: bozuk JSON mevcut veriyi bozmaz, hata mesajı verir", async () => 
   await settle(30);
   await importFile(ctx, "{not json");
   assert.equal(notesIn(chrome).length, 1);
-  assert.match(status(ctx), /ba[sş]ar[ıi]s[ıi]z|ge[cç]ersiz/i);
+  assert.match(status(ctx), /failed|invalid|ba[sş]ar[ıi]s[ıi]z|ge[cç]ersiz/i);
 });
 
 test("import: geçerli kayıt yoksa hiçbir şey yazmaz", async () => {
@@ -165,7 +165,7 @@ test("buildMarkdownSummary: başlık, link ve kaynak biçimi", () => {
   const { ctx } = boot();
   const md = ctx.buildMarkdownSummary([{ phrase: "hi", meaning: "selam", category: "Kelime", source: "https://a.com/x", links: [{ url: "b.com", title: "B" }] }]);
   assert.match(md, /### .*"hi"/);
-  assert.match(md, /\*\*Kategori:\*\* Kelime/);
+  assert.match(md, /\*\*Category:\*\* Kelime/);
   assert.match(md, /\[B\]\(https:\/\/b\.com\/\)/);
 });
 
