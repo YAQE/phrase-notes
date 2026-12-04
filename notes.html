@@ -51,6 +51,20 @@
           <input id="para-btn-toggle" type="checkbox" checked>
           <span data-i18n="nt.para_btn_label">Paragraph note button on pages</span>
         </label>
+        <div id="search-engines-settings" class="search-engines-settings">
+          <div class="nav-title-row">
+            <span class="nav-title" data-i18n="nt.se_title">QUICK RESEARCH SITES</span>
+            <button id="se-reset-btn" type="button" class="mini-sidebar-btn" data-i18n="nt.se_reset">↺ Reset to Defaults</button>
+          </div>
+          <p class="se-hint" data-i18n="nt.se_hint">Use {q} for the selected text in search URLs</p>
+          <div id="se-list" class="se-list"></div>
+          <div class="se-add-row">
+            <input id="se-icon-input" type="text" class="se-icon-input" maxlength="4" value="🔍" placeholder="Icon" data-i18n-placeholder="nt.se_icon_ph">
+            <input id="se-label-input" type="text" class="se-label-input" placeholder="Site name (e.g. YouTube)" data-i18n-placeholder="nt.se_label_ph">
+            <input id="se-url-input" type="text" class="se-url-input" placeholder="https://.../search?q={q}" data-i18n-placeholder="nt.se_url_ph">
+            <button id="se-add-btn" type="button" class="mini-sidebar-btn primary" data-i18n="nt.se_add">+ Add</button>
+          </div>
+        </div>
         <div class="tools-actions"><button id="export-notes-btn" type="button" class="btn ghost" title="Download the filtered notes as .json and copy a Markdown summary" data-i18n-title="nt.a_export" data-i18n="nt.export">📤 Export</button>
             <label class="btn ghost file-btn" tabindex="0" role="button" title="Import a .json notes file" data-i18n-title="nt.a_import">
               <span data-i18n="nt.import">📥 Import</span>
@@ -246,6 +260,12 @@
             <button id="clear-reader" type="button" class="btn ghost" data-i18n="nt.sample_text">🔄 Sample Text</button>
           </div>
           <div class="reader-toolbar-right">
+            <div id="reader-view-modes" class="reader-mode-group" role="group" aria-label="Reader view mode" data-i18n-aria="nt.a_reader_modes">
+              <button id="reader-mode-split" type="button" class="btn ghost reader-mode-btn active" data-reader-mode="split" data-i18n="nt.reader_mode_split">◫ Split</button>
+              <button id="reader-mode-focus" type="button" class="btn ghost reader-mode-btn" data-reader-mode="focus" data-i18n="nt.reader_mode_focus">📖 Focus Reading</button>
+              <button id="reader-mode-notes" type="button" class="btn ghost reader-mode-btn" data-reader-mode="notes" data-i18n="nt.reader_mode_notes">🗒️ Study Notes</button>
+            </div>
+            <button id="toggle-paper-figures" type="button" class="btn ghost reader-figures-btn" aria-pressed="true" data-figures-mode="all" title="Toggle between Text + Figures and Text Only mode" data-i18n-title="nt.a_toggle_figures">📝 Text Only (Remove Images)</button>
             <div class="reader-font-controls" aria-label="Reader font size" data-i18n-aria="nt.a_fontsize">
               <button id="font-dec-btn" type="button" class="btn ghost font-btn" title="Decrease text size" data-i18n-title="nt.a_font_dec">A−</button>
               <span id="font-size-label" class="font-size-label">16px</span>
@@ -274,7 +294,7 @@
           </div>
         </section>
 
-        <!-- İki Sütunlu PDF Önizleme + Etkileşimli Çalışma Kağıdı -->
+        <!-- İki Sütunlu PDF Önizleme + Etkileşimli Çalışma Kağıdı + Belge Notları -->
         <div class="reader-workspace">
           <div id="pdf-frame-container" class="pdf-frame-container" hidden>
             <div class="pdf-frame-header">
@@ -289,9 +309,43 @@
               <header class="study-paper-header">
                 <h2 id="paper-title" data-i18n="nt.sample_title">On Active Recall (Sample Text)</h2>
                 <p class="paper-subtitle" data-i18n="nt.paper_subtitle">Select any sentence with your mouse to highlight it and add a personal note and clickable links.</p>
+                <div id="paper-meta-bar" class="paper-meta-bar">
+                  <span id="paper-meta-pages" class="paper-meta-badge"></span>
+                  <span id="paper-meta-words" class="paper-meta-badge"></span>
+                  <span id="paper-meta-time" class="paper-meta-badge"></span>
+                  <span id="paper-meta-headings" class="paper-meta-badge"></span>
+                  <span id="paper-meta-figures" class="paper-meta-badge"></span>
+                  <span id="paper-meta-notes" class="paper-meta-badge"></span>
+                </div>
+                <details id="paper-toc" class="paper-toc">
+                  <summary id="paper-toc-summary" class="paper-toc-summary" data-i18n="nt.toc_title">📑 Outline — Headings, Pages &amp; Figures</summary>
+                  <div id="paper-toc-body" class="paper-toc-body">
+                    <div id="paper-toc-headings" class="paper-toc-group"></div>
+                    <div id="paper-toc-pages" class="paper-toc-group"></div>
+                    <div id="paper-toc-figures" class="paper-toc-group"></div>
+                  </div>
+                </details>
               </header>
               <div id="paper-body" class="paper-body"></div>
             </article>
+          </div>
+
+          <aside id="reader-doc-notes" class="reader-doc-notes" hidden>
+            <header class="reader-doc-notes-header">
+              <strong data-i18n="nt.doc_notes_title">🗒️ Notes in This Document</strong>
+              <span id="reader-doc-notes-count" class="pill">0</span>
+            </header>
+            <div id="reader-doc-notes-list" class="reader-doc-notes-list"></div>
+          </aside>
+        </div>
+
+        <!-- Görsel Büyütme / Zoom Modalı -->
+        <div id="paper-figure-modal" class="paper-figure-modal" role="dialog" aria-modal="true" hidden>
+          <div id="paper-figure-modal-backdrop" class="paper-figure-modal-backdrop"></div>
+          <div class="paper-figure-modal-content">
+            <button id="paper-figure-modal-close" type="button" class="btn secondary paper-figure-modal-close" data-i18n="nt.close">Close</button>
+            <img id="paper-figure-modal-img" class="paper-figure-modal-img" alt="">
+            <p id="paper-figure-modal-caption" class="paper-figure-modal-caption"></p>
           </div>
         </div>
       </section>

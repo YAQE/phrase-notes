@@ -148,8 +148,25 @@ test("i18n: paragraf butonu ve yeni UI anahtarları EN ve TR sözlüklerinde mev
   const keys = [
     "cs.para_add", "cs.para_edit", "cs.para_badge",
     "cs.page_n", "cs.workspace", "cs.color_aria",
+    "cs.chip_idea", "cs.phrase_expand", "cs.phrase_collapse",
+    "cs.phrase_words", "cs.copy_phrase", "cs.copied_phrase",
+    "cs.toggle_links_show", "cs.toggle_links_hide", "cs.drag_popup",
+    "cs.q_wiki", "cs.q_translate", "cs.q_translate_open",
+    "cs.q_translate_attach", "cs.q_open_site", "cs.q_attach_site",
     "nt.para_btn_label", "nt.a_para_btn",
     "nt.board_added_title", "nt.created_ok", "nt.create_fail",
+    "nt.reader_mode_split", "nt.reader_mode_focus", "nt.reader_mode_notes",
+    "nt.a_reader_modes", "nt.figures_show_all", "nt.figures_text_only",
+    "nt.a_toggle_figures", "nt.toc_title", "nt.toc_headings",
+    "nt.toc_pages", "nt.toc_figures", "nt.toc_empty",
+    "nt.meta_pages", "nt.meta_words", "nt.meta_read_time",
+    "nt.meta_headings", "nt.meta_figures", "nt.meta_notes",
+    "nt.figure_add_note", "nt.figure_remove", "nt.figure_zoom_hint",
+    "nt.figure_label", "nt.show_page_visual", "nt.hide_page_visual",
+    "nt.page_visual_caption", "nt.doc_notes_title", "nt.doc_notes_empty",
+    "nt.se_title", "nt.se_hint", "nt.se_icon_ph", "nt.se_label_ph",
+    "nt.se_url_ph", "nt.se_add", "nt.se_reset", "nt.se_remove",
+    "nt.se_invalid_url", "nt.se_saved",
   ];
   for (const k of keys) {
     assert.ok(k in en && en[k].trim(), "EN eksik/boş: " + k);

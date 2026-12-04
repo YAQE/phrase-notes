@@ -91,3 +91,34 @@ test("content.js: openPopupForParagraph paragraf metni ve rozetiyle popup'ı aç
   assert.equal(pn.paraBadge.hidden, false);
   assert.ok(pn.phraseDisplay.textContent.includes("A saved paragraph"));
 });
+
+test("content.js: uzun metinde #phrase-toggle-btn, #copy-phrase-btn, 5 kategori çipi ve akıllı araştırma sorgusu", async () => {
+  const chrome = makeChrome();
+  const ctx = loadScript("content.js", { chrome });
+  await settle(20);
+  const pn = ctx.__phraseNotes;
+
+  const longText = "This is a very long academic paragraph that clearly exceeds one hundred characters so that the expand toggle button and smart search query truncation both activate properly during testing.";
+  const p = ctx.document.createElement("p");
+  p.setAttribute("data-pdf-page", "4");
+  p.textContent = longText;
+  ctx.document.body.appendChild(p);
+
+  assert.equal(pn.resolvePdfPageFromNode(p), 4);
+
+  pn.openPopupForParagraph(p);
+  await settle(5);
+  assert.equal(pn.phraseToggleBtn.hidden, false);
+  assert.ok(pn.copyPhraseBtn);
+  assert.ok(pn.phraseMeta.textContent.length > 0);
+
+  await pn.phraseToggleBtn.fire("click");
+  assert.equal(pn.phraseDisplay.classList.contains("expanded"), true);
+  await pn.phraseToggleBtn.fire("click");
+  assert.equal(pn.phraseDisplay.classList.contains("expanded"), false);
+
+  const smartScholar = pn.buildSmartSearchQuery(longText, "scholar");
+  assert.ok(smartScholar.length <= 140);
+  const smartTranslate = pn.buildSmartSearchQuery(longText, "translate");
+  assert.equal(smartTranslate, longText);
+});

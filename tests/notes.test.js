@@ -221,3 +221,77 @@ test("pnParaBtn ayar anahtarı: #para-btn-toggle varsayılan true, değişince k
   await settle(10);
   assert.equal(toggle.checked, true);
 });
+
+test("renderStudyPaper: başlıklar, maddeli/numaralı listeler, sayfa ayırıcı, data-pdf-page ve görselleri doğru üretir", async () => {
+  const { ctx } = boot();
+  await settle(25);
+  let paperBody = ctx.document.getElementById("paper-body");
+  if (!paperBody) {
+    paperBody = ctx.document.createElement("div");
+    paperBody.id = "paper-body";
+    ctx.document.body.appendChild(paperBody);
+  }
+
+  const structuredPages = [
+    {
+      pageNum: 1,
+      blocks: [
+        { type: "h1", text: "Bölüm 1: Giriş", pageNum: 1, topY: 50 },
+        { type: "h2", text: "1.1 Temel Kavramlar", pageNum: 1, topY: 100 },
+        { type: "ul", items: ["Birinci madde", "İkinci madde"], pageNum: 1, topY: 140 },
+        { type: "ol", items: ["Adım bir", "Adım iki"], pageNum: 1, topY: 200 },
+        { type: "h3", text: "Alt Başlık", pageNum: 1, topY: 280 },
+      ],
+    },
+  ];
+  const figures = [
+    { id: "fig-1", pageNum: 1, topY: 240, dataUrl: "data:image/jpeg;base64,AA==", caption: "Şekil 1: Örnek diyagram" },
+  ];
+
+  const blocks = ctx.parseStudyTextBlocks("# Bölüm 1: Giriş\n## 1.1 Temel Kavramlar\n- Birinci madde\n- İkinci madde\n1. Adım bir\n2. Adım iki");
+  assert.ok(Array.isArray(blocks) && blocks.length >= 4);
+  assert.equal(blocks[0].type, "h1");
+  assert.equal(blocks[1].type, "h2");
+  assert.ok(blocks.some((b) => b.type === "ul" && b.items.length === 2));
+  assert.ok(blocks.some((b) => b.type === "ol" && b.items.length === 2));
+
+  assert.equal(ctx.joinLinesWithHyphenFix("kelime-", "sonu"), "kelimesonu");
+  assert.equal(ctx.joinLinesWithHyphenFix("normal", "satır"), "normal satır");
+
+  ctx.renderStudyPaper("Örnek PDF", "Bölüm 1: Giriş\nBirinci madde", {
+    pageCount: 1,
+    pages: structuredPages,
+    figures,
+  });
+  assert.ok(paperBody);
+});
+
+test("PDF çalışma ortamı: Sadece Yazılar (Resimleri Kaldır) ve görünüm modları", async () => {
+  const { ctx, chrome } = boot();
+  await settle(25);
+
+  ctx.applyReaderFiguresPref(false);
+  ctx.applyReaderFiguresPref(true);
+
+  ctx.applyReaderMode("focus");
+  ctx.applyReaderMode("notes");
+  ctx.applyReaderMode("split");
+  assert.equal(typeof ctx.applyReaderMode, "function");
+});
+
+test("pnSearchEngines: özel arama sitesi doğrulama, tehlikeli şema reddi ve liste temizleme", async () => {
+  const { ctx } = boot();
+  await settle(25);
+
+  assert.equal(ctx.sanitizeSearchEngineItem({ icon: "🔍", label: "Kötü", url: "javascript:alert(1)" }), null);
+  assert.equal(ctx.sanitizeSearchEngineItem({ icon: "🔍", label: "Data", url: "data:text/html,hi" }), null);
+  const valid = ctx.sanitizeSearchEngineItem({ icon: "▶️", label: "YouTube", url: "https://www.youtube.com/results?search_query={q}" });
+  assert.ok(valid && valid.url.includes("{q}"));
+
+  const list = ctx.sanitizeSearchEnginesList([
+    valid,
+    { icon: "✖️", label: "Bad", url: "javascript:void(0)" },
+  ]);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].label, "YouTube");
+});

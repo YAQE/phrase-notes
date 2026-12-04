@@ -107,7 +107,22 @@
       "cs.para_badge": "¶ Paragraph",
       "cs.page_n": "Page {n}",
       "cs.workspace": "Workspace",
-      "cs.color_aria": "{color} highlight color"
+      "cs.color_aria": "{color} highlight color",
+      "cs.chip_idea": "💭 Idea",
+      "cs.phrase_expand": "Show full text ▾",
+      "cs.phrase_collapse": "Show less ▴",
+      "cs.phrase_words": "{n} words",
+      "cs.copy_phrase": "Copy quote",
+      "cs.copied_phrase": "Copied ✓",
+      "cs.toggle_links_show": "🔗 Add Source Link ▾",
+      "cs.toggle_links_hide": "🔗 Source Link ▴",
+      "cs.drag_popup": "Drag to move popup",
+      "cs.q_wiki": "📖 Wiki",
+      "cs.q_translate": "🔤 Translate",
+      "cs.q_translate_open": "Translate or look up in Google Translate",
+      "cs.q_translate_attach": "Attach translation link to this note",
+      "cs.q_open_site": "Search on {site} in a new tab",
+      "cs.q_attach_site": "Attach {site} search link to this note"
     },
     tr: {
       "cs.pdf_banner": "📕 Bu PDF'i Phrase Notes çalışma alanında aç (not ve link ekle)",
@@ -186,7 +201,22 @@
       "cs.para_badge": "¶ Paragraf",
       "cs.page_n": "Sayfa {n}",
       "cs.workspace": "Çalışma alanı",
-      "cs.color_aria": "{color} vurgu rengi"
+      "cs.color_aria": "{color} vurgu rengi",
+      "cs.chip_idea": "💭 Fikir",
+      "cs.phrase_expand": "Devamını gör ▾",
+      "cs.phrase_collapse": "Daralt ▴",
+      "cs.phrase_words": "{n} kelime",
+      "cs.copy_phrase": "Alıntıyı kopyala",
+      "cs.copied_phrase": "Kopyalandı ✓",
+      "cs.toggle_links_show": "🔗 Kaynak Link Ekle ▾",
+      "cs.toggle_links_hide": "🔗 Kaynak Link ▴",
+      "cs.drag_popup": "Pop-up'ı taşımak için sürükle",
+      "cs.q_wiki": "📖 Wiki",
+      "cs.q_translate": "🔤 Çeviri",
+      "cs.q_translate_open": "Google Çeviri'de çevir / sözlükte bak",
+      "cs.q_translate_attach": "Çeviri linkini bu nota ekle",
+      "cs.q_open_site": "{site} üzerinde yeni sekmede ara",
+      "cs.q_attach_site": "{site} arama linkini bu nota ekle"
     }
   };
 
@@ -777,6 +807,11 @@
         padding: 8px 10px 6px;
         background: var(--pn-bg-sub);
         border-bottom: 1px solid var(--pn-border);
+        cursor: grab;
+        user-select: none;
+      }
+      .popup-top-bar.dragging {
+        cursor: grabbing;
       }
       .color-picker {
         display: inline-flex;
@@ -867,11 +902,21 @@
         display: grid;
         gap: 8px;
       }
+      .phrase-quote-box {
+        display: grid;
+        gap: 4px;
+      }
       .phrase-quote-row {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 6px;
         min-width: 0;
+      }
+      .phrase-quote-badges {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
       }
       .phrase-preview {
         flex: 1;
@@ -879,12 +924,43 @@
         font-size: 11.5px;
         font-weight: 600;
         font-style: italic;
+        line-height: 1.45;
         color: var(--pn-text-sub);
-        border-left: 3px solid var(--pn-accent);
-        padding: 2px 0 2px 7px;
-        white-space: nowrap;
+        border-left: 3.5px solid var(--pn-accent);
+        background: var(--pn-bg-sub);
+        border-radius: 0 6px 6px 0;
+        padding: 4px 8px;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
+        word-break: break-word;
+        transition: border-color 0.14s ease, background-color 0.14s ease;
+      }
+      .phrase-preview.expanded {
+        display: block;
+        -webkit-line-clamp: unset;
+        max-height: 160px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+      }
+      .phrase-toggle-btn {
+        justify-self: start;
+        background: transparent;
+        border: none;
+        color: var(--pn-accent-text);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 1px 4px;
+        cursor: pointer;
+        border-radius: 4px;
+      }
+      .phrase-toggle-btn:hover {
+        background: var(--pn-accent-soft);
+      }
+      .copy-phrase-btn {
+        font-size: 11.5px;
+        padding: 2px 5px;
       }
       .badge {
         font-size: 10px;
@@ -894,6 +970,33 @@
         background: var(--pn-accent-soft);
         color: var(--pn-accent-text);
         flex-shrink: 0;
+      }
+      .phrase-meta-badge {
+        background: var(--pn-bg-muted);
+        color: var(--pn-text-muted);
+      }
+      .links-drawer-toggle {
+        justify-self: start;
+        background: var(--pn-bg-sub);
+        color: var(--pn-text-sub);
+        border: 1px solid var(--pn-border);
+        border-radius: 7px;
+        padding: 4px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      }
+      .links-drawer-toggle:hover {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        border-color: var(--pn-accent-border);
+      }
+      .pill-research-group,
+      .hover-research-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
       }
 
       form {
@@ -1497,9 +1600,11 @@
         <span data-i18n="cs.pill_link">🔗 Link</span>
       </button>
       <span class="pill-divider" aria-hidden="true"></span>
-      <button id="pill-scholar-btn" type="button" class="pill-action-btn pill-scholar-btn" title="Search Google Scholar" data-i18n-title="cs.scholar_title">
-        <span>🎓</span>
-      </button>
+      <span id="pill-research-group" class="pill-research-group">
+        <button id="pill-scholar-btn" type="button" class="pill-action-btn pill-scholar-btn" data-engine="scholar" title="Search Google Scholar" data-i18n-title="cs.scholar_title">
+          <span>🎓</span>
+        </button>
+      </span>
       <span id="pill-feedback" class="pill-feedback" hidden data-i18n="cs.highlighted">✓ Highlighted</span>
     </div>
 
@@ -1511,7 +1616,9 @@
           <span id="hover-category">Note</span>
         </span>
         <div class="hover-actions">
-          <a id="hover-scholar" class="hover-btn" target="_blank" rel="noopener noreferrer" title="Search selected text on Google Scholar" data-i18n-title="cs.scholar_sel_title">🎓 Scholar</a>
+          <span id="hover-research-group" class="hover-research-group">
+            <a id="hover-scholar" class="hover-btn hover-research-link" data-engine="scholar" target="_blank" rel="noopener noreferrer" title="Search selected text on Google Scholar" data-i18n-title="cs.scholar_sel_title">🎓 Scholar</a>
+          </span>
           <button id="hover-edit" class="hover-btn" type="button" data-i18n="common.edit">Edit</button>
           <button id="hover-delete" class="hover-btn hover-btn-danger" type="button" title="Delete note and highlight" data-i18n-title="cs.hover_delete_title" data-i18n="common.delete">Delete</button>
         </div>
@@ -1523,7 +1630,7 @@
 
     <!-- 2. ULTRA-KOMPAKT NOT & ARAŞTIRMA LİNKİ KARTI (.popup) -->
     <section id="popup" class="popup" role="dialog" aria-modal="false" aria-label="Phrase Notes" hidden>
-      <header class="popup-top-bar">
+      <header id="popup-top-bar" class="popup-top-bar" title="Drag to move popup" data-i18n-title="cs.drag_popup">
         <div class="color-picker" role="radiogroup" aria-label="Highlight color" data-i18n-aria="popup.color_label">
           <button type="button" class="color-swatch active" data-color="blue" title="Highlight color" style="background:#3b82f6"></button>
           <button type="button" class="color-swatch" data-color="yellow" title="Highlight color" style="background:#eab308"></button>
@@ -1532,6 +1639,7 @@
         </div>
         <div id="category-chips" class="category-chips" role="radiogroup" aria-label="Note category" data-i18n-aria="cs.category_aria">
           <button type="button" class="cat-chip active" data-cat="Ders Notu" title="Note" data-i18n-title="cat.note" data-i18n="cs.chip_note">📌 Note</button>
+          <button type="button" class="cat-chip" data-cat="Yorum" title="Idea" data-i18n-title="cat.idea" data-i18n="cs.chip_idea">💭 Idea</button>
           <button type="button" class="cat-chip" data-cat="Soru / Araştır" title="Question / Task" data-i18n-title="cat.question" data-i18n="cs.chip_question">❓ Question / Task</button>
           <button type="button" class="cat-chip" data-cat="Önemli Tanım" title="Important" data-i18n-title="cat.important" data-i18n="cs.chip_important">⭐ Important</button>
           <button type="button" class="cat-chip" data-cat="Kelime / İfade" title="Concept" data-i18n-title="cat.concept" data-i18n="cs.chip_concept">🔤 Concept</button>
@@ -1542,10 +1650,17 @@
         </div>
       </header>
       <div class="body">
-        <div class="phrase-quote-row">
-          <div id="phrase-display" class="phrase-preview"></div>
-          <span id="para-badge" class="badge" hidden data-i18n="cs.para_badge">¶ Paragraph</span>
-          <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
+        <div class="phrase-quote-box">
+          <div class="phrase-quote-row">
+            <div id="phrase-display" class="phrase-preview"></div>
+            <div class="phrase-quote-badges">
+              <span id="phrase-meta" class="badge phrase-meta-badge"></span>
+              <span id="para-badge" class="badge" hidden data-i18n="cs.para_badge">¶ Paragraph</span>
+              <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
+              <button id="copy-phrase-btn" type="button" class="icon-btn copy-phrase-btn" title="Copy quote" aria-label="Copy quote" data-i18n-title="cs.copy_phrase" data-i18n-aria="cs.copy_phrase">📋</button>
+            </div>
+          </div>
+          <button id="phrase-toggle-btn" type="button" class="phrase-toggle-btn" hidden data-i18n="cs.phrase_expand">Show full text ▾</button>
         </div>
         <form id="note-form">
           <input type="hidden" name="category" value="Ders Notu">
@@ -1554,25 +1669,32 @@
 
           <textarea name="meaning" rows="2" aria-label="Note" placeholder="Your note... (Ctrl+Enter to save · Esc to close)" data-i18n-aria="cs.note_aria" data-i18n-placeholder="cs.note_placeholder"></textarea>
 
-          <div class="links-section">
+          <div id="quick-research-row" class="quick-research-row" aria-label="Quick search" data-i18n-aria="cs.quick_aria">
+            <span class="quick-research-pill" data-engine="scholar">
+              <button type="button" class="quick-research-open" data-engine="scholar" title="Search Google Scholar in a new tab" data-i18n-title="cs.q_scholar_open" data-i18n="cs.q_scholar">🎓 Scholar</button>
+              <button type="button" class="quick-research-attach" data-engine="scholar" title="Attach Scholar search link to this note" data-i18n-title="cs.q_scholar_attach">+</button>
+            </span>
+            <span class="quick-research-pill" data-engine="wiki">
+              <button type="button" class="quick-research-open" data-engine="wiki" title="Search Wikipedia" data-i18n-title="cs.q_wiki_open" data-i18n="cs.q_wiki">📖 Wiki</button>
+              <button type="button" class="quick-research-attach" data-engine="wiki" title="Attach Wikipedia link to this note" data-i18n-title="cs.q_wiki_attach">+</button>
+            </span>
+            <span class="quick-research-pill" data-engine="web">
+              <button type="button" class="quick-research-open" data-engine="web" title="Search the web in a new tab" data-i18n-title="cs.q_web_open" data-i18n="cs.q_web">🌐 Web</button>
+              <button type="button" class="quick-research-attach" data-engine="web" title="Attach web search link to this note" data-i18n-title="cs.q_web_attach">+</button>
+            </span>
+            <span class="quick-research-pill" data-engine="translate">
+              <button type="button" class="quick-research-open" data-engine="translate" title="Translate or look up in Google Translate" data-i18n-title="cs.q_translate_open" data-i18n="cs.q_translate">🔤 Translate</button>
+              <button type="button" class="quick-research-attach" data-engine="translate" title="Attach translation link to this note" data-i18n-title="cs.q_translate_attach">+</button>
+            </span>
+          </div>
+
+          <button id="toggle-links-section" type="button" class="links-drawer-toggle" aria-expanded="false" data-i18n="cs.toggle_links_show">🔗 Add Source Link ▾</button>
+
+          <div id="links-drawer" class="links-section" hidden>
             <div id="popup-links-list" class="links-chip-list" hidden></div>
             <div class="link-add-row">
               <input id="popup-link-url" type="text" class="text-input" aria-label="Source link" placeholder="🔗 Paste a source or related link (https://...)" data-i18n-aria="cs.link_aria" data-i18n-placeholder="cs.link_placeholder">
               <button id="popup-link-add" type="button" class="link-add-btn" data-i18n="cs.add_btn">+ Add</button>
-            </div>
-            <div class="quick-research-row" aria-label="Quick search" data-i18n-aria="cs.quick_aria">
-              <span class="quick-research-pill">
-                <button type="button" class="quick-research-open" data-engine="scholar" title="Search Google Scholar in a new tab" data-i18n-title="cs.q_scholar_open" data-i18n="cs.q_scholar">🎓 Scholar</button>
-                <button type="button" class="quick-research-attach" data-engine="scholar" title="Attach Scholar search link to this note" data-i18n-title="cs.q_scholar_attach">+</button>
-              </span>
-              <span class="quick-research-pill">
-                <button type="button" class="quick-research-open" data-engine="web" title="Search the web in a new tab" data-i18n-title="cs.q_web_open" data-i18n="cs.q_web">🌐 Web</button>
-                <button type="button" class="quick-research-attach" data-engine="web" title="Attach web search link to this note" data-i18n-title="cs.q_web_attach">+</button>
-              </span>
-              <span class="quick-research-pill">
-                <button type="button" class="quick-research-open" data-engine="wiki" title="Search Wikipedia" data-i18n-title="cs.q_wiki_open">📖 Wiki</button>
-                <button type="button" class="quick-research-attach" data-engine="wiki" title="Attach Wikipedia link to this note" data-i18n-title="cs.q_wiki_attach">+</button>
-              </span>
             </div>
           </div>
 
@@ -1645,7 +1767,8 @@
   const pillColorDots = Array.from(shadow.querySelectorAll(".pill-color-dot"));
   const pillNoteBtn = shadow.getElementById("pill-note-btn");
   const pillLinkBtn = shadow.getElementById("pill-link-btn");
-  const pillScholarBtn = shadow.getElementById("pill-scholar-btn");
+  const pillResearchGroup = shadow.getElementById("pill-research-group");
+  let pillScholarBtn = shadow.getElementById("pill-scholar-btn");
   const pillFeedback = shadow.getElementById("pill-feedback");
 
   const hoverCard = shadow.getElementById("hover-card");
@@ -1654,27 +1777,35 @@
   const hoverMeaning = shadow.getElementById("hover-meaning");
   const hoverExample = shadow.getElementById("hover-example");
   const hoverLinksEl = shadow.getElementById("hover-links");
-  const hoverScholarLink = shadow.getElementById("hover-scholar");
+  const hoverResearchGroup = shadow.getElementById("hover-research-group");
+  let hoverScholarLink = shadow.getElementById("hover-scholar");
   const hoverEditBtn = shadow.getElementById("hover-edit");
   const hoverDeleteBtn = shadow.getElementById("hover-delete");
 
   const popupEl = shadow.getElementById("popup");
+  const popupTopBar = shadow.getElementById("popup-top-bar");
   const savedBadge = shadow.getElementById("saved-badge");
   const openDockBtn = shadow.getElementById("open-dock-btn");
   const openAllBtn = shadow.getElementById("open-all");
   const closeBtn = shadow.getElementById("close");
   const phraseDisplay = shadow.getElementById("phrase-display");
+  const phraseMeta = shadow.getElementById("phrase-meta");
+  const copyPhraseBtn = shadow.getElementById("copy-phrase-btn");
+  const phraseToggleBtn = shadow.getElementById("phrase-toggle-btn");
   const form = shadow.getElementById("note-form");
   const meaningInput = form.elements.meaning;
   const exampleInput = form.elements.example;
   const categorySelect = form.elements.category;
   const categoryChipBtns = Array.from(shadow.querySelectorAll(".cat-chip"));
+  const quickResearchRow = shadow.getElementById("quick-research-row");
+  const toggleLinksSectionBtn = shadow.getElementById("toggle-links-section");
+  const linksDrawer = shadow.getElementById("links-drawer");
   const popupLinksList = shadow.getElementById("popup-links-list");
   const popupLinkTitleInput = shadow.getElementById("popup-link-title");
   const popupLinkUrlInput = shadow.getElementById("popup-link-url");
   const popupLinkAddBtn = shadow.getElementById("popup-link-add");
-  const quickResearchOpenBtns = Array.from(shadow.querySelectorAll(".quick-research-open"));
-  const quickResearchAttachBtns = Array.from(shadow.querySelectorAll(".quick-research-attach"));
+  let quickResearchOpenBtns = Array.from(shadow.querySelectorAll(".quick-research-open"));
+  let quickResearchAttachBtns = Array.from(shadow.querySelectorAll(".quick-research-attach"));
   const colorSwatches = Array.from(shadow.querySelectorAll(".color-swatch"));
   const statusEl = shadow.getElementById("status");
   const deleteBtn = shadow.getElementById("delete-btn");
@@ -1703,6 +1834,8 @@
     popupEl,
     paraBadge,
     savedBadge,
+    phraseToggleBtn,
+    linksDrawer,
     popupLinksList,
     deleteBtn,
     dockBadge,
@@ -1761,6 +1894,250 @@
   let pendingParagraphEl = null;
   let popupParagraphEl = null;
   let focusBeforePopup = null;
+  let phraseExpanded = false;
+  let linksDrawerOpen = false;
+  let popupDragged = false;
+  let dragState = null;
+
+  const DEFAULT_SEARCH_ENGINES = [
+    { id: "scholar", icon: "🎓", label: "Scholar", url: "https://scholar.google.com/scholar?q={q}" },
+    { id: "wiki", icon: "📖", label: "Wiki", url: "https://en.wikipedia.org/w/index.php?search={q}" },
+    { id: "web", icon: "🌐", label: "Web", url: "https://www.google.com/search?q={q}" },
+    { id: "translate", icon: "🔤", label: "Translate", url: "https://translate.google.com/?sl=auto&tl=tr&text={q}", fullText: true }
+  ];
+  let searchEnginesList = DEFAULT_SEARCH_ENGINES.map((x) => ({ ...x }));
+
+  function sanitizeSearchEngineItem(item) {
+    if (!item || typeof item !== "object") return null;
+    const rawUrl = String(item.url || "").trim();
+    if (!rawUrl || /^(javascript|data|vbscript|file|chrome|chrome-extension|about|blob):/i.test(rawUrl)) {
+      return null;
+    }
+    const withProtocol = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+    try {
+      const testHref = withProtocol.replace(/\{q\}/gi, "query");
+      const parsed = new URL(testHref);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+      if (!parsed.hostname || (!parsed.hostname.includes(".") && parsed.hostname !== "localhost")) {
+        return null;
+      }
+      const icon = String(item.icon || "🔍").trim().slice(0, 6) || "🔍";
+      const defaultLabel = parsed.hostname.replace(/^www\./i, "");
+      const label = (String(item.label || "").trim() || defaultLabel).slice(0, 32);
+      const id = (
+        String(item.id || "").trim() ||
+        "se_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+      ).slice(0, 40);
+      const fullText = Boolean(
+        item.fullText || id === "translate" || /translate\.google\./i.test(withProtocol)
+      );
+      return {
+        id,
+        icon,
+        label,
+        url: withProtocol,
+        fullText
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function sanitizeSearchEnginesList(list) {
+    if (!Array.isArray(list)) {
+      return DEFAULT_SEARCH_ENGINES.map((x) => ({ ...x }));
+    }
+    const result = [];
+    const seenIds = new Set();
+    for (const item of list) {
+      const clean = sanitizeSearchEngineItem(item);
+      if (clean && !seenIds.has(clean.id)) {
+        seenIds.add(clean.id);
+        result.push(clean);
+      }
+    }
+    return result.length ? result : DEFAULT_SEARCH_ENGINES.map((x) => ({ ...x }));
+  }
+
+  function resolveSearchEngine(engineOrId) {
+    if (engineOrId && typeof engineOrId === "object" && engineOrId.url) {
+      return sanitizeSearchEngineItem(engineOrId) || DEFAULT_SEARCH_ENGINES[0];
+    }
+    const id = String(engineOrId || "scholar").trim();
+    return (
+      searchEnginesList.find((e) => e.id === id) ||
+      DEFAULT_SEARCH_ENGINES.find((e) => e.id === id) ||
+      searchEnginesList[0] ||
+      DEFAULT_SEARCH_ENGINES[0]
+    );
+  }
+
+  function buildSmartSearchQuery(phraseText, engineOrId = "scholar") {
+    const full = String(phraseText || "").trim().replace(/\s+/g, " ");
+    if (!full) return "";
+    const eng = resolveSearchEngine(engineOrId);
+    const isFullText = Boolean(
+      eng?.fullText ||
+        eng?.id === "translate" ||
+        engineOrId === "translate" ||
+        /translate\.google\./i.test(eng?.url || "")
+    );
+    if (isFullText) {
+      return full.slice(0, 1800);
+    }
+    if (full.length <= 140) {
+      return full;
+    }
+    const firstSentence = full.match(/^([^.!?]{15,140}[.!?])(?:\s|$)/);
+    if (firstSentence) {
+      return firstSentence[1].trim();
+    }
+    const slice = full.slice(0, 140);
+    const lastSpace = slice.lastIndexOf(" ");
+    return (lastSpace > 40 ? slice.slice(0, lastSpace) : slice)
+      .replace(/[,;:\-–—]+$/, "")
+      .trim();
+  }
+
+  function buildSearchEngineUrl(engineOrId, phraseText) {
+    const eng = resolveSearchEngine(engineOrId);
+    const smartQ = buildSmartSearchQuery(phraseText, eng);
+    const encoded = encodeURIComponent(smartQ);
+    let template = eng.url;
+    const lang = getLang() === "tr" ? "tr" : "en";
+    if (
+      eng.id === "wiki" &&
+      /^https:\/\/(en|tr)\.wikipedia\.org\/w\/index\.php\?search=\{q\}$/i.test(template)
+    ) {
+      template = `https://${lang}.wikipedia.org/w/index.php?search={q}`;
+    } else if (
+      eng.id === "translate" &&
+      /^https:\/\/translate\.google\.com\/\?sl=auto&tl=(en|tr)&text=\{q\}$/i.test(template)
+    ) {
+      template = `https://translate.google.com/?sl=auto&tl=${lang}&text={q}`;
+    }
+    if (/\{q\}/i.test(template)) {
+      return template.replace(/\{q\}/gi, encoded);
+    }
+    if (/[?&=]$/.test(template) || template.endsWith("/")) {
+      return template + encoded;
+    }
+    if (template.includes("?")) {
+      return template + "&q=" + encoded;
+    }
+    return template + "?q=" + encoded;
+  }
+
+  function getEngineDisplayLabel(eng) {
+    if (eng.id === "translate" && eng.label === "Translate") {
+      return T("cs.q_translate").replace(/^🔤\s*/, "");
+    }
+    return eng.label;
+  }
+
+  function buildQuickResearchLink(engineOrId, phraseText) {
+    const eng = resolveSearchEngine(engineOrId);
+    const raw = (phraseText || currentPhrase || "").trim();
+    const smartQ = buildSmartSearchQuery(raw, eng);
+    const shortQ = smartQ.length > 32 ? smartQ.slice(0, 30) + "…" : smartQ;
+    const displayLabel = getEngineDisplayLabel(eng);
+    const url = buildSearchEngineUrl(eng, raw);
+    return {
+      title: `${displayLabel}: ${shortQ || T("cs.search")}`,
+      url,
+      query: smartQ,
+      engineId: eng.id
+    };
+  }
+
+  function renderQuickResearchButtons() {
+    if (pillResearchGroup) {
+      pillResearchGroup.replaceChildren();
+      for (const eng of searchEnginesList) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = eng.id === "scholar" ? "pill-scholar-btn" : `pill-${eng.id}-btn`;
+        btn.className = "pill-action-btn pill-scholar-btn";
+        btn.dataset.engine = eng.id;
+        const disp = getEngineDisplayLabel(eng);
+        btn.title = T("cs.q_open_site", { site: disp });
+        btn.setAttribute("aria-label", btn.title);
+        const span = document.createElement("span");
+        span.textContent = eng.icon;
+        btn.append(span);
+        btn.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!currentPhrase) return;
+          const item = buildQuickResearchLink(eng, currentPhrase);
+          window.open(item.url, "_blank", "noopener,noreferrer");
+        });
+        pillResearchGroup.append(btn);
+        if (eng.id === "scholar") pillScholarBtn = btn;
+      }
+    }
+
+    if (quickResearchRow) {
+      quickResearchRow.replaceChildren();
+      for (const eng of searchEnginesList) {
+        const pill = document.createElement("span");
+        pill.className = "quick-research-pill";
+        pill.dataset.engine = eng.id;
+
+        const disp = getEngineDisplayLabel(eng);
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "quick-research-open";
+        openBtn.dataset.engine = eng.id;
+        openBtn.title = T("cs.q_open_site", { site: disp });
+        openBtn.textContent = `${eng.icon} ${disp}`;
+        openBtn.addEventListener("click", () => {
+          const item = buildQuickResearchLink(eng, currentPhrase);
+          window.open(item.url, "_blank", "noopener,noreferrer");
+        });
+
+        const attachBtn = document.createElement("button");
+        attachBtn.type = "button";
+        attachBtn.className = "quick-research-attach";
+        attachBtn.dataset.engine = eng.id;
+        attachBtn.title = T("cs.q_attach_site", { site: disp });
+        attachBtn.textContent = "+";
+        attachBtn.addEventListener("click", () => {
+          const item = buildQuickResearchLink(eng, currentPhrase);
+          const clean = sanitizeLinkItem(item.url, item.title);
+          if (clean && !currentLinks.some((l) => l.url === clean.url)) {
+            currentLinks.push(clean);
+            setLinksDrawerOpen(true);
+            renderPopupLinks();
+            statusEl.classList.remove("error");
+            statusEl.textContent = T("cs.link_added");
+          }
+        });
+
+        pill.append(openBtn, attachBtn);
+        quickResearchRow.append(pill);
+      }
+      quickResearchOpenBtns = Array.from(quickResearchRow.children).map((p) => p.children[0]).filter(Boolean);
+      quickResearchAttachBtns = Array.from(quickResearchRow.children).map((p) => p.children[1]).filter(Boolean);
+    }
+
+    if (hoverResearchGroup) {
+      hoverResearchGroup.replaceChildren();
+      for (const eng of searchEnginesList) {
+        const a = document.createElement("a");
+        a.id = eng.id === "scholar" ? "hover-scholar" : `hover-${eng.id}`;
+        a.className = "hover-btn hover-research-link";
+        a.dataset.engine = eng.id;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        const disp = getEngineDisplayLabel(eng);
+        a.title = T("cs.q_open_site", { site: disp });
+        a.textContent = eng.id === "scholar" ? `${eng.icon} ${disp}` : eng.icon;
+        hoverResearchGroup.append(a);
+        if (eng.id === "scholar") hoverScholarLink = a;
+      }
+    }
+  }
 
   function applyStaticI18n() {
     for (const el of shadow.querySelectorAll("[data-i18n]")) el.textContent = T(el.dataset.i18n);
@@ -1782,6 +2159,17 @@
     for (const btn of themeDotBtns) {
       btn.title = T("cs.theme_title", { theme: T("cs.theme_" + btn.dataset.themeChoice) });
       btn.setAttribute("aria-label", btn.title);
+    }
+    renderQuickResearchButtons();
+    if (phraseToggleBtn) {
+      phraseToggleBtn.textContent = T(phraseExpanded ? "cs.phrase_collapse" : "cs.phrase_expand");
+    }
+    if (toggleLinksSectionBtn) {
+      toggleLinksSectionBtn.textContent = T(linksDrawerOpen ? "cs.toggle_links_hide" : "cs.toggle_links_show");
+    }
+    if (phraseMeta && currentPhrase) {
+      const wc = currentPhrase.trim().split(/\s+/).filter(Boolean).length;
+      phraseMeta.textContent = T("cs.phrase_words", { n: wc });
     }
     updateParaBtnState();
   }
@@ -1847,46 +2235,142 @@
     });
   });
 
-  function buildQuickResearchLink(engine, phraseText) {
-    const q = (phraseText || currentPhrase || "").trim();
-    const shortQ = q.length > 32 ? q.slice(0, 30) + "…" : q;
-    if (engine === "scholar") {
-      return {
-        title: `Scholar: ${shortQ || T("cs.search")}`,
-        url: "https://scholar.google.com/scholar?q=" + encodeURIComponent(q)
-      };
+  function setLinksDrawerOpen(isOpen) {
+    linksDrawerOpen = Boolean(isOpen);
+    if (linksDrawer) {
+      linksDrawer.hidden = !linksDrawerOpen;
     }
-    if (engine === "wiki") {
-      return {
-        title: `Wiki: ${shortQ || T("cs.search")}`,
-        url: "https://" + (getLang() === "tr" ? "tr" : "en") + ".wikipedia.org/w/index.php?search=" + encodeURIComponent(q)
-      };
+    if (toggleLinksSectionBtn) {
+      toggleLinksSectionBtn.setAttribute("aria-expanded", String(linksDrawerOpen));
+      toggleLinksSectionBtn.textContent = T(
+        linksDrawerOpen ? "cs.toggle_links_hide" : "cs.toggle_links_show"
+      );
     }
-    return {
-      title: `Web: ${shortQ || T("cs.search")}`,
-      url: "https://www.google.com/search?q=" + encodeURIComponent(q)
-    };
   }
 
-  quickResearchOpenBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const item = buildQuickResearchLink(btn.dataset.engine, currentPhrase);
-      window.open(item.url, "_blank", "noopener,noreferrer");
-    });
-  });
-
-  quickResearchAttachBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const item = buildQuickResearchLink(btn.dataset.engine, currentPhrase);
-      const clean = sanitizeLinkItem(item.url, item.title);
-      if (clean && !currentLinks.some((l) => l.url === clean.url)) {
-        currentLinks.push(clean);
-        renderPopupLinks();
-        statusEl.classList.remove("error");
-        statusEl.textContent = T("cs.link_added");
+  if (toggleLinksSectionBtn) {
+    toggleLinksSectionBtn.addEventListener("click", () => {
+      setLinksDrawerOpen(!linksDrawerOpen);
+      if (linksDrawerOpen && popupLinkUrlInput) {
+        popupLinkUrlInput.focus();
       }
     });
-  });
+  }
+
+  function updatePhrasePreviewUI(text) {
+    const raw = String(text || "");
+    phraseExpanded = false;
+    if (phraseDisplay) {
+      phraseDisplay.classList.remove("expanded");
+      phraseDisplay.textContent = `"${raw}"`;
+      phraseDisplay.title = raw;
+    }
+    const wordCount = raw.trim() ? raw.trim().split(/\s+/).filter(Boolean).length : 0;
+    if (phraseMeta) {
+      phraseMeta.textContent = T("cs.phrase_words", { n: wordCount });
+      phraseMeta.hidden = wordCount === 0;
+    }
+    if (phraseToggleBtn) {
+      const isLong = raw.length > 100;
+      phraseToggleBtn.hidden = !isLong;
+      phraseToggleBtn.textContent = T("cs.phrase_expand");
+      phraseToggleBtn.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  if (phraseToggleBtn) {
+    phraseToggleBtn.addEventListener("click", () => {
+      phraseExpanded = !phraseExpanded;
+      if (phraseDisplay) {
+        phraseDisplay.classList.toggle("expanded", phraseExpanded);
+      }
+      phraseToggleBtn.textContent = T(
+        phraseExpanded ? "cs.phrase_collapse" : "cs.phrase_expand"
+      );
+      phraseToggleBtn.setAttribute("aria-expanded", String(phraseExpanded));
+    });
+  }
+
+  if (copyPhraseBtn) {
+    copyPhraseBtn.addEventListener("click", async () => {
+      if (!currentPhrase) return;
+      try {
+        await navigator.clipboard?.writeText?.(currentPhrase);
+      } catch {
+        // Pano hatasını yoksay
+      }
+      copyPhraseBtn.textContent = "✓";
+      statusEl.classList.remove("error");
+      statusEl.classList.add("info");
+      statusEl.textContent = T("cs.copied_phrase");
+      setTimeout(() => {
+        copyPhraseBtn.textContent = "📋";
+      }, 1200);
+    });
+  }
+
+  function autoResizeMeaningInput() {
+    if (!meaningInput) return;
+    meaningInput.style.height = "auto";
+    const sc = Number(meaningInput.scrollHeight) || 0;
+    if (sc > 0) {
+      meaningInput.style.height = `${Math.min(140, Math.max(52, sc))}px`;
+    }
+  }
+
+  if (meaningInput) {
+    meaningInput.addEventListener("input", autoResizeMeaningInput);
+  }
+
+  if (popupTopBar) {
+    popupTopBar.addEventListener("mousedown", (event) => {
+      if (event.button && event.button !== 0) return;
+      const t = event.target;
+      if (
+        isElementNode(t) &&
+        typeof t.closest === "function" &&
+        t.closest("button, a, input, .color-picker, .category-chips")
+      ) {
+        return;
+      }
+      const rect = popupEl.getBoundingClientRect();
+      const curLeft = parseFloat(popupEl.style.left) || rect.left || 40;
+      const curTop = parseFloat(popupEl.style.top) || rect.top || 80;
+      dragState = {
+        startX: Number(event.clientX) || 0,
+        startY: Number(event.clientY) || 0,
+        startLeft: curLeft,
+        startTop: curTop,
+        width: popupEl.offsetWidth || 352,
+        height: popupEl.offsetHeight || 260
+      };
+      popupTopBar.classList.add("dragging");
+      event.preventDefault();
+    });
+  }
+
+  const onWindowDragMove = (event) => {
+    if (!dragState || popupEl.hidden) return;
+    const dx = (Number(event.clientX) || 0) - dragState.startX;
+    const dy = (Number(event.clientY) || 0) - dragState.startY;
+    const pad = 8;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const nextLeft = Math.min(Math.max(pad, dragState.startLeft + dx), Math.max(pad, vw - dragState.width - pad));
+    const nextTop = Math.min(Math.max(pad, dragState.startTop + dy), Math.max(pad, vh - dragState.height - pad));
+    popupEl.style.left = `${Math.round(nextLeft)}px`;
+    popupEl.style.top = `${Math.round(nextTop)}px`;
+    popupDragged = true;
+  };
+
+  const onWindowDragEnd = () => {
+    if (!dragState) return;
+    dragState = null;
+    popupTopBar?.classList.remove("dragging");
+  };
+
+  window.addEventListener("mousemove", onWindowDragMove, { passive: true });
+  window.addEventListener("mouseup", onWindowDragEnd, { passive: true });
 
   function normalizePhrase(text) {
     return (text || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
@@ -1977,13 +2461,46 @@
     return mark;
   }
 
+  function resolvePdfPageFromNode(node) {
+    let cur = isElementNode(node) ? node : node?.parentElement;
+    if (!cur) return null;
+    if (typeof cur.closest === "function") {
+      const matched = cur.closest("[data-pdf-page]");
+      if (matched) {
+        const val = Number(
+          matched.dataset?.pdfPage ||
+            (typeof matched.getAttribute === "function" ? matched.getAttribute("data-pdf-page") : null)
+        );
+        if (Number.isFinite(val) && val > 0) return val;
+      }
+    }
+    const visited = new Set();
+    while (cur && !visited.has(cur)) {
+      visited.add(cur);
+      const raw =
+        cur.dataset?.pdfPage ||
+        (typeof cur.getAttribute === "function" ? cur.getAttribute("data-pdf-page") : null);
+      const val = Number(raw);
+      if (Number.isFinite(val) && val > 0) return val;
+      cur = cur.parentElement && cur.parentElement !== cur && !cur.parentElement.__isMock ? cur.parentElement : (cur.parentElement && (cur.parentElement.dataset?.pdfPage || cur.parentElement.getAttribute?.("data-pdf-page")) ? cur.parentElement : null);
+    }
+    return null;
+  }
+
   function computePdfSelectionMeta(range) {
     if (!range) return null;
     const startEl = isElementNode(range.startContainer)
       ? range.startContainer
       : range.startContainer?.parentElement;
-    const pageEl = startEl?.closest(".pdf-page");
-    if (!pageEl) return null;
+    const pageEl = typeof startEl?.closest === "function" ? startEl.closest(".pdf-page") : null;
+    if (!pageEl) {
+      const paperPageNum =
+        resolvePdfPageFromNode(startEl) || resolvePdfPageFromNode(range.endContainer);
+      if (paperPageNum) {
+        return { pageNumber: paperPageNum, rects: null };
+      }
+      return null;
+    }
 
     const pageNumber = Number(pageEl.dataset.pageNumber) || 1;
     const pageRect = pageEl.getBoundingClientRect();
@@ -2162,6 +2679,8 @@
     }
     const c = COLORS[selectedColor];
     phraseDisplay.style.borderLeftColor = c.border;
+    phraseDisplay.style.backgroundColor = c.bg;
+    phraseDisplay.dataset.color = selectedColor;
 
     if (existingKey) {
       updateMarksForKey(existingKey, selectedColor);
@@ -2182,6 +2701,10 @@
       }
       if (typeof all.pnTheme === "string" && VALID_THEMES.includes(all.pnTheme)) {
         applyTheme(all.pnTheme);
+      }
+      if (Array.isArray(all.pnSearchEngines)) {
+        searchEnginesList = sanitizeSearchEnginesList(all.pnSearchEngines);
+        renderQuickResearchButtons();
       }
       paraEnabled = all.pnParaBtn !== false;
       if (!paraEnabled) {
@@ -2746,6 +3269,14 @@
       }
     }
     currentPdfSelectionMeta = currentSelectionRange ? computePdfSelectionMeta(currentSelectionRange) : null;
+    const paperPageNum = resolvePdfPageFromNode(target);
+    if (paperPageNum) {
+      if (!currentPdfSelectionMeta) {
+        currentPdfSelectionMeta = { pageNumber: paperPageNum, rects: null };
+      } else if (!currentPdfSelectionMeta.pageNumber) {
+        currentPdfSelectionMeta.pageNumber = paperPageNum;
+      }
+    }
     pendingParagraphEl = target;
     hideParaBtn(true);
     await openPopupFromSelection("meaning");
@@ -3007,8 +3538,7 @@
       focusBeforePopup = document.activeElement;
     }
 
-    phraseDisplay.textContent = `"${currentPhrase}"`;
-    phraseDisplay.title = currentPhrase;
+    updatePhrasePreviewUI(currentPhrase);
     meaningInput.value = existingNote?.meaning ?? "";
     exampleInput.value = existingNote?.example ?? "";
     setSelectedCategory(existingNote?.category || "Ders Notu");
@@ -3016,7 +3546,9 @@
     popupLinkTitleInput.value = "";
     popupLinkUrlInput.value = "";
     renderPopupLinks();
+    setLinksDrawerOpen(focusMode === "link" || currentLinks.length > 0);
     setSelectedColor(existingNote?.color || selectedColor || "blue");
+    autoResizeMeaningInput();
 
     savedBadge.hidden = !existingKey;
     deleteBtn.hidden = !existingKey;
@@ -3035,6 +3567,7 @@
     hoverCard.hidden = true;
     hideParaBtn(true);
     popupEl.hidden = false;
+    popupDragged = false;
     updateParaHighlightBox(popupParagraphEl);
     positionFloatingBox(popupEl, currentAnchorRect, 250, 8);
 
@@ -3066,8 +3599,14 @@
     hoverDot.style.background = colorObj.dot;
     hoverCategory.textContent =
       categoryLabel(note.category) + (note.pdfPage ? ` • ${T("cs.page_n", { n: note.pdfPage })}` : "");
-    hoverScholarLink.href =
-      "https://scholar.google.com/scholar?q=" + encodeURIComponent(note.phrase || "");
+    if (hoverResearchGroup) {
+      for (const linkEl of hoverResearchGroup.children) {
+        const engId = linkEl.dataset?.engine || "scholar";
+        linkEl.href = buildSearchEngineUrl(engId, note.phrase || "");
+      }
+    } else if (hoverScholarLink) {
+      hoverScholarLink.href = buildSearchEngineUrl("scholar", note.phrase || "");
+    }
     hoverMeaning.textContent =
       note.meaning || T("cs.hover_default");
 
@@ -3289,6 +3828,19 @@
     }
   };
 
+  const onFigureNoteEvent = async (event) => {
+    const { phrase, pdfPage, rect, targetEl } = event.detail || {};
+    if (!phrase) return;
+    currentPhrase = String(phrase).trim();
+    currentAnchorRect =
+      rect || { left: window.innerWidth / 2 - 176, top: 120, bottom: 140, right: window.innerWidth / 2 };
+    currentSelectionRange = null;
+    const pageNum = Number(pdfPage) || resolvePdfPageFromNode(targetEl) || null;
+    currentPdfSelectionMeta = pageNum ? { pageNumber: pageNum, rects: null } : null;
+    pendingParagraphEl = targetEl || null;
+    await openPopupFromSelection("meaning");
+  };
+
   document.addEventListener("mouseover", onMouseOver);
   document.addEventListener("mouseout", onMouseOut);
   document.addEventListener("focusin", onFocusIn);
@@ -3301,6 +3853,7 @@
   window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("phrase-notes:refresh-highlights", onRefreshHighlights);
   window.addEventListener("phrase-notes:open-edit-popup", onEditNoteEvent);
+  window.addEventListener("phrase-notes:open-figure-note", onFigureNoteEvent);
 
   const onRuntimeMessage = (message, _sender, sendResponse) => {
     if (message?.type === "toggle-mini-dock") {
@@ -3404,14 +3957,6 @@
     openPopupFromSelection("link");
   });
 
-  pillScholarBtn.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!currentPhrase) return;
-    const url = "https://scholar.google.com/scholar?q=" + encodeURIComponent(currentPhrase);
-    window.open(url, "_blank", "noopener,noreferrer");
-  });
-
   popupEl.addEventListener("mousedown", (event) => {
     event.stopPropagation();
   });
@@ -3470,6 +4015,11 @@
         existingNote?.profileId ||
         (activeProfileId && activeProfileId !== "all" ? activeProfileId : "default");
 
+      const detectedPdfPage =
+        existingNote?.pdfPage ||
+        currentPdfSelectionMeta?.pageNumber ||
+        resolvePdfPageFromNode(popupParagraphEl || paraTargetEl) ||
+        null;
       const key = existingKey || "note:" + crypto.randomUUID();
       const noteData = {
         phrase: existingNote?.phrase ?? currentPhrase,
@@ -3483,7 +4033,7 @@
         profileId: effectiveProfile,
         color: selectedColor,
         category: categorySelect.value || "Ders Notu",
-        pdfPage: existingNote?.pdfPage || currentPdfSelectionMeta?.pageNumber || null,
+        pdfPage: detectedPdfPage,
         pdfRects: existingNote?.pdfRects || currentPdfSelectionMeta?.rects || null,
         createdAt: existingNote?.createdAt || Date.now(),
         updatedAt: Date.now()
@@ -3585,6 +4135,10 @@
           hideParaBtn(false);
         }
       }
+      if (changes.pnSearchEngines) {
+        searchEnginesList = sanitizeSearchEnginesList(changes.pnSearchEngines.newValue);
+        renderQuickResearchButtons();
+      }
       refreshNotesCache().then(applyDOMHighlights);
     }
   };
@@ -3614,8 +4168,11 @@
     document.removeEventListener("mousedown", onMouseDown);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
+    window.removeEventListener("mousemove", onWindowDragMove);
+    window.removeEventListener("mouseup", onWindowDragEnd);
     window.removeEventListener("phrase-notes:refresh-highlights", onRefreshHighlights);
     window.removeEventListener("phrase-notes:open-edit-popup", onEditNoteEvent);
+    window.removeEventListener("phrase-notes:open-figure-note", onFigureNoteEvent);
     try {
       api.runtime?.onMessage?.removeListener?.(onRuntimeMessage);
       api.storage?.onChanged?.removeListener?.(onStorageChanged);
@@ -3633,7 +4190,18 @@
     paraHighlightBox,
     paraBadge,
     popupEl,
+    popupTopBar,
     phraseDisplay,
+    phraseMeta,
+    copyPhraseBtn,
+    phraseToggleBtn,
+    toggleLinksSectionBtn,
+    linksDrawer,
+    quickResearchRow,
+    pillResearchGroup,
+    hoverResearchGroup,
+    categoryChipBtns,
+    colorSwatches,
     meaningInput,
     form,
     extractParagraphText,
@@ -3641,8 +4209,20 @@
     findParagraphTarget,
     showParaBtnForElement,
     openPopupForParagraph,
+    openPopupForNote,
     updateParaBtnState,
     hideParaBtn,
+    resolvePdfPageFromNode,
+    setSelectedColor,
+    setSelectedCategory,
+    setLinksDrawerOpen,
+    updatePhrasePreviewUI,
+    sanitizeSearchEngineItem,
+    sanitizeSearchEnginesList,
+    buildSmartSearchQuery,
+    buildSearchEngineUrl,
+    buildQuickResearchLink,
+    getSearchEngines: () => searchEnginesList,
     getParaEnabled: () => paraEnabled
   };
 
