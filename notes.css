@@ -1095,6 +1095,32 @@ a.link-badge-chip:hover {
   background: #525659;
 }
 
+.pdf-viewer[hidden],
+.pdf-empty-state[hidden],
+.pdf-frame-container[hidden] {
+  display: none !important;
+}
+
+.pdf-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.9rem;
+  padding: 2rem 1.5rem;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+}
+
+.pdf-empty-state p {
+  max-width: 340px;
+  margin: 0;
+  line-height: 1.55;
+  font-size: 0.88rem;
+}
+
 .study-paper-wrapper {
   height: 100%;
   overflow-y: auto;
@@ -1241,8 +1267,7 @@ a.link-badge-chip:hover {
 }
 
 .paper-body.hide-figures .paper-figure,
-.paper-figure[hidden],
-.paper-figure.figure-dismissed {
+.paper-figure[hidden] {
   display: none !important;
 }
 
@@ -1287,14 +1312,9 @@ a.link-badge-chip:hover {
 }
 
 .paper-figure-note-btn,
-.paper-figure-remove-btn {
+.paper-figure-zoom-btn {
   font-size: 0.73rem !important;
   padding: 0.24rem 0.56rem !important;
-}
-
-.paper-figure-remove-btn:hover {
-  color: var(--danger) !important;
-  border-color: var(--danger) !important;
 }
 
 /* Belge Özeti Rozetleri & Katlanabilir İçindekiler (#paper-meta-bar & #paper-toc) */
@@ -1457,6 +1477,10 @@ a.link-badge-chip:hover {
   border-color: var(--chip-border);
 }
 
+.reader-workspace.mode-split {
+  grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.12fr);
+}
+
 .reader-workspace.mode-focus {
   grid-template-columns: 1fr !important;
 }
@@ -1467,11 +1491,11 @@ a.link-badge-chip:hover {
 }
 
 .reader-workspace.mode-notes {
-  grid-template-columns: 1fr 330px !important;
+  grid-template-columns: minmax(0, 1fr) 340px !important;
 }
 
-.reader-workspace.mode-notes.split-pdf {
-  grid-template-columns: 1fr 1.15fr 320px !important;
+.reader-workspace.mode-notes .pdf-frame-container {
+  display: none !important;
 }
 
 .reader-doc-notes {
@@ -1655,8 +1679,32 @@ a.link-badge-chip:hover {
     position: static;
     height: auto;
   }
-  .reader-workspace.split-pdf {
-    grid-template-columns: 1fr;
+  .reader-section {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .reader-workspace.mode-split,
+  .reader-workspace.mode-notes {
+    min-height: 75vh;
+  }
+}
+
+@media (max-width: 780px) {
+  .reader-workspace.mode-split,
+  .reader-workspace.split-pdf,
+  .reader-workspace.mode-notes {
+    grid-template-columns: 1fr !important;
+    overflow: visible;
+  }
+  .pdf-frame-container {
+    height: 52vh;
+    min-height: 380px;
+    border-right: none;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .study-paper-wrapper {
+    overflow: visible;
   }
 }
 

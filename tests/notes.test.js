@@ -274,19 +274,36 @@ test("renderStudyPaper: başlıklar, maddeli/numaralı listeler, sayfa ayırıc�
   for (const idx of [dividerIdx, h1Idx, h2Idx, ulIdx, olIdx, figIdx, h3Idx]) {
     assert.equal(children[idx].getAttribute("data-pdf-page"), "1");
   }
+
+  const figEl = children[figIdx];
+  assert.equal(figEl.querySelector(".paper-figure-remove-btn"), null);
+  const zoomBtn = figEl.querySelector(".paper-figure-zoom-btn");
+  assert.ok(zoomBtn, ".paper-figure-zoom-btn bulunamadı");
+  await zoomBtn.fire("click");
+  assert.equal(ctx.document.querySelector("#paper-figure-modal").hidden, false);
+  assert.equal(ctx.document.querySelector("#paper-figure-modal-img").src, "data:image/jpeg;base64,AA==");
 });
 
-test("PDF çalışma ortamı: Sadece Yazılar (Resimleri Kaldır) ve görünüm modları", async () => {
-  const { ctx, chrome } = boot();
+test("PDF çalışma ortamı: Sadece Yazılar ve görünüm modları (split / focus / notes)", async () => {
+  const { ctx } = boot();
   await settle(25);
 
   ctx.applyReaderFiguresPref(false);
+  assert.equal(ctx.document.querySelector("#toggle-paper-figures").dataset.figuresMode, "text-only");
   ctx.applyReaderFiguresPref(true);
+  assert.equal(ctx.document.querySelector("#toggle-paper-figures").dataset.figuresMode, "all");
 
   ctx.applyReaderMode("focus");
+  assert.equal(ctx.document.querySelector("#pdf-frame-container").hidden, true);
+  assert.equal(ctx.document.querySelector("#reader-doc-notes").hidden, true);
+
   ctx.applyReaderMode("notes");
+  assert.equal(ctx.document.querySelector("#pdf-frame-container").hidden, true);
+  assert.equal(ctx.document.querySelector("#reader-doc-notes").hidden, false);
+
   ctx.applyReaderMode("split");
-  assert.equal(typeof ctx.applyReaderMode, "function");
+  assert.equal(ctx.document.querySelector("#pdf-frame-container").hidden, false);
+  assert.equal(ctx.document.querySelector("#reader-doc-notes").hidden, true);
 });
 
 test("pnSearchEngines: özel arama sitesi doğrulama, tehlikeli şema reddi ve liste temizleme", async () => {

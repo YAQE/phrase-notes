@@ -135,7 +135,7 @@ C: Ä°ngilizce (varsayÄ±lan) ve TÃ¼rkÃ§e Ã§oklu dil desteÄŸi mevcuttu
 ## Gelişmiş PDF Çalışma Tahtası & Pop-up UX
 
 - **Akıllı PDF Yapı & Görsel Ayrıştırma:** PDF belgelerindeki başlık hiyerarşisini (`H1`/`H2`/`H3`), madde işaretli ve numaralı listeleri (`ul`/`ol`, asılı girintili devam satırları dahil) ve sayfa görsellerini gerçek dikey konumlarına (`topY`) göre okuma kağıdına yerleştirir.
-- **Çalışma Ortamı Özelleştirme:** Araç çubuğundan **Bölünmüş (`split`)**, **Odak Okuma (`focus`)** ve **Çalışma Notları (`notes`)** modları arasında geçiş yapılabilir; **📝 Sadece Yazılar (Resimleri Kaldır)** anahtarıyla tüm görseller gizlenebilir veya tekil görseller **✕** butonuyla kaldırılabilir.
+- **Çalışma Ortamı Özelleştirme:** Araç çubuğundan **Bölünmüş (`split`)**, **Odak Okuma (`focus`)** ve **Çalışma Notları (`notes`)** modları arasında geçiş yapılabilir; **🖼️ Görseller: Açık / 📝 Sadece Yazılar** anahtarıyla görseller açılıp kapatılabilir.
 - **İçindekiler (Outline) & Sayfa Eşleşmesi:** Katlanabilir İçindekiler paneli (`#paper-toc`) başlık, sayfa ve görsellere hızlı atlama sağlar; alınan notlara `data-pdf-page` üzerinden otomatik sayfa numarası atanır.
 - **Gelişmiş Not Pop-up'ı & Hızlı Araştırma Siteleri:** Uzun alıntılarda *Devamını gör / Daralt*, tek tıkla kopyalama, 5. kategori (**💭 Fikir**), sürüklenebilir başlık ve *Ayarlar & Araçlar* altından özelleştirilebilen (`pnSearchEngines`) hızlı araştırma motorları (Scholar, Wikipedia, Web, Çeviri — uzun paragraflarda akıllı sorgu kırpma ile) sunar.
 

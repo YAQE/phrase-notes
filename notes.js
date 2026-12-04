@@ -79,6 +79,8 @@ const applyDocTextBtn = document.querySelector("#apply-doc-text");
 const pdfFrameContainer = document.querySelector("#pdf-frame-container");
 const pdfFilenameEl = document.querySelector("#pdf-filename");
 const pdfExtractStatusEl = document.querySelector("#pdf-extract-status");
+const pdfEmptyState = document.querySelector("#pdf-empty-state");
+const pdfEmptyOpenBtn = document.querySelector("#pdf-empty-open-btn");
 const pdfViewer = document.querySelector("#pdf-viewer");
 const readerWorkspace = document.querySelector(".reader-workspace");
 const paperTitle = document.querySelector("#paper-title");
@@ -166,12 +168,79 @@ let searchEnginesList = DEFAULT_SEARCH_ENGINES.map((x) => ({ ...x }));
 let profilesList = [...DEFAULT_PROFILES];
 let currentPdfBlobUrl = null;
 let currentPdfDocument = null;
+let hasActivePdfPreview = false;
 let lastExtractedPdfStructure = null;
 let currentPaperMeta = { pageCount: 1, wordCount: 0, readMinutes: 1, headingCount: 0, figureCount: 0 };
-const dismissedFigureIds = new Set();
+const MOCK_TRANSPARENT_GIF =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const pageSnapshotCache = new Map();
 let createFormLinks = [];
 let allNotesCache = [];
+
+function openPdfCacheDb() {
+  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open("pn_pdf_store", 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("pdf_cache")) {
+          db.createObjectStore("pdf_cache");
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function saveLastPdfToDb(filename, buffer) {
+  const db = await openPdfCacheDb();
+  if (!db || !buffer) return;
+  try {
+    const copy = buffer.slice(0);
+    await new Promise((resolve) => {
+      const tx = db.transaction("pdf_cache", "readwrite");
+      tx.objectStore("pdf_cache").put({ filename, buffer: copy, savedAt: Date.now() }, "last_pdf");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // Ignore cache write errors
+  }
+}
+
+async function loadLastPdfFromDb() {
+  const db = await openPdfCacheDb();
+  if (!db) return null;
+  try {
+    return await new Promise((resolve) => {
+      const tx = db.transaction("pdf_cache", "readonly");
+      const req = tx.objectStore("pdf_cache").get("last_pdf");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function clearLastPdfFromDb() {
+  const db = await openPdfCacheDb();
+  if (!db) return;
+  try {
+    await new Promise((resolve) => {
+      const tx = db.transaction("pdf_cache", "readwrite");
+      tx.objectStore("pdf_cache").delete("last_pdf");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // Ignore cache clear errors
+  }
+}
 
 // =========================================================
 // TEMA, GÖRÜNÜM DÜZENİ, YAZI BOYUTU & ARAŞTIRMA SİTELERİ TERCİHLERİ
@@ -390,13 +459,10 @@ function applyReaderFiguresPref(showFigures) {
   readerShowFigures = showFigures !== false;
   if (paperBody) {
     paperBody.classList.toggle("hide-figures", !readerShowFigures);
-    if (Array.isArray(paperBody.children)) {
-      for (const child of paperBody.children) {
-        if (child && child.classList && child.classList.contains("paper-figure")) {
-          const isDismissed =
-            child.classList.contains("figure-dismissed") || child.dataset?.removed === "true";
-          child.hidden = !readerShowFigures || isDismissed;
-        }
+    const bodyChildren = paperBody.children ? Array.from(paperBody.children) : [];
+    for (const child of bodyChildren) {
+      if (child && child.classList && child.classList.contains("paper-figure")) {
+        child.hidden = !readerShowFigures;
       }
     }
   }
@@ -412,6 +478,21 @@ function applyReaderFiguresPref(showFigures) {
   }
 }
 
+function syncPdfFrameUI() {
+  if (pdfEmptyState) {
+    pdfEmptyState.hidden = hasActivePdfPreview;
+  }
+  if (pdfViewer) {
+    pdfViewer.hidden = !hasActivePdfPreview;
+  }
+}
+
+if (pdfEmptyOpenBtn && fileUpload) {
+  pdfEmptyOpenBtn.addEventListener("click", () => {
+    fileUpload.click();
+  });
+}
+
 function applyReaderMode(mode) {
   const safeMode = VALID_READER_MODES.has(mode) ? mode : "split";
   readerMode = safeMode;
@@ -424,6 +505,12 @@ function applyReaderMode(mode) {
     const isCurrent = btn.dataset.readerMode === safeMode;
     btn.classList.toggle("active", isCurrent);
     btn.setAttribute("aria-pressed", String(isCurrent));
+  }
+  if (pdfFrameContainer) {
+    pdfFrameContainer.hidden = safeMode !== "split";
+  }
+  if (safeMode === "split") {
+    syncPdfFrameUI();
   }
   if (readerDocNotes) {
     readerDocNotes.hidden = safeMode !== "notes";
@@ -2015,7 +2102,7 @@ function buildPaperFigureElement(fig, pageNum, figSeqIndex) {
 
   const img = document.createElement("img");
   img.className = "paper-figure-img";
-  img.src = fig.dataUrl || fig.src || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  img.src = fig.dataUrl || fig.src || MOCK_TRANSPARENT_GIF;
   img.alt = captionLabel;
   img.loading = "lazy";
   img.setAttribute("loading", "lazy");
@@ -2036,6 +2123,15 @@ function buildPaperFigureElement(fig, pageNum, figSeqIndex) {
   const actions = document.createElement("div");
   actions.className = "paper-figure-actions";
 
+  const zoomBtn = document.createElement("button");
+  zoomBtn.type = "button";
+  zoomBtn.className = "btn ghost btn-small paper-figure-zoom-btn";
+  zoomBtn.textContent = T("figure_zoom");
+  setPdfPageAttr(zoomBtn, pageNum);
+  zoomBtn.addEventListener("click", () => {
+    openPaperFigureModal(img.src, captionLabel);
+  });
+
   const noteBtn = document.createElement("button");
   noteBtn.type = "button";
   noteBtn.className = "btn ghost btn-small paper-figure-note-btn";
@@ -2055,38 +2151,12 @@ function buildPaperFigureElement(fig, pageNum, figSeqIndex) {
     );
   });
 
-  const removeBtn = document.createElement("button");
-  removeBtn.type = "button";
-  removeBtn.className = "btn ghost btn-small paper-figure-remove-btn";
-  removeBtn.textContent = T("figure_remove");
-  setPdfPageAttr(removeBtn, pageNum);
-  removeBtn.addEventListener("click", () => {
-    dismissedFigureIds.add(figureId);
-    figureEl.hidden = true;
-    figureEl.classList.add("figure-dismissed");
-    figureEl.dataset.removed = "true";
-    if (paperBody && Array.isArray(paperBody.children)) {
-      const idx = paperBody.children.indexOf(figureEl);
-      if (idx !== -1) paperBody.children.splice(idx, 1);
-      if (Array.isArray(paperBody.childNodes)) {
-        const cnIdx = paperBody.childNodes.indexOf(figureEl);
-        if (cnIdx !== -1) paperBody.childNodes.splice(cnIdx, 1);
-      }
-    }
-    figureEl.remove();
-    updatePaperSummaryBadges();
-    renderPaperToc();
-  });
-
-  actions.append(noteBtn, removeBtn);
+  actions.append(zoomBtn, noteBtn);
   footer.append(capSpan, actions);
   figureEl.append(img, footer);
 
-  if (!readerShowFigures || dismissedFigureIds.has(figureId)) {
+  if (!readerShowFigures) {
     figureEl.hidden = true;
-    if (dismissedFigureIds.has(figureId)) {
-      figureEl.classList.add("figure-dismissed");
-    }
   }
   return figureEl;
 }
@@ -2094,6 +2164,18 @@ function buildPaperFigureElement(fig, pageNum, figSeqIndex) {
 async function renderFullPageSnapshotDataUrl(pageNum) {
   const n = Number(pageNum) || 1;
   if (pageSnapshotCache.has(n)) return pageSnapshotCache.get(n);
+
+  if (!currentPdfDocument && typeof window.pdfjsLib !== "undefined") {
+    const srcUrl = currentPdfBlobUrl || (hasActivePdfPreview ? pdfViewer?.src : "");
+    if (srcUrl) {
+      try {
+        currentPdfDocument = await window.pdfjsLib.getDocument(srcUrl).promise;
+      } catch {
+        currentPdfDocument = null;
+      }
+    }
+  }
+
   if (currentPdfDocument && typeof currentPdfDocument.getPage === "function") {
     try {
       const page = await currentPdfDocument.getPage(n);
@@ -2104,22 +2186,28 @@ async function renderFullPageSnapshotDataUrl(pageNum) {
       canvas.width = Math.max(1, Math.round(viewport.width || 600));
       canvas.height = Math.max(1, Math.round(viewport.height || 842));
       const ctx2d = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
-      if (ctx2d && typeof page.render === "function") {
-        await page.render({ canvasContext: ctx2d, viewport }).promise;
+      if (ctx2d) {
+        ctx2d.fillStyle = "#ffffff";
+        if (typeof ctx2d.fillRect === "function") {
+          ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        if (typeof page.render === "function") {
+          await page.render({ canvasContext: ctx2d, viewport }).promise;
+        }
       }
       const dataUrl =
         typeof canvas.toDataURL === "function"
-          ? canvas.toDataURL("image/jpeg", 0.85)
-          : "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
-      pageSnapshotCache.set(n, dataUrl);
-      return dataUrl;
+          ? canvas.toDataURL("image/png")
+          : MOCK_TRANSPARENT_GIF;
+      if (dataUrl && dataUrl.startsWith("data:image/")) {
+        pageSnapshotCache.set(n, dataUrl);
+        return dataUrl;
+      }
     } catch {
       // Fallback below
     }
   }
-  const fallback = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
-  pageSnapshotCache.set(n, fallback);
-  return fallback;
+  return MOCK_TRANSPARENT_GIF;
 }
 
 function renderStudyPaper(title, text, extra = null) {
@@ -2223,6 +2311,7 @@ function renderStudyPaper(title, text, extra = null) {
       snapBtn.type = "button";
       snapBtn.className = "btn ghost btn-small paper-page-snapshot-btn";
       snapBtn.textContent = T("show_page_visual");
+      snapBtn.hidden = !hasActivePdfPreview && !currentPdfDocument;
       setPdfPageAttr(snapBtn, pNum);
 
       let snapshotFigEl = null;
@@ -2362,13 +2451,10 @@ function getNotesForCurrentDocument() {
 }
 
 function updatePaperSummaryBadges() {
-  const activeFigures = paperBody && Array.isArray(paperBody.children)
-    ? paperBody.children.filter(
-        (c) =>
-          c.classList &&
-          c.classList.contains("paper-figure") &&
-          !c.classList.contains("figure-dismissed") &&
-          c.dataset?.removed !== "true"
+  const bodyChildren = paperBody?.children ? Array.from(paperBody.children) : [];
+  const activeFigures = bodyChildren.length
+    ? bodyChildren.filter(
+        (c) => c.classList && c.classList.contains("paper-figure")
       ).length
     : currentPaperMeta.figureCount;
 
@@ -2400,7 +2486,7 @@ function renderPaperToc() {
   if (paperTocPages) paperTocPages.replaceChildren();
   if (paperTocFigures) paperTocFigures.replaceChildren();
 
-  const children = Array.isArray(paperBody.children) ? paperBody.children : [];
+  const children = paperBody.children ? Array.from(paperBody.children) : [];
   const headings = children.filter((el) =>
     ["H1", "H2", "H3"].includes(String(el.tagName || "").toUpperCase())
   );
@@ -2408,11 +2494,7 @@ function renderPaperToc() {
     (el) => el.classList && el.classList.contains("paper-page-divider")
   );
   const figures = children.filter(
-    (el) =>
-      el.classList &&
-      el.classList.contains("paper-figure") &&
-      !el.classList.contains("figure-dismissed") &&
-      el.dataset?.removed !== "true"
+    (el) => el.classList && el.classList.contains("paper-figure")
   );
 
   if (paperTocHeadings) {
@@ -2565,8 +2647,9 @@ function renderReaderDocNotes() {
       if (note.pdfPage) {
         syncPdfPreviewPage(note.pdfPage);
       }
-      if (paperBody && Array.isArray(paperBody.children)) {
-        const targetBlock = paperBody.children.find(
+      const bodyChildren = paperBody?.children ? Array.from(paperBody.children) : [];
+      if (bodyChildren.length) {
+        const targetBlock = bodyChildren.find(
           (el) =>
             (note.pdfPage && Number(el.dataset?.pdfPage) === Number(note.pdfPage)) ||
             String(el.textContent || "").includes(note.phrase.slice(0, 30))
@@ -2584,10 +2667,23 @@ function renderReaderDocNotes() {
 
 async function initStudyReader() {
   const saved = await storage.get("studyDoc");
+  const cachedPdf = await loadLastPdfFromDb();
+  if (cachedPdf && cachedPdf.buffer && (!saved.studyDoc || saved.studyDoc.title === cachedPdf.filename)) {
+    try {
+      if (currentPdfBlobUrl) URL.revokeObjectURL(currentPdfBlobUrl);
+      currentPdfBlobUrl = URL.createObjectURL(new Blob([cachedPdf.buffer], { type: "application/pdf" }));
+      hasActivePdfPreview = true;
+      await openPdfBufferInReader(cachedPdf.buffer, cachedPdf.filename, currentPdfBlobUrl, { skipCacheSave: true });
+      return;
+    } catch {
+      // Fallback to stored text doc
+    }
+  }
   const doc = saved.studyDoc || DEFAULT_STUDY_TEXT;
   docTitleInput.value = doc.title;
   docTextInput.value = doc.content;
   renderStudyPaper(doc.title, doc.content);
+  applyReaderMode(readerMode);
 }
 
 togglePasteBtn.addEventListener("click", () => {
@@ -2608,9 +2704,16 @@ applyDocTextBtn.addEventListener("click", async () => {
   const content = docTextInput.value.trim();
   if (!content) return;
 
+  currentPdfDocument = null;
+  hasActivePdfPreview = false;
+  lastExtractedPdfStructure = null;
+  pageSnapshotCache.clear();
+  await clearLastPdfFromDb();
+  if (pdfViewer) pdfViewer.removeAttribute("src");
   await storage.set({ studyDoc: { title, content } });
   pasteModal.hidden = true;
   renderStudyPaper(title, content);
+  applyReaderMode(readerMode);
 });
 
 clearReaderBtn.addEventListener("click", async () => {
@@ -2620,15 +2723,17 @@ clearReaderBtn.addEventListener("click", async () => {
     currentPdfBlobUrl = null;
   }
   currentPdfDocument = null;
+  hasActivePdfPreview = false;
   lastExtractedPdfStructure = null;
-  dismissedFigureIds.clear();
   pageSnapshotCache.clear();
-  pdfFrameContainer.hidden = true;
+  await clearLastPdfFromDb();
+  if (pdfViewer) pdfViewer.removeAttribute("src");
   readerWorkspace.classList.remove("split-pdf");
   await storage.set({ studyDoc: DEFAULT_STUDY_TEXT });
   docTitleInput.value = DEFAULT_STUDY_TEXT.title;
   docTextInput.value = DEFAULT_STUDY_TEXT.content;
   renderStudyPaper(DEFAULT_STUDY_TEXT.title, DEFAULT_STUDY_TEXT.content);
+  applyReaderMode(readerMode);
 });
 
 // Fallback basic PDF text extractor for non-standard/minimal buffers
@@ -2927,12 +3032,90 @@ function multiplyPdfMatrix(m1, m2) {
   ];
 }
 
+function extractDrawImageDestRect(args) {
+  const img = args[0];
+  if (args.length >= 9) {
+    return { dx: Number(args[5]) || 0, dy: Number(args[6]) || 0, dw: Number(args[7]) || 0, dh: Number(args[8]) || 0 };
+  }
+  if (args.length >= 5) {
+    return { dx: Number(args[1]) || 0, dy: Number(args[2]) || 0, dw: Number(args[3]) || 0, dh: Number(args[4]) || 0 };
+  }
+  return {
+    dx: Number(args[1]) || 0,
+    dy: Number(args[2]) || 0,
+    dw: Number(img?.naturalWidth || img?.width || 0),
+    dh: Number(img?.naturalHeight || img?.height || 0)
+  };
+}
+
 async function detectAndCropPageFigures(page, viewport, textBlocks, pageNum) {
   const pageWidth = Number(viewport?.width) || 600;
   const pageHeight = Number(viewport?.height) || 842;
+  const sortedBlocks = [...(textBlocks || [])].sort((a, b) => (a.topY || 0) - (b.topY || 0));
   const rawBoxes = [];
 
-  if (typeof page?.getOperatorList === "function") {
+  let pageCanvas = null;
+  const renderScale = Math.min(1.6, 1280 / Math.max(pageWidth, 1));
+  if (typeof page?.render === "function") {
+    try {
+      const scaledVp =
+        typeof page.getViewport === "function"
+          ? page.getViewport({ scale: renderScale })
+          : { width: pageWidth * renderScale, height: pageHeight * renderScale };
+      pageCanvas = document.createElement("canvas");
+      pageCanvas.width = Math.max(1, Math.round(scaledVp.width || pageWidth * renderScale));
+      pageCanvas.height = Math.max(1, Math.round(scaledVp.height || pageHeight * renderScale));
+      const pCtx = typeof pageCanvas.getContext === "function" ? pageCanvas.getContext("2d") : null;
+      if (pCtx) {
+        pCtx.fillStyle = "#ffffff";
+        if (typeof pCtx.fillRect === "function") {
+          pCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+        }
+        const origDrawImage = typeof pCtx.drawImage === "function" ? pCtx.drawImage.bind(pCtx) : null;
+        if (origDrawImage && typeof pCtx.getTransform === "function") {
+          pCtx.drawImage = (...args) => {
+            try {
+              const { dx, dy, dw, dh } = extractDrawImageDestRect(args);
+              const m = pCtx.getTransform();
+              if (dw !== 0 && dh !== 0 && m) {
+                const pts = [
+                  [dx, dy],
+                  [dx + dw, dy],
+                  [dx, dy + dh],
+                  [dx + dw, dy + dh]
+                ].map(([u, v]) => [m.a * u + m.c * v + m.e, m.b * u + m.d * v + m.f]);
+                const xs = pts.map((pt) => pt[0] / renderScale);
+                const ys = pts.map((pt) => pt[1] / renderScale);
+                const minX = Math.max(0, Math.min(...xs));
+                const maxX = Math.min(pageWidth, Math.max(...xs));
+                const minY = Math.max(0, Math.min(...ys));
+                const maxY = Math.min(pageHeight, Math.max(...ys));
+                const w = maxX - minX;
+                const h = maxY - minY;
+                const isFullPageLayer =
+                  w >= pageWidth * 0.94 && h >= pageHeight * 0.94 && sortedBlocks.length >= 3;
+                if (!isFullPageLayer && w >= 40 && h >= 28 && w * h >= 1800) {
+                  rawBoxes.push({ x: minX, topY: minY, width: w, height: h, source: "draw" });
+                }
+              }
+            } catch {
+              // Ignore transform tracking error
+            }
+            return origDrawImage(...args);
+          };
+        }
+        try {
+          await page.render({ canvasContext: pCtx, viewport: scaledVp }).promise;
+        } finally {
+          if (origDrawImage) pCtx.drawImage = origDrawImage;
+        }
+      }
+    } catch {
+      pageCanvas = null;
+    }
+  }
+
+  if (!rawBoxes.length && typeof page?.getOperatorList === "function") {
     try {
       const opList = await page.getOperatorList();
       const fnArray = opList?.fnArray || [];
@@ -2953,6 +3136,9 @@ async function detectAndCropPageFigures(page, viewport, textBlocks, pageNum) {
         OPS.paintImageXObjectRepeat || 88
       ]);
 
+      const vpTransform = Array.isArray(viewport?.transform)
+        ? viewport.transform
+        : [1, 0, 0, -1, 0, pageHeight];
       const stack = [];
       let ctm = [1, 0, 0, 1, 0, 0];
 
@@ -2966,14 +3152,15 @@ async function detectAndCropPageFigures(page, viewport, textBlocks, pageNum) {
         } else if (fn === (OPS.transform || 12) && Array.isArray(args) && args.length >= 6) {
           ctm = multiplyPdfMatrix(ctm, args);
         } else if (imageOps.has(fn)) {
+          const fullM = multiplyPdfMatrix(vpTransform, ctm);
           const corners = [
             [0, 0],
             [1, 0],
             [0, 1],
             [1, 1]
           ].map(([u, v]) => [
-            ctm[0] * u + ctm[2] * v + ctm[4],
-            ctm[1] * u + ctm[3] * v + ctm[5]
+            fullM[0] * u + fullM[2] * v + fullM[4],
+            fullM[1] * u + fullM[3] * v + fullM[5]
           ]);
           const xs = corners.map((c) => c[0]);
           const ys = corners.map((c) => c[1]);
@@ -2983,9 +3170,8 @@ async function detectAndCropPageFigures(page, viewport, textBlocks, pageNum) {
           const maxY = Math.min(pageHeight, Math.max(...ys));
           const w = maxX - minX;
           const h = maxY - minY;
-          const topY = Math.max(0, pageHeight - maxY);
-          if (w >= 44 && h >= 32 && w * h >= 2000) {
-            rawBoxes.push({ x: minX, topY, width: w, height: h, source: "op" });
+          if (w >= 40 && h >= 28 && w * h >= 1800) {
+            rawBoxes.push({ x: minX, topY: minY, width: w, height: h, source: "op" });
           }
         }
       }
@@ -2994,7 +3180,6 @@ async function detectAndCropPageFigures(page, viewport, textBlocks, pageNum) {
     }
   }
 
-  const sortedBlocks = [...(textBlocks || [])].sort((a, b) => (a.topY || 0) - (b.topY || 0));
   for (let i = 0; i < sortedBlocks.length; i++) {
     const blk = sortedBlocks[i];
     if (blk.type === "caption") {
@@ -3040,52 +3225,42 @@ async function detectAndCropPageFigures(page, viewport, textBlocks, pageNum) {
     }
   }
 
-  const limited = mergedBoxes.slice(0, 4);
-  let pageCanvas = null;
-  const renderScale = Math.min(1.6, 1280 / Math.max(pageWidth, 1));
-  if (typeof page?.render === "function") {
-    try {
-      const scaledVp =
-        typeof page.getViewport === "function"
-          ? page.getViewport({ scale: renderScale })
-          : { width: pageWidth * renderScale, height: pageHeight * renderScale };
-      pageCanvas = document.createElement("canvas");
-      pageCanvas.width = Math.max(1, Math.round(scaledVp.width || pageWidth * renderScale));
-      pageCanvas.height = Math.max(1, Math.round(scaledVp.height || pageHeight * renderScale));
-      const pCtx = typeof pageCanvas.getContext === "function" ? pageCanvas.getContext("2d") : null;
-      if (pCtx) {
-        await page.render({ canvasContext: pCtx, viewport: scaledVp }).promise;
-      }
-    } catch {
-      pageCanvas = null;
-    }
-  }
-
+  const limited = mergedBoxes.slice(0, 6);
   const figures = [];
   for (let idx = 0; idx < limited.length; idx++) {
     const b = limited[idx];
-    let dataUrl = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+    let dataUrl = typeof page?.render === "function" ? "" : MOCK_TRANSPARENT_GIF;
     if (pageCanvas) {
       try {
         const cropCanvas = document.createElement("canvas");
         const sx = Math.max(0, Math.round(b.x * renderScale));
         const sy = Math.max(0, Math.round(b.topY * renderScale));
-        const sw = Math.max(1, Math.round(b.width * renderScale));
-        const sh = Math.max(1, Math.round(b.height * renderScale));
-        cropCanvas.width = sw;
-        cropCanvas.height = sh;
-        const cCtx = typeof cropCanvas.getContext === "function" ? cropCanvas.getContext("2d") : null;
-        if (cCtx && typeof cCtx.drawImage === "function") {
-          cCtx.drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-        }
-        if (typeof cropCanvas.toDataURL === "function") {
-          const out = cropCanvas.toDataURL("image/jpeg", 0.84);
-          if (out && out.startsWith("data:image/")) dataUrl = out;
+        const sw = Math.max(1, Math.min(pageCanvas.width - sx, Math.round(b.width * renderScale)));
+        const sh = Math.max(1, Math.min(pageCanvas.height - sy, Math.round(b.height * renderScale)));
+        if (sw > 4 && sh > 4) {
+          cropCanvas.width = sw;
+          cropCanvas.height = sh;
+          const cCtx = typeof cropCanvas.getContext === "function" ? cropCanvas.getContext("2d") : null;
+          if (cCtx) {
+            cCtx.fillStyle = "#ffffff";
+            if (typeof cCtx.fillRect === "function") cCtx.fillRect(0, 0, sw, sh);
+            if (typeof cCtx.drawImage === "function") {
+              cCtx.drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+            }
+          }
+          if (typeof cropCanvas.toDataURL === "function") {
+            const out = cropCanvas.toDataURL("image/png");
+            if (out && out.startsWith("data:image/")) dataUrl = out;
+          } else {
+            dataUrl = MOCK_TRANSPARENT_GIF;
+          }
         }
       } catch {
-        // Keep fallback dataUrl
+        // Keep dataUrl empty on browser canvas errors
       }
     }
+
+    if (!dataUrl) continue;
 
     let caption = b.caption || "";
     if (!caption) {
@@ -3216,12 +3391,15 @@ async function extractTextFromPdfBuffer(buffer) {
   return extractStructuredPdfFromBuffer(buffer);
 }
 
-async function openPdfBufferInReader(buffer, filename, previewUrl) {
+async function openPdfBufferInReader(buffer, filename, previewUrl, opts = {}) {
   pdfFilenameEl.textContent = "📕 " + filename;
-  pdfViewer.src = previewUrl;
-  pdfFrameContainer.hidden = false;
+  if (pdfViewer) pdfViewer.src = previewUrl;
+  hasActivePdfPreview = Boolean(previewUrl);
   readerWorkspace.classList.add("split-pdf");
-  dismissedFigureIds.clear();
+  if (!opts.skipCacheSave && buffer) {
+    saveLastPdfToDb(filename, buffer).catch(() => {});
+  }
+  applyReaderMode(readerMode);
 
   const extractedResult = await extractStructuredPdfFromBuffer(buffer);
   const { text: extracted, pageCount, viaPdfJs } = extractedResult;
@@ -3256,14 +3434,18 @@ fileUpload.addEventListener("change", async (event) => {
     await openPdfBufferInReader(buffer, file.name, currentPdfBlobUrl);
   } else {
     currentPdfDocument = null;
+    hasActivePdfPreview = false;
     lastExtractedPdfStructure = null;
-    dismissedFigureIds.clear();
+    pageSnapshotCache.clear();
+    await clearLastPdfFromDb();
+    if (pdfViewer) pdfViewer.removeAttribute("src");
     const text = await file.text();
     const title = file.name;
     docTitleInput.value = title;
     docTextInput.value = text;
     await storage.set({ studyDoc: { title, content: text } });
     renderStudyPaper(title, text);
+    applyReaderMode(readerMode);
   }
 });
 
@@ -3284,9 +3466,10 @@ async function loadPdfFromUrl(rawUrl) {
   }
 
   pdfFilenameEl.textContent = "📕 " + filename;
-  pdfViewer.src = targetUrl;
-  pdfFrameContainer.hidden = false;
+  if (pdfViewer) pdfViewer.src = targetUrl;
+  hasActivePdfPreview = true;
   readerWorkspace.classList.add("split-pdf");
+  applyReaderMode(readerMode);
 
   try {
     if (pdfExtractStatusEl) pdfExtractStatusEl.textContent = T("pdf_extracting");

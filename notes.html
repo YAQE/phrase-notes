@@ -265,7 +265,7 @@
               <button id="reader-mode-focus" type="button" class="btn ghost reader-mode-btn" data-reader-mode="focus" data-i18n="nt.reader_mode_focus">📖 Focus Reading</button>
               <button id="reader-mode-notes" type="button" class="btn ghost reader-mode-btn" data-reader-mode="notes" data-i18n="nt.reader_mode_notes">🗒️ Study Notes</button>
             </div>
-            <button id="toggle-paper-figures" type="button" class="btn ghost reader-figures-btn" aria-pressed="true" data-figures-mode="all" title="Toggle between Text + Figures and Text Only mode" data-i18n-title="nt.a_toggle_figures">📝 Text Only (Remove Images)</button>
+            <button id="toggle-paper-figures" type="button" class="btn ghost reader-figures-btn" aria-pressed="true" data-figures-mode="all" title="Toggle PDF images in the study board" data-i18n-title="nt.a_toggle_figures">🖼️ Figures: On</button>
             <div class="reader-font-controls" aria-label="Reader font size" data-i18n-aria="nt.a_fontsize">
               <button id="font-dec-btn" type="button" class="btn ghost font-btn" title="Decrease text size" data-i18n-title="nt.a_font_dec">A−</button>
               <span id="font-size-label" class="font-size-label">16px</span>
@@ -301,7 +301,11 @@
               <strong id="pdf-filename" data-i18n="nt.pdf_default_name">📕 Document.pdf</strong>
               <span id="pdf-extract-status" class="extract-badge" data-i18n="nt.pdf_extracted">PDF text imported ✓</span>
             </div>
-            <iframe id="pdf-viewer" class="pdf-viewer" title="PDF preview" data-i18n-title="nt.a_pdf_preview"></iframe>
+            <div id="pdf-empty-state" class="pdf-empty-state">
+              <p data-i18n="nt.pdf_empty_split">📂 Open a PDF file or load a PDF URL above to view original pages side by side with your study notes.</p>
+              <button id="pdf-empty-open-btn" type="button" class="btn primary" data-i18n="nt.open_pdf">📂 Open PDF / Text</button>
+            </div>
+            <iframe id="pdf-viewer" class="pdf-viewer" title="PDF preview" data-i18n-title="nt.a_pdf_preview" hidden></iframe>
           </div>
 
           <div class="study-paper-wrapper">
@@ -339,17 +343,18 @@
           </aside>
         </div>
 
-        <!-- Görsel Büyütme / Zoom Modalı -->
-        <div id="paper-figure-modal" class="paper-figure-modal" role="dialog" aria-modal="true" hidden>
-          <div id="paper-figure-modal-backdrop" class="paper-figure-modal-backdrop"></div>
-          <div class="paper-figure-modal-content">
-            <button id="paper-figure-modal-close" type="button" class="btn secondary paper-figure-modal-close" data-i18n="nt.close">Close</button>
-            <img id="paper-figure-modal-img" class="paper-figure-modal-img" alt="">
-            <p id="paper-figure-modal-caption" class="paper-figure-modal-caption"></p>
-          </div>
-        </div>
       </section>
     </main>
+  </div>
+
+  <!-- Görsel Büyütme / Zoom Modalı -->
+  <div id="paper-figure-modal" class="paper-figure-modal" role="dialog" aria-modal="true" hidden>
+    <div id="paper-figure-modal-backdrop" class="paper-figure-modal-backdrop"></div>
+    <div class="paper-figure-modal-content">
+      <button id="paper-figure-modal-close" type="button" class="btn secondary paper-figure-modal-close" data-i18n="nt.close">Close</button>
+      <img id="paper-figure-modal-img" class="paper-figure-modal-img" alt="">
+      <p id="paper-figure-modal-caption" class="paper-figure-modal-caption"></p>
+    </div>
   </div>
 
   <!-- Sade ve Ferah Dashboard Not Kartı Şablonu -->
