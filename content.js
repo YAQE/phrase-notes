@@ -8,6 +8,17 @@
   }
 
   const api = chrome;
+  const TEXT_NODE = 3;
+
+  function isElementNode(node) {
+    return Boolean(node && typeof node === "object" && (node.nodeType === 1 || typeof node.tagName === "string"));
+  }
+
+  function cssEscape(val) {
+    return typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? CSS.escape(String(val))
+      : String(val).replace(/["\\]/g, "\\$&");
+  }
 
   function isContextValid() {
     try {
@@ -90,7 +101,13 @@
       "cs.color_blue": "Blue",
       "cs.color_yellow": "Yellow",
       "cs.color_green": "Green",
-      "cs.color_pink": "Pink"
+      "cs.color_pink": "Pink",
+      "cs.para_add": "Add a note about this paragraph",
+      "cs.para_edit": "Edit this paragraph's note",
+      "cs.para_badge": "¶ Paragraph",
+      "cs.page_n": "Page {n}",
+      "cs.workspace": "Workspace",
+      "cs.color_aria": "{color} highlight color"
     },
     tr: {
       "cs.pdf_banner": "📕 Bu PDF'i Phrase Notes çalışma alanında aç (not ve link ekle)",
@@ -163,7 +180,13 @@
       "cs.color_blue": "Mavi",
       "cs.color_yellow": "Sarı",
       "cs.color_green": "Yeşil",
-      "cs.color_pink": "Pembe"
+      "cs.color_pink": "Pembe",
+      "cs.para_add": "Bu paragraf hakkında not ekle",
+      "cs.para_edit": "Bu paragrafın notunu düzenle",
+      "cs.para_badge": "¶ Paragraf",
+      "cs.page_n": "Sayfa {n}",
+      "cs.workspace": "Çalışma alanı",
+      "cs.color_aria": "{color} vurgu rengi"
     }
   };
 
@@ -373,6 +396,13 @@
   host.style.cssText =
     "all: initial; position: fixed; z-index: 2147483647; top: 0; left: 0; width: 0; height: 0; pointer-events: none;";
   const shadow = host.attachShadow({ mode: "open" });
+  if (!host.shadowRoot) {
+    try {
+      host.shadowRoot = shadow;
+    } catch {
+      // Gerçek DOM'da salt okunur özelliği yoksay
+    }
+  }
 
   shadow.innerHTML = `
     <style>
@@ -1350,6 +1380,100 @@
         align-items: center;
         justify-content: space-between;
       }
+
+      /* PARAGRAF VURGU KUTUSU & YUVARLAK SAĞ KENAR BUTONU (support.google.com stili) */
+      @keyframes pn-fade {
+        from {
+          opacity: 0;
+          transform: scale(0.92);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      .para-highlight-box {
+        position: fixed;
+        pointer-events: none;
+        border-radius: 8px;
+        background: rgba(59, 130, 246, 0.14);
+        transition: background-color 0.14s ease;
+      }
+      :host([data-theme="dark"]) .para-highlight-box,
+      :host([data-theme="nord"]) .para-highlight-box {
+        background: rgba(59, 130, 246, 0.22);
+      }
+      :host([data-theme="sepia"]) .para-highlight-box {
+        background: rgba(180, 83, 9, 0.14);
+      }
+      :host([data-theme="sage"]) .para-highlight-box {
+        background: rgba(21, 128, 61, 0.14);
+      }
+      .para-note-btn {
+        position: fixed;
+        pointer-events: auto;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid var(--pn-border);
+        background: var(--pn-bg);
+        color: var(--pn-accent);
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.08);
+        cursor: pointer;
+        opacity: 0.96;
+        animation: pn-fade 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+      }
+      .para-note-btn:hover,
+      .para-note-btn:focus-visible {
+        opacity: 1;
+        color: var(--pn-accent-hover);
+        border-color: var(--pn-accent-border);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.26), 0 4px 12px rgba(37, 99, 235, 0.16);
+        transform: scale(1.06);
+      }
+      .para-note-btn svg {
+        width: 18px;
+        height: 18px;
+        display: block;
+        pointer-events: none;
+      }
+      .para-note-btn .icon-has {
+        display: none;
+      }
+      .para-note-btn.has-note {
+        background: var(--pn-accent);
+        border-color: var(--pn-accent);
+        color: var(--pn-btn-text);
+        opacity: 1;
+      }
+      .para-note-btn.has-note:hover,
+      .para-note-btn.has-note:focus-visible {
+        background: var(--pn-accent-hover);
+        color: var(--pn-btn-text);
+      }
+      .para-note-btn.has-note .icon-add {
+        display: none;
+      }
+      .para-note-btn.has-note .icon-has {
+        display: block;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .para-highlight-box,
+        .para-note-btn,
+        .selection-pill,
+        .popup,
+        .hover-card,
+        .mini-dock {
+          animation: none;
+          transition: none;
+        }
+      }
     </style>
 
     <button id="pdf-open-banner" class="pdf-open-banner" type="button" hidden>
@@ -1420,6 +1544,7 @@
       <div class="body">
         <div class="phrase-quote-row">
           <div id="phrase-display" class="phrase-preview"></div>
+          <span id="para-badge" class="badge" hidden data-i18n="cs.para_badge">¶ Paragraph</span>
           <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
         </div>
         <form id="note-form">
@@ -1497,6 +1622,19 @@
         <span data-i18n="cs.dock_shortcut">Shortcut: Alt+N</span>
       </footer>
     </aside>
+
+    <!-- PARAGRAF VURGU KUTUSU & YUVARLAK NOT BUTONU -->
+    <div id="para-highlight-box" class="para-highlight-box" aria-hidden="true" hidden></div>
+    <button id="para-btn" class="para-note-btn" type="button" aria-label="Add a note about this paragraph" aria-keyshortcuts="Alt+Shift+N" hidden>
+      <svg class="icon-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M20 4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3v4l4.5-4H20a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>
+        <path d="M12 8v6M9 11h6"/>
+      </svg>
+      <svg class="icon-has" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M20 4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3v4l4.5-4H20a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" fill="currentColor" fill-opacity="0.22"/>
+        <path d="M7.5 9.5h9M7.5 13h6"/>
+      </svg>
+    </button>
   `;
 
   document.documentElement.appendChild(host);
@@ -1552,10 +1690,33 @@
   const dockTabAll = shadow.getElementById("dock-tab-all");
   const dockSearch = shadow.getElementById("dock-search");
   const dockList = shadow.getElementById("dock-list");
+  const paraHighlightBox = shadow.getElementById("para-highlight-box");
+  const paraBtn = shadow.getElementById("para-btn");
+  const paraBadge = shadow.getElementById("para-badge");
 
+  for (const el of [
+    pdfOpenBanner,
+    triggerBtn,
+    triggerDot,
+    pillFeedback,
+    hoverCard,
+    popupEl,
+    paraBadge,
+    savedBadge,
+    popupLinksList,
+    deleteBtn,
+    dockBadge,
+    miniDock,
+    paraHighlightBox,
+    paraBtn
+  ]) {
+    if (el) el.hidden = true;
+  }
+
+  const pdfEmbedEl = document.querySelector('embed[type="application/pdf"]');
   const isNativePdfViewer =
     document.contentType === "application/pdf" ||
-    Boolean(document.querySelector('embed[type="application/pdf"]'));
+    Boolean(pdfEmbedEl && pdfEmbedEl.tagName === "EMBED");
 
   if (isNativePdfViewer) {
     pdfOpenBanner.hidden = false;
@@ -1584,6 +1745,23 @@
   let pillFeedbackTimer = null;
   let activeDockTab = "page";
 
+  // Paragraf notu butonu durumu
+  const PARA_SELECTOR = "p, li, blockquote, dd";
+  const PARA_EXCLUDE =
+    "nav, footer, menu, button, select, label, summary, [role='navigation'], [role='menu'], [role='menubar'], [role='toolbar'], [role='tablist'], [role='button'], [aria-hidden='true']";
+  const PARA_MIN_CHARS = 40;
+  const PARA_MAX_CHARS = 4000;
+  let paraEnabled = true;
+  let paraTargetEl = null;
+  let paraTargetText = "";
+  let paraTargetRtl = false;
+  let paraLineOffset = 0;
+  let paraHideTimer = null;
+  let paraRaf = 0;
+  let pendingParagraphEl = null;
+  let popupParagraphEl = null;
+  let focusBeforePopup = null;
+
   function applyStaticI18n() {
     for (const el of shadow.querySelectorAll("[data-i18n]")) el.textContent = T(el.dataset.i18n);
     for (const el of shadow.querySelectorAll("[data-i18n-title]")) el.title = T(el.dataset.i18nTitle);
@@ -1595,13 +1773,17 @@
     }
     for (const btn of pillColorDots) {
       btn.title = T("cs.pill_dot_title", { color: T("cs.color_" + btn.dataset.pillColor) });
+      btn.setAttribute("aria-label", btn.title);
     }
     for (const btn of colorSwatches) {
       btn.title = T("cs.swatch_title", { color: T("cs.color_" + btn.dataset.color) });
+      btn.setAttribute("aria-label", T("cs.color_aria", { color: T("cs.color_" + btn.dataset.color) }));
     }
     for (const btn of themeDotBtns) {
       btn.title = T("cs.theme_title", { theme: T("cs.theme_" + btn.dataset.themeChoice) });
+      btn.setAttribute("aria-label", btn.title);
     }
+    updateParaBtnState();
   }
   applyStaticI18n();
 
@@ -1611,8 +1793,9 @@
     updateMiniDockUI();
     hoverCard.hidden = true;
   };
+  let offLanguageChange = null;
   if (i18nApi && typeof i18nApi.onLanguageChanged === "function") {
-    i18nApi.onLanguageChanged(onLanguageChange);
+    offLanguageChange = i18nApi.onLanguageChanged(onLanguageChange);
   }
 
   function applyTheme(themeName) {
@@ -1620,8 +1803,16 @@
     currentTheme = cleanTheme;
     host.dataset.theme = cleanTheme;
     for (const btn of themeDotBtns) {
-      btn.classList.toggle("active", btn.dataset.themeChoice === cleanTheme);
+      const isActive = btn.dataset.themeChoice === cleanTheme;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-checked", String(isActive));
     }
+  }
+
+  // radiogroup içindeki butonlar ekran okuyucuya radyo olarak bildirilir
+  for (const btn of [...colorSwatches, ...categoryChipBtns, ...themeDotBtns]) {
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", String(btn.classList.contains("active")));
   }
 
   themeDotBtns.forEach((btn) => {
@@ -1641,10 +1832,12 @@
     for (const chip of categoryChipBtns) {
       const isMatch = chip.dataset.cat === val;
       chip.classList.toggle("active", isMatch);
+      chip.setAttribute("aria-checked", String(isMatch));
       if (isMatch) matchedAny = true;
     }
     if (!matchedAny && categoryChipBtns.length > 0) {
       categoryChipBtns[0].classList.add("active");
+      categoryChipBtns[0].setAttribute("aria-checked", "true");
     }
   }
 
@@ -1786,10 +1979,9 @@
 
   function computePdfSelectionMeta(range) {
     if (!range) return null;
-    const startEl =
-      range.startContainer instanceof Element
-        ? range.startContainer
-        : range.startContainer?.parentElement;
+    const startEl = isElementNode(range.startContainer)
+      ? range.startContainer
+      : range.startContainer?.parentElement;
     const pageEl = startEl?.closest(".pdf-page");
     if (!pageEl) return null;
 
@@ -1850,7 +2042,7 @@
       const common = range.commonAncestorContainer;
       if (!common) return false;
 
-      if (range.startContainer === range.endContainer && range.startContainer.nodeType === Node.TEXT_NODE) {
+      if (range.startContainer === range.endContainer && range.startContainer.nodeType === TEXT_NODE) {
         const textNode = range.startContainer;
         if (!textNode.parentNode || range.startOffset === range.endOffset) return false;
         const existingMark = textNode.parentElement?.closest("mark.pn-highlight");
@@ -1871,7 +2063,7 @@
         return true;
       }
 
-      const rootNode = common.nodeType === Node.TEXT_NODE ? common.parentNode : common;
+      const rootNode = common.nodeType === TEXT_NODE ? common.parentNode : common;
       const walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
           if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
@@ -1932,7 +2124,7 @@
   function updateMarksForKey(key, color) {
     const cKey = COLORS[color] ? color : "blue";
     const c = COLORS[cKey];
-    const marks = document.querySelectorAll(`.pn-highlight[data-pn-key="${CSS.escape(key)}"]`);
+    const marks = document.querySelectorAll(`.pn-highlight[data-pn-key="${cssEscape(key)}"]`);
     marks.forEach((mark) => {
       mark.dataset.pnColor = cKey;
       mark.style.setProperty("background-color", c.bg, "important");
@@ -1942,7 +2134,7 @@
   }
 
   function unwrapMarksByKey(key) {
-    const marks = document.querySelectorAll(`.pn-highlight[data-pn-key="${CSS.escape(key)}"]`);
+    const marks = document.querySelectorAll(`.pn-highlight[data-pn-key="${cssEscape(key)}"]`);
     marks.forEach((mark) => {
       if (mark.classList.contains("pn-pdf-rect")) {
         mark.remove();
@@ -1961,7 +2153,9 @@
   function setSelectedColor(color) {
     selectedColor = COLORS[color] ? color : "blue";
     for (const btn of colorSwatches) {
-      btn.classList.toggle("active", btn.dataset.color === selectedColor);
+      const isActive = btn.dataset.color === selectedColor;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-checked", String(isActive));
     }
     for (const dot of pillColorDots) {
       dot.classList.toggle("active", Boolean(existingKey) && dot.dataset.pillColor === selectedColor);
@@ -1988,6 +2182,10 @@
       }
       if (typeof all.pnTheme === "string" && VALID_THEMES.includes(all.pnTheme)) {
         applyTheme(all.pnTheme);
+      }
+      paraEnabled = all.pnParaBtn !== false;
+      if (!paraEnabled) {
+        hideParaBtn();
       }
       for (const [k, v] of Object.entries(all)) {
         if (k.startsWith("note:") && v && typeof v.phrase === "string") {
@@ -2158,6 +2356,7 @@
     }
 
     updateMiniDockUI();
+    updateParaBtnState();
   }
 
   function getPageNotesEntries() {
@@ -2249,7 +2448,7 @@
       editBtn.textContent = "✏️ " + T("common.edit");
       editBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const mark = document.querySelector(`.pn-highlight[data-pn-key="${CSS.escape(key)}"]`);
+        const mark = document.querySelector(`.pn-highlight[data-pn-key="${cssEscape(key)}"]`);
         const rect = mark ? mark.getBoundingClientRect() : card.getBoundingClientRect();
         openPopupForNote(key, note, rect);
       });
@@ -2299,7 +2498,7 @@
       }
 
       card.addEventListener("click", () => {
-        const mark = document.querySelector(`.pn-highlight[data-pn-key="${CSS.escape(key)}"]`);
+        const mark = document.querySelector(`.pn-highlight[data-pn-key="${cssEscape(key)}"]`);
         if (mark) {
           mark.scrollIntoView({ behavior: "smooth", block: "center" });
           mark.classList.add("pn-flash-focus");
@@ -2349,13 +2548,229 @@
 
   dockSearch.addEventListener("input", updateMiniDockUI);
 
+  // =========================================================
+  // PARAGRAF YANI YUVARLAK NOT BUTONU & PARAGRAF VURGU KUTUSU
+  // =========================================================
+  function extractParagraphText(el) {
+    if (!el) return "";
+    const raw = (el.textContent || "").trim().replace(/\s+/g, " ");
+    if (raw.length < PARA_MIN_CHARS) return "";
+    return raw.length > PARA_MAX_CHARS ? raw.slice(0, PARA_MAX_CHARS).trim() : raw;
+  }
+
+  function isEligibleParagraph(el) {
+    if (!isElementNode(el) || el.hidden) return false;
+    if (host.contains(el)) return false;
+    if (isDashboardPage && !el.closest("#paper-body")) return false;
+    if (isEditableTarget(el) || el.isContentEditable) return false;
+    if (typeof el.closest === "function" && el.closest(PARA_EXCLUDE)) return false;
+    if (el.children && el.children.length > 0 && typeof el.querySelector === "function") {
+      const childBlock = el.querySelector("p, blockquote, ul, ol, table, form, pre");
+      if (childBlock && childBlock !== el) return false;
+    }
+    const rect = el.getBoundingClientRect();
+    if (!el.__isMock && (rect.width < 120 || rect.height < 14)) return false;
+    return extractParagraphText(el).length >= PARA_MIN_CHARS;
+  }
+
+  function findParagraphTarget(node) {
+    if (!paraEnabled || isNativePdfViewer) return null;
+    if (!isElementNode(node) || host.contains(node)) return null;
+    let cur = typeof node.closest === "function" ? node.closest(PARA_SELECTOR) : null;
+    while (cur) {
+      if (isEligibleParagraph(cur)) return cur;
+      const parent = cur.parentElement;
+      cur = parent && typeof parent.closest === "function" ? parent.closest(PARA_SELECTOR) : null;
+    }
+    return null;
+  }
+
+  function updateParaBtnState() {
+    if (!paraBtn) return;
+    const activeText = paraTargetText || (paraTargetEl ? extractParagraphText(paraTargetEl) : "");
+    const match = activeText ? findExistingNoteInCache(activeText) : null;
+    const hasNote = Boolean(match);
+    paraBtn.classList.toggle("has-note", hasNote);
+    paraBtn.dataset.hasNote = hasNote ? "true" : "false";
+    const label = T(hasNote ? "cs.para_edit" : "cs.para_add");
+    paraBtn.title = label;
+    paraBtn.setAttribute("aria-label", label);
+  }
+
+  function updateParaHighlightBox(targetEl) {
+    if (!paraHighlightBox) return;
+    const el = targetEl || (!popupEl.hidden ? popupParagraphEl : paraTargetEl);
+    if (!el || el.isConnected === false || (!el.__isMock && paraBtn.hidden && popupEl.hidden)) {
+      paraHighlightBox.hidden = true;
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (!el.__isMock && (rect.width < 120 || rect.height < 14 || rect.bottom < 0 || rect.top > window.innerHeight)) {
+      paraHighlightBox.hidden = true;
+      return;
+    }
+    const padX = 8;
+    const padY = 6;
+    paraHighlightBox.style.left = `${Math.round(rect.left - padX)}px`;
+    paraHighlightBox.style.top = `${Math.round(rect.top - padY)}px`;
+    paraHighlightBox.style.width = `${Math.round(Math.max(0, rect.width + padX * 2))}px`;
+    paraHighlightBox.style.height = `${Math.round(Math.max(0, rect.height + padY * 2))}px`;
+    paraHighlightBox.hidden = false;
+  }
+
+  function hideParaBtn(keepPopupHighlight = false) {
+    clearTimeout(paraHideTimer);
+    if (paraRaf) {
+      if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(paraRaf);
+      paraRaf = 0;
+    }
+    if (paraBtn) paraBtn.hidden = true;
+    paraTargetEl = null;
+    paraTargetText = "";
+    if (!keepPopupHighlight && paraHighlightBox) {
+      if (popupEl.hidden || !popupParagraphEl) {
+        paraHighlightBox.hidden = true;
+      }
+    }
+  }
+
+  function scheduleHideParaBtn(delay = 220) {
+    clearTimeout(paraHideTimer);
+    paraHideTimer = setTimeout(() => {
+      hideParaBtn();
+    }, delay);
+  }
+
+  function positionParaBtn() {
+    if (!popupEl.hidden && popupParagraphEl) {
+      updateParaHighlightBox(popupParagraphEl);
+    }
+    if (!paraBtn || paraBtn.hidden || !paraTargetEl || paraTargetEl.isConnected === false) {
+      if (popupEl.hidden) hideParaBtn();
+      return;
+    }
+    const rect = paraTargetEl.getBoundingClientRect();
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    if (!paraTargetEl.__isMock && (rect.width < 120 || rect.height < 14 || rect.bottom < 8 || rect.top > vh - 8)) {
+      hideParaBtn();
+      return;
+    }
+    const btnSize = paraBtn.offsetWidth || 36;
+    const gap = 14;
+    const pad = 8;
+
+    const rightCandidate = rect.right + gap;
+    const leftCandidate = rect.left - btnSize - gap;
+    let left;
+    if (!paraTargetRtl) {
+      if (rightCandidate + btnSize + pad <= vw) {
+        left = rightCandidate;
+      } else if (leftCandidate >= pad) {
+        left = leftCandidate;
+      } else {
+        left = Math.max(pad, vw - btnSize - pad);
+      }
+    } else {
+      if (leftCandidate >= pad) {
+        left = leftCandidate;
+      } else if (rightCandidate + btnSize + pad <= vw) {
+        left = rightCandidate;
+      } else {
+        left = pad;
+      }
+    }
+
+    const visTop = Math.max(pad, rect.top);
+    const visBottom = Math.min(vh - pad, rect.bottom);
+    const centerY = visBottom > visTop ? (visTop + visBottom) / 2 : rect.top + rect.height / 2;
+    const top = Math.min(Math.max(pad, centerY - btnSize / 2), vh - btnSize - pad);
+
+    paraBtn.style.left = `${Math.round(left)}px`;
+    paraBtn.style.top = `${Math.round(top)}px`;
+    updateParaHighlightBox(paraTargetEl);
+  }
+
+  function schedulePositionParaBtn() {
+    if (paraBtn.hidden && (popupEl.hidden || !popupParagraphEl)) return;
+    if (paraRaf) return;
+    paraRaf = requestAnimationFrame(() => {
+      paraRaf = 0;
+      positionParaBtn();
+    });
+  }
+
+  function showParaBtnForElement(el) {
+    if (!paraEnabled || isNativePdfViewer || !popupEl.hidden || !triggerBtn.hidden) return false;
+    const sel = window.getSelection?.();
+    if (sel && !sel.isCollapsed && sel.toString().trim()) return false;
+    if (!isEligibleParagraph(el)) return false;
+
+    clearTimeout(paraHideTimer);
+    paraTargetEl = el;
+    paraTargetText = extractParagraphText(el);
+    try {
+      const cs = window.getComputedStyle(el);
+      paraTargetRtl = cs?.direction === "rtl";
+    } catch {
+      paraTargetRtl = false;
+    }
+    updateParaBtnState();
+    paraBtn.hidden = false;
+    positionParaBtn();
+    return true;
+  }
+
+  async function openPopupForParagraph(el) {
+    const target = el || paraTargetEl;
+    if (!target) return false;
+    const text = extractParagraphText(target);
+    if (!text) return false;
+
+    const btnRect = !paraBtn.hidden ? paraBtn.getBoundingClientRect() : null;
+    const targetRect = target.getBoundingClientRect();
+    const anchorRect =
+      btnRect && (btnRect.width > 0 || btnRect.height > 0) ? btnRect : targetRect;
+
+    window.getSelection?.()?.removeAllRanges?.();
+    currentPhrase = text;
+    currentAnchorRect = anchorRect;
+    currentSelectionRange = null;
+    if (typeof document.createRange === "function" && !target.__isMock) {
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        currentSelectionRange = range;
+      } catch {
+        currentSelectionRange = null;
+      }
+    }
+    currentPdfSelectionMeta = currentSelectionRange ? computePdfSelectionMeta(currentSelectionRange) : null;
+    pendingParagraphEl = target;
+    hideParaBtn(true);
+    await openPopupFromSelection("meaning");
+    return true;
+  }
+
   function hideAll() {
     triggerBtn.hidden = true;
     pillFeedback.hidden = true;
     popupEl.hidden = true;
     hoverCard.hidden = true;
+    popupParagraphEl = null;
+    pendingParagraphEl = null;
+    hideParaBtn(false);
+    if (paraBadge) paraBadge.hidden = true;
     statusEl.textContent = "";
-    statusEl.classList.remove("error");
+    statusEl.classList.remove("error", "info");
+    if (focusBeforePopup && typeof focusBeforePopup.focus === "function" && focusBeforePopup.isConnected !== false) {
+      try {
+        focusBeforePopup.focus({ preventScroll: true });
+      } catch {
+        // Odak geri yükleme hatasını yoksay
+      }
+    }
+    focusBeforePopup = null;
   }
 
   function positionTrigger(rect) {
@@ -2409,8 +2824,12 @@
   }
 
   function isEditableTarget(node) {
-    if (!node || !(node instanceof Element)) return false;
-    return Boolean(node.closest("input, textarea, [contenteditable='true'], [contenteditable='']"));
+    if (!isElementNode(node)) return false;
+    return Boolean(
+      node.isContentEditable ||
+        (typeof node.closest === "function" &&
+          node.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']"))
+    );
   }
 
   function getSelectionInfo() {
@@ -2420,10 +2839,9 @@
     const text = selection.toString().trim().replace(/\s+/g, " ");
     if (!text || text.length > 2000) return null;
 
-    const anchorEl =
-      selection.anchorNode instanceof Element
-        ? selection.anchorNode
-        : selection.anchorNode?.parentElement;
+    const anchorEl = isElementNode(selection.anchorNode)
+      ? selection.anchorNode
+      : selection.anchorNode?.parentElement;
     if (isEditableTarget(anchorEl)) return null;
 
     if (isDashboardPage && (!anchorEl || !anchorEl.closest("#paper-body, #pdf-pages-container"))) {
@@ -2479,6 +2897,7 @@
     syncPillActiveState();
 
     hoverCard.hidden = true;
+    hideParaBtn();
     triggerBtn.hidden = false;
     positionTrigger(currentAnchorRect);
 
@@ -2496,7 +2915,7 @@
       document.getElementById("paper-title")?.textContent?.trim() ||
       document.getElementById("pdf-filename")?.textContent?.replace(/^📕\s*/, "")?.trim() ||
       document.getElementById("pdf-doc-title")?.textContent?.trim() ||
-      "Workspace"
+      T("cs.workspace")
     );
   }
 
@@ -2550,6 +2969,7 @@
         applyDOMHighlights();
       } else {
         updateMiniDockUI();
+        updateParaBtnState();
       }
 
       if (isDashboardPage) {
@@ -2578,6 +2998,15 @@
     currentPhrase = note?.phrase ?? currentPhrase;
     currentAnchorRect = anchorRect || currentAnchorRect;
 
+    popupParagraphEl = pendingParagraphEl;
+    pendingParagraphEl = null;
+    if (paraBadge) {
+      paraBadge.hidden = !popupParagraphEl;
+    }
+    if (document.activeElement && document.activeElement !== document.body) {
+      focusBeforePopup = document.activeElement;
+    }
+
     phraseDisplay.textContent = `"${currentPhrase}"`;
     phraseDisplay.title = currentPhrase;
     meaningInput.value = existingNote?.meaning ?? "";
@@ -2604,7 +3033,9 @@
     triggerBtn.hidden = true;
     pillFeedback.hidden = true;
     hoverCard.hidden = true;
+    hideParaBtn(true);
     popupEl.hidden = false;
+    updateParaHighlightBox(popupParagraphEl);
     positionFloatingBox(popupEl, currentAnchorRect, 250, 8);
 
     if (focusMode === "link") {
@@ -2634,7 +3065,7 @@
     const colorObj = COLORS[note.color] || COLORS.blue;
     hoverDot.style.background = colorObj.dot;
     hoverCategory.textContent =
-      categoryLabel(note.category) + (note.pdfPage ? ` • Sayfa ${note.pdfPage}` : "");
+      categoryLabel(note.category) + (note.pdfPage ? ` • ${T("cs.page_n", { n: note.pdfPage })}` : "");
     hoverScholarLink.href =
       "https://scholar.google.com/scholar?q=" + encodeURIComponent(note.phrase || "");
     hoverMeaning.textContent =
@@ -2699,6 +3130,7 @@
         hoveredKey = null;
       }
       updateMiniDockUI();
+      updateParaBtnState();
       window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
       return true;
     } catch {
@@ -2708,26 +3140,50 @@
 
   const onMouseOver = (event) => {
     const target = event.target;
-    if (!(target instanceof Element)) return;
-    const mark = target.closest(".pn-highlight");
+    if (!isElementNode(target)) return;
+    if (host.contains(target)) return;
+    const mark = typeof target.closest === "function" ? target.closest(".pn-highlight") : null;
     if (mark) {
       showHoverCard(mark);
+    }
+    const paraBlock = findParagraphTarget(target);
+    if (paraBlock) {
+      showParaBtnForElement(paraBlock);
+    } else if (!paraBtn.hidden) {
+      scheduleHideParaBtn();
     }
   };
 
   const onMouseOut = (event) => {
     const target = event.target;
-    if (!(target instanceof Element)) return;
-    const mark = target.closest(".pn-highlight");
+    if (!isElementNode(target)) return;
+    const mark = typeof target.closest === "function" ? target.closest(".pn-highlight") : null;
     if (mark) {
       scheduleHideHoverCard();
+    }
+    if (paraTargetEl && (target === paraTargetEl || (typeof paraTargetEl.contains === "function" && paraTargetEl.contains(target)))) {
+      const rel = event.relatedTarget;
+      if (isElementNode(rel) && (host.contains(rel) || (typeof paraTargetEl.contains === "function" && paraTargetEl.contains(rel)))) {
+        return;
+      }
+      scheduleHideParaBtn();
+    }
+  };
+
+  const onFocusIn = (event) => {
+    const target = event.target;
+    if (!isElementNode(target) || host.contains(target)) return;
+    const paraBlock = findParagraphTarget(target);
+    if (paraBlock) {
+      showParaBtnForElement(paraBlock);
     }
   };
 
   const onClickDoc = (event) => {
     const target = event.target;
-    if (!(target instanceof Element)) return;
-    const mark = target.closest(".pn-highlight");
+    if (!isElementNode(target)) return;
+    if (host.contains(target)) return;
+    const mark = typeof target.closest === "function" ? target.closest(".pn-highlight") : null;
     if (mark && window.getSelection()?.isCollapsed) {
       const key = mark.dataset.pnKey;
       const note = notesCache[key];
@@ -2735,17 +3191,32 @@
         event.preventDefault();
         event.stopPropagation();
         openPopupForNote(key, note, mark.getBoundingClientRect(), "meaning");
+        return;
+      }
+    }
+    if (window.getSelection()?.isCollapsed) {
+      const paraBlock = findParagraphTarget(target);
+      if (paraBlock) {
+        showParaBtnForElement(paraBlock);
       }
     }
   };
 
   const onMouseUp = (event) => {
-    if (event.composedPath().includes(host)) return;
+    if (typeof event.composedPath === "function" && event.composedPath().includes(host)) return;
     setTimeout(handleSelectionChange, 10);
   };
 
   const onKeyDown = (event) => {
-    if (event.altKey && (event.key === "n" || event.key === "N")) {
+    if (event.altKey && event.shiftKey && (event.key === "n" || event.key === "N")) {
+      const activePara = paraTargetEl || findParagraphTarget(document.activeElement);
+      if (paraEnabled && activePara) {
+        event.preventDefault();
+        openPopupForParagraph(activePara);
+        return;
+      }
+    }
+    if (event.altKey && !event.shiftKey && (event.key === "n" || event.key === "N")) {
       event.preventDefault();
       toggleMiniDock();
     }
@@ -2756,14 +3227,14 @@
       hideAll();
       return;
     }
-    if (event.composedPath().includes(host)) return;
-    if (event.shiftKey || event.key.startsWith("Arrow")) {
+    if (typeof event.composedPath === "function" && event.composedPath().includes(host)) return;
+    if (event.shiftKey || (typeof event.key === "string" && event.key.startsWith("Arrow"))) {
       setTimeout(handleSelectionChange, 10);
     }
   };
 
   const onMouseDown = (event) => {
-    if (event.composedPath().includes(host)) return;
+    if (typeof event.composedPath === "function" && event.composedPath().includes(host)) return;
     if (!popupEl.hidden) {
       hideAll();
     } else if (!triggerBtn.hidden) {
@@ -2786,6 +3257,17 @@
     if (!hoverCard.hidden) {
       hoverCard.hidden = true;
     }
+    schedulePositionParaBtn();
+  };
+
+  const onResize = () => {
+    if (!triggerBtn.hidden && currentAnchorRect) {
+      positionTrigger(currentAnchorRect);
+    }
+    if (!popupEl.hidden && currentAnchorRect) {
+      positionFloatingBox(popupEl, currentAnchorRect, 250, 8);
+    }
+    schedulePositionParaBtn();
   };
 
   const onRefreshHighlights = () => {
@@ -2809,44 +3291,75 @@
 
   document.addEventListener("mouseover", onMouseOver);
   document.addEventListener("mouseout", onMouseOut);
+  document.addEventListener("focusin", onFocusIn);
   document.addEventListener("click", onClickDoc);
   document.addEventListener("mouseup", onMouseUp);
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("keyup", onKeyUp);
   document.addEventListener("mousedown", onMouseDown);
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("phrase-notes:refresh-highlights", onRefreshHighlights);
   window.addEventListener("phrase-notes:open-edit-popup", onEditNoteEvent);
 
+  const onRuntimeMessage = (message, _sender, sendResponse) => {
+    if (message?.type === "toggle-mini-dock") {
+      toggleMiniDock();
+      sendResponse({ ok: true });
+      return true;
+    }
+    if (message?.type === "open-popup-for-selection") {
+      const info = getSelectionInfo();
+      if (info) {
+        currentPhrase = info.text;
+        currentAnchorRect = info.rect;
+        currentSelectionRange = info.range;
+        currentPdfSelectionMeta = info.pdfMeta;
+      } else if (message.phrase) {
+        currentPhrase = message.phrase.trim();
+        currentAnchorRect = {
+          left: Math.max(16, (window.innerWidth - 352) / 2),
+          top: 90,
+          bottom: 110,
+          right: Math.max(16, (window.innerWidth + 352) / 2)
+        };
+      }
+      openPopupFromSelection("meaning");
+      sendResponse({ ok: true });
+      return true;
+    }
+  };
+
   if (isContextValid() && api.runtime?.onMessage) {
-    api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message?.type === "toggle-mini-dock") {
-        toggleMiniDock();
-        sendResponse({ ok: true });
-        return true;
-      }
-      if (message?.type === "open-popup-for-selection") {
-        const info = getSelectionInfo();
-        if (info) {
-          currentPhrase = info.text;
-          currentAnchorRect = info.rect;
-          currentSelectionRange = info.range;
-          currentPdfSelectionMeta = info.pdfMeta;
-        } else if (message.phrase) {
-          currentPhrase = message.phrase.trim();
-          currentAnchorRect = {
-            left: Math.max(16, (window.innerWidth - 352) / 2),
-            top: 90,
-            bottom: 110,
-            right: Math.max(16, (window.innerWidth + 352) / 2)
-          };
-        }
-        openPopupFromSelection("meaning");
-        sendResponse({ ok: true });
-        return true;
-      }
-    });
+    api.runtime.onMessage.addListener(onRuntimeMessage);
   }
+
+  paraBtn.addEventListener("mouseenter", () => {
+    clearTimeout(paraHideTimer);
+  });
+
+  paraBtn.addEventListener("mouseleave", () => {
+    scheduleHideParaBtn();
+  });
+
+  paraBtn.addEventListener("focus", () => {
+    clearTimeout(paraHideTimer);
+  });
+
+  paraBtn.addEventListener("blur", () => {
+    scheduleHideParaBtn();
+  });
+
+  paraBtn.addEventListener("mousedown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  });
+
+  paraBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    openPopupForParagraph(paraTargetEl);
+  });
 
   hoverCard.addEventListener("mouseenter", () => {
     clearTimeout(hoverHideTimer);
@@ -2993,6 +3506,7 @@
         applyDOMHighlights();
       } else {
         updateMiniDockUI();
+        updateParaBtnState();
       }
 
       if (isDashboardPage) {
@@ -3060,30 +3574,76 @@
     }
   });
 
-  if (isContextValid()) {
-    api.storage.onChanged.addListener((changes, area) => {
-      if (area === "local" && isContextValid()) {
-        if (changes.pnTheme && typeof changes.pnTheme.newValue === "string") {
-          applyTheme(changes.pnTheme.newValue);
-        }
-        refreshNotesCache().then(applyDOMHighlights);
+  const onStorageChanged = (changes, area) => {
+    if (area === "local" && isContextValid()) {
+      if (changes.pnTheme && typeof changes.pnTheme.newValue === "string") {
+        applyTheme(changes.pnTheme.newValue);
       }
-    });
+      if (changes.pnParaBtn) {
+        paraEnabled = changes.pnParaBtn.newValue !== false;
+        if (!paraEnabled) {
+          hideParaBtn(false);
+        }
+      }
+      refreshNotesCache().then(applyDOMHighlights);
+    }
+  };
+
+  if (isContextValid() && api.storage?.onChanged) {
+    api.storage.onChanged.addListener(onStorageChanged);
   }
 
   window.__phraseNotesCleanup = () => {
+    clearTimeout(hoverHideTimer);
+    clearTimeout(pillFeedbackTimer);
+    clearTimeout(paraHideTimer);
+    if (paraRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(paraRaf);
+      paraRaf = 0;
+    }
+    if (typeof offLanguageChange === "function") {
+      offLanguageChange();
+    }
     document.removeEventListener("mouseover", onMouseOver);
     document.removeEventListener("mouseout", onMouseOut);
+    document.removeEventListener("focusin", onFocusIn);
     document.removeEventListener("click", onClickDoc);
     document.removeEventListener("mouseup", onMouseUp);
     document.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("keyup", onKeyUp);
     document.removeEventListener("mousedown", onMouseDown);
     window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onResize);
     window.removeEventListener("phrase-notes:refresh-highlights", onRefreshHighlights);
     window.removeEventListener("phrase-notes:open-edit-popup", onEditNoteEvent);
+    try {
+      api.runtime?.onMessage?.removeListener?.(onRuntimeMessage);
+      api.storage?.onChanged?.removeListener?.(onStorageChanged);
+    } catch {
+      // Geçersiz bağlam hatalarını yoksay
+    }
     host.remove();
     pageStyle.remove();
+  };
+
+  window.__phraseNotes = {
+    host,
+    shadow,
+    paraBtn,
+    paraHighlightBox,
+    paraBadge,
+    popupEl,
+    phraseDisplay,
+    meaningInput,
+    form,
+    extractParagraphText,
+    isEligibleParagraph,
+    findParagraphTarget,
+    showParaBtnForElement,
+    openPopupForParagraph,
+    updateParaBtnState,
+    hideParaBtn,
+    getParaEnabled: () => paraEnabled
   };
 
   refreshNotesCache().then(applyDOMHighlights);

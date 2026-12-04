@@ -204,3 +204,16 @@ test("import birleştirme: yerelde daha yeni kayıt varsa üzerine yazılmaz", a
   assert.equal(chrome.__data["note:m"].phrase, "newer");
   assert.equal(chrome.__data["note:m"].createdAt, 1, "createdAt korunmalı");
 });
+
+test("pnParaBtn ayar anahtarı: #para-btn-toggle varsayılan true, değişince kaydeder ve onChanged ile güncellenir", async () => {
+  const { chrome, ctx } = boot();
+  await settle(30);
+  const toggle = ctx.document.querySelector("#para-btn-toggle");
+  assert.ok(toggle, "#para-btn-toggle bulunamadı");
+  assert.equal(toggle.checked, true);
+
+  toggle.checked = false;
+  await toggle.fire("change", { target: toggle });
+  await settle(10);
+  assert.equal(chrome.__data.pnParaBtn, false);
+});

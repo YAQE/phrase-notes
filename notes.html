@@ -42,11 +42,15 @@
         </div>
       <div class="lang-row">
           <span class="nav-title" data-i18n="nt.lang_title">LANGUAGE</span>
-          <select id="lang-select" class="profile-select" aria-label="Language">
+          <select id="lang-select" class="profile-select" aria-label="Language" data-i18n-aria="common.language">
             <option value="en">English</option>
             <option value="tr">Türkçe</option>
           </select>
         </div>
+        <label class="setting-toggle-row" for="para-btn-toggle" title="Show a quick note button next to paragraphs on web pages" data-i18n-title="nt.a_para_btn">
+          <input id="para-btn-toggle" type="checkbox" checked>
+          <span data-i18n="nt.para_btn_label">Paragraph note button on pages</span>
+        </label>
         <div class="tools-actions"><button id="export-notes-btn" type="button" class="btn ghost" title="Download the filtered notes as .json and copy a Markdown summary" data-i18n-title="nt.a_export" data-i18n="nt.export">📤 Export</button>
             <label class="btn ghost file-btn" tabindex="0" role="button" title="Import a .json notes file" data-i18n-title="nt.a_import">
               <span data-i18n="nt.import">📥 Import</span>

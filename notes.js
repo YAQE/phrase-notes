@@ -35,6 +35,7 @@ const layoutButtons = Array.from(document.querySelectorAll(".layout-btn"));
 const fontDecBtn = document.querySelector("#font-dec-btn");
 const fontIncBtn = document.querySelector("#font-inc-btn");
 const fontSizeLabel = document.querySelector("#font-size-label");
+const paraBtnToggle = document.querySelector("#para-btn-toggle");
 
 // Profile elements
 const profileSelect = document.querySelector("#profile-select");
@@ -155,11 +156,27 @@ function applyReaderFontSize(sizePx) {
   }
 }
 
+function applyParaBtnPref(enabled) {
+  const isOn = enabled !== false;
+  if (paraBtnToggle) {
+    paraBtnToggle.checked = isOn;
+  }
+}
+
 async function initPreferences() {
-  const data = await storage.get(["pnTheme", "pnLayout", "pnFontSize"]);
+  const data = await storage.get(["pnTheme", "pnLayout", "pnFontSize", "pnParaBtn"]);
   applyTheme(data.pnTheme || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   applyLayout(data.pnLayout || "grid");
   applyReaderFontSize(data.pnFontSize || 16);
+  applyParaBtnPref(data.pnParaBtn !== false);
+}
+
+if (paraBtnToggle) {
+  paraBtnToggle.addEventListener("change", async () => {
+    const enabled = Boolean(paraBtnToggle.checked);
+    applyParaBtnPref(enabled);
+    await storage.set({ pnParaBtn: enabled });
+  });
 }
 
 themeButtons.forEach((btn) => {
@@ -1131,7 +1148,7 @@ createForm.addEventListener("submit", async (event) => {
   const newNote = {
     phrase,
     source: isUrl ? sourceInput : "",
-    pageTitle: !isUrl && sourceInput ? sourceInput : "Panodan Eklenen Not",
+    pageTitle: !isUrl && sourceInput ? sourceInput : T("board_added_title"),
     category: createForm.elements.category.value,
     color: createForm.elements.color.value,
     meaning: createForm.elements.meaning.value.trim(),
@@ -1141,13 +1158,17 @@ createForm.addEventListener("submit", async (event) => {
     createdAt: Date.now()
   };
 
-  await storage.set({ [key]: newNote });
-  createForm.reset();
-  createFormLinks = [];
-  syncCreateLinksUI();
-  newNotePanel.hidden = true;
-  await loadNotes();
-  status.textContent = "Yeni not ve linkler eklendi ✓";
+  try {
+    await storage.set({ [key]: newNote });
+    createForm.reset();
+    createFormLinks = [];
+    syncCreateLinksUI();
+    newNotePanel.hidden = true;
+    await loadNotes();
+    status.textContent = T("created_ok");
+  } catch {
+    status.textContent = T("create_fail");
+  }
 });
 
 // =========================================================
@@ -1211,7 +1232,7 @@ exportNotesBtn.addEventListener("click", async () => {
   const a = document.createElement("a");
   const dateStr = new Date().toISOString().slice(0, 10);
   a.href = downloadUrl;
-  a.download = `phrase-notes-paylasim-${dateStr}.json`;
+  a.download = `phrase-notes-export-${dateStr}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1253,7 +1274,7 @@ importNotesFile.addEventListener("change", async (event) => {
 
     for (const item of rawItems) {
       if (!item || typeof item.phrase !== "string") continue;
-      const phrase = item.phrase.trim().slice(0, 2000);
+      const phrase = item.phrase.trim().slice(0, 4000);
       if (!phrase) continue;
 
       const color = COLOR_LABELS[item.color] ? item.color : "blue";
@@ -1540,8 +1561,10 @@ fileUpload.addEventListener("change", async (event) => {
 });
 
 async function loadPdfFromUrl(rawUrl) {
-  const clean = sanitizeLinkItem(rawUrl, "");
-  const targetUrl = clean ? clean.url : rawUrl.trim();
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed || /^(javascript|data|vbscript|about):/i.test(trimmed)) return;
+  const clean = sanitizeLinkItem(trimmed, "");
+  const targetUrl = clean ? clean.url : (/^(https?|file):\/\//i.test(trimmed) ? trimmed : "");
   if (!targetUrl) return;
 
   let filename = T("pdf_default_file");
@@ -1597,6 +1620,9 @@ api.storage.onChanged.addListener((changes, area) => {
   }
   if (changes.pnFontSize) {
     applyReaderFontSize(changes.pnFontSize.newValue || 16);
+  }
+  if (changes.pnParaBtn) {
+    applyParaBtnPref(changes.pnParaBtn.newValue !== false);
   }
 
   const hasNoteChange = Object.keys(changes).some(

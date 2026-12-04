@@ -143,3 +143,16 @@ test("i18n: i18n.js CSP uyumlu (eval yok) ve kaynakta dil seçici anahtarı var"
   assert.ok(!/\beval\(|new Function/.test(readSrc("i18n.js")));
   assert.ok("common.language" in en);
 });
+
+test("i18n: paragraf butonu ve yeni UI anahtarları EN ve TR sözlüklerinde mevcut", () => {
+  const keys = [
+    "cs.para_add", "cs.para_edit", "cs.para_badge",
+    "cs.page_n", "cs.workspace", "cs.color_aria",
+    "nt.para_btn_label", "nt.a_para_btn",
+    "nt.board_added_title", "nt.created_ok", "nt.create_fail",
+  ];
+  for (const k of keys) {
+    assert.ok(k in en && en[k].trim(), "EN eksik/boş: " + k);
+    assert.ok(k in tr && tr[k].trim(), "TR eksik/boş: " + k);
+  }
+});

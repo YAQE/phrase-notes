@@ -30,6 +30,7 @@ Phrase Notes tek bir kitleyle sÄ±nÄ±rlÄ± deÄŸildir; her okur iÃ§in pra
 
 ### ğŸš€ Sayfadan AyrÄ±lmadan HÄ±zlÄ± KayÄ±t
 - **SeÃ§im Pop-up'Ä± (Shadow DOM):** Sayfa stillerinden izole pop-up ile anÄ±nda not alÄ±n.
+- **Paragraf YanÄ± Not Butonu & Vurgu Kutusu:** `p`, `li`, `blockquote` ve `dd` bloklarÄ±nÄ±n (en az 40 karakter) Ã¼zerine gelindiÄŸinde veya odaklanÄ±ldÄ±ÄŸÄ±nda saÄŸ kenarda yuvarlak not butonu ve paragrafÄ± saran yumuÅŸak mavi vurgu kutusu gÃ¶rÃ¼nÃ¼r. Metin seÃ§meden tÄ±klayarak (veya `Alt+Shift+N` ile) bÃ¼tÃ¼n paragraf iÃ§in not alabilirsiniz; notu olan paragraflarda buton dolu/iÅŸaretli gÃ¶rÃ¼nÃ¼r. *Ayarlar & AraÃ§lar* panelinden aÃ§Ä±lÄ±p kapatÄ±labilir (varsayÄ±lan aÃ§Ä±k).
 - **Yinelenen KayÄ±t KorumasÄ±:** Ã–nceden kaydettiÄŸiniz bir metni seÃ§tiÄŸinizde mevcut not otomatik gelir ve *"Bu metin zaten kayÄ±tlÄ± â€” dÃ¼zenliyorsun"* uyarÄ±sÄ± verilir.
 - **Tek TÄ±kla Vurgulama:** AÃ§Ä±klama girmeden de sadece renk seÃ§erek hÄ±zlÄ±ca kaydedebilirsiniz.
 - **Geri Al (Undo):** Sayfada bir notu sildiÄŸinizde not ve renk anÄ±nda silinir; yanlÄ±ÅŸlÄ±kla silmelere karÅŸÄ± pop-up iÃ§inde **Geri al** baÄŸlantÄ±sÄ± sunulur.
@@ -73,6 +74,7 @@ Gereksiz kalabalÄ±ÄŸÄ± Ã¶nlemek ve odaÄŸÄ± korumak amacÄ±yla aray�
 | `Esc` | AÃ§Ä±k pop-up'Ä± kapat veya arama kutusunu temizle |
 | `/` | Ã‡alÄ±ÅŸma panosunda doÄŸrudan arama Ã§ubuÄŸuna odaklan |
 | `Alt+N` | Web sayfasÄ±nda sayfa notlarÄ± Ã§ekmecesini aÃ§ |
+| `Alt+Shift+N` | OdaklanÄ±lan/aktif paragraf iÃ§in paragraf notu pop-up'Ä±nÄ± aÃ§ |
 
 ---
 
@@ -123,8 +125,8 @@ C: Otomatik bulut eÅŸitlemesi yoktur; verilerinizi korumak iÃ§in Ayarlar bÃ
 **S: KÄ±sayol tuÅŸunu deÄŸiÅŸtirebilir miyim?**  
 C: Evet, `chrome://extensions/shortcuts` adresinden dilediÄŸiniz tuÅŸ kombinasyonunu atayabilirsiniz.
 
-**S: Gelecek planlarÄ± nelerdir?**  
-C: **Phase 2 (i18n):** Ä°ngilizce (varsayÄ±lan) ve TÃ¼rkÃ§e Ã§oklu dil desteÄŸi, dil anahtarÄ± mekanizmasÄ± ile planlanmÄ±ÅŸtÄ±r.
+**S: Hangi diller destekleniyor?**  
+C: Ä°ngilizce (varsayÄ±lan) ve TÃ¼rkÃ§e Ã§oklu dil desteÄŸi mevcuttur; *Ayarlar & AraÃ§lar* bÃ¶lÃ¼mÃ¼nden dil deÄŸiÅŸtirilebilir.
 
 ---
 

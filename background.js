@@ -32,6 +32,14 @@ function setupContextMenus() {
 }
 
 api.runtime.onInstalled.addListener(async () => {
+  try {
+    const stored = await api.storage.local.get("pnLang");
+    if (stored?.pnLang && typeof i18n !== "undefined" && typeof i18n.setLanguage === "function") {
+      i18n.setLanguage(stored.pnLang, false);
+    }
+  } catch {
+    // Ignore storage read errors
+  }
   setupContextMenus();
 
   try {
@@ -141,7 +149,10 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
       profileId,
       color: "blue",
       category: "Ders Notu",
-      createdAt: Date.now()
+      pdfPage: null,
+      pdfRects: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
     }
   });
 });

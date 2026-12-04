@@ -181,6 +181,12 @@
       "cs.color_yellow": "Yellow",
       "cs.color_green": "Green",
       "cs.color_pink": "Pink",
+      "cs.para_add": "Add a note about this paragraph",
+      "cs.para_edit": "Edit this paragraph's note",
+      "cs.para_badge": "¶ Paragraph",
+      "cs.page_n": "Page {n}",
+      "cs.workspace": "Workspace",
+      "cs.color_aria": "{color} highlight color",
       "nt.": "Phrase Notes",
       "nt.title": "Phrase Notes — Reading & Notes Board",
       "nt.subtitle": "Reading & Notes Board",
@@ -361,7 +367,12 @@
       "nt.pdf_extracting": "Extracting text...",
       "nt.pdf_preview_open": "PDF preview open",
       "nt.page": "Page {n}",
-      "nt.load_fail": "Could not load notes. Try reloading the tab."
+      "nt.load_fail": "Could not load notes. Try reloading the tab.",
+      "nt.para_btn_label": "Paragraph note button on pages",
+      "nt.a_para_btn": "Show a quick note button next to paragraphs on web pages",
+      "nt.board_added_title": "Added from Board",
+      "nt.created_ok": "New note and links added ✓",
+      "nt.create_fail": "Could not save the note."
     },
     tr: {
       "app.name": "Phrase Notes",
@@ -528,6 +539,12 @@
       "cs.color_yellow": "Sarı",
       "cs.color_green": "Yeşil",
       "cs.color_pink": "Pembe",
+      "cs.para_add": "Bu paragraf hakkında not ekle",
+      "cs.para_edit": "Bu paragrafın notunu düzenle",
+      "cs.para_badge": "¶ Paragraf",
+      "cs.page_n": "Sayfa {n}",
+      "cs.workspace": "Çalışma alanı",
+      "cs.color_aria": "{color} vurgu rengi",
       "nt.": "Phrase Notes",
       "nt.title": "Phrase Notes — Okuma & Not Panosu",
       "nt.subtitle": "Okuma & Not Panosu",
@@ -708,7 +725,12 @@
       "nt.pdf_extracting": "Metin çıkarılıyor...",
       "nt.pdf_preview_open": "PDF Önizleme Açık",
       "nt.page": "Sayfa {n}",
-      "nt.load_fail": "Notlar yüklenemedi. Sekmeyi yenilemeyi dene."
+      "nt.load_fail": "Notlar yüklenemedi. Sekmeyi yenilemeyi dene.",
+      "nt.para_btn_label": "Sayfalarda paragraf yanı not butonu",
+      "nt.a_para_btn": "Web sayfalarında paragrafların yanında hızlı not butonu göster",
+      "nt.board_added_title": "Panodan Eklenen Not",
+      "nt.created_ok": "Yeni not ve linkler eklendi ✓",
+      "nt.create_fail": "Not kaydedilemedi."
     }
   };
 
@@ -745,7 +767,11 @@
   }
 
   function onLanguageChanged(fn) {
-    if (typeof fn === "function") listeners.push(fn);
+    if (typeof fn === "function" && !listeners.includes(fn)) listeners.push(fn);
+    return () => {
+      const idx = listeners.indexOf(fn);
+      if (idx !== -1) listeners.splice(idx, 1);
+    };
   }
 
   function notifyListeners(lang) {

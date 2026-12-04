@@ -180,7 +180,12 @@
   "nt.pdf_extracting": "Extracting text...",
   "nt.pdf_preview_open": "PDF preview open",
   "nt.page": "Page {n}",
-  "nt.load_fail": "Could not load notes. Try reloading the tab."
+  "nt.load_fail": "Could not load notes. Try reloading the tab.",
+  "nt.para_btn_label": "Paragraph note button on pages",
+  "nt.a_para_btn": "Show a quick note button next to paragraphs on web pages",
+  "nt.board_added_title": "Added from Board",
+  "nt.created_ok": "New note and links added ✓",
+  "nt.create_fail": "Could not save the note."
 };
   const tr = {
   "nt.title": "Phrase Notes — Okuma & Not Panosu",
@@ -362,7 +367,12 @@
   "nt.pdf_extracting": "Metin çıkarılıyor...",
   "nt.pdf_preview_open": "PDF Önizleme Açık",
   "nt.page": "Sayfa {n}",
-  "nt.load_fail": "Notlar yüklenemedi. Sekmeyi yenilemeyi dene."
+  "nt.load_fail": "Notlar yüklenemedi. Sekmeyi yenilemeyi dene.",
+  "nt.para_btn_label": "Sayfalarda paragraf yanı not butonu",
+  "nt.a_para_btn": "Web sayfalarında paragrafların yanında hızlı not butonu göster",
+  "nt.board_added_title": "Panodan Eklenen Not",
+  "nt.created_ok": "Yeni not ve linkler eklendi ✓",
+  "nt.create_fail": "Not kaydedilemedi."
 };
   const tr0 = (typeof i18n !== "undefined" && i18n.translations) || null;
   if (tr0) {
