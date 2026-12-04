@@ -216,4 +216,8 @@ test("pnParaBtn ayar anahtarı: #para-btn-toggle varsayılan true, değişince k
   await toggle.fire("change", { target: toggle });
   await settle(10);
   assert.equal(chrome.__data.pnParaBtn, false);
+
+  chrome.storage.onChanged.listeners.forEach((l) => l({ pnParaBtn: { newValue: true } }, "local"));
+  await settle(10);
+  assert.equal(toggle.checked, true);
 });

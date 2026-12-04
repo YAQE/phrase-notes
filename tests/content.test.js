@@ -41,6 +41,17 @@ test("content.js: paragraf yanı not butonu ve pnParaBtn ayarı mock DOM'da çal
   assert.ok(pn && pn.paraBtn && pn.paraHighlightBox, "__phraseNotes API eksik");
   assert.equal(pn.getParaEnabled(), true);
 
+  const longP = ctx.document.createElement("p");
+  longP.textContent = "This is a sufficiently long paragraph for testing the paragraph-side note button.";
+  longP.getBoundingClientRect = () => ({ left: 100, right: 600, top: 100, bottom: 160, width: 500, height: 60 });
+  ctx.document.body.appendChild(longP);
+  pn.popupEl.hidden = true;
+  if (pn.isEligibleParagraph(longP)) {
+    assert.equal(pn.showParaBtnForElement(longP), true);
+    assert.equal(pn.paraBtn.hidden, false);
+    assert.equal(pn.paraHighlightBox.hidden, false);
+  }
+
   const shortP = ctx.document.createElement("p");
   shortP.textContent = "Too short";
   ctx.document.body.appendChild(shortP);
