@@ -110,7 +110,8 @@ test("content.js: uzun metinde #phrase-toggle-btn, #copy-phrase-btn, 5 kategori 
   await settle(5);
   assert.equal(pn.phraseToggleBtn.hidden, false);
   assert.ok(pn.copyPhraseBtn);
-  assert.ok(pn.phraseMeta.textContent.length > 0);
+  assert.ok(pn.phraseMeta.textContent.includes("words"));
+  assert.ok(pn.phraseMeta.textContent.includes(String(longText.length)));
 
   await pn.phraseToggleBtn.fire("click");
   assert.equal(pn.phraseDisplay.classList.contains("expanded"), true);

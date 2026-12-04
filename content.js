@@ -111,7 +111,7 @@
       "cs.chip_idea": "💭 Idea",
       "cs.phrase_expand": "Show full text ▾",
       "cs.phrase_collapse": "Show less ▴",
-      "cs.phrase_words": "{n} words",
+      "cs.phrase_words": "{n} words · {chars} chars",
       "cs.copy_phrase": "Copy quote",
       "cs.copied_phrase": "Copied ✓",
       "cs.toggle_links_show": "🔗 Add Source Link ▾",
@@ -205,7 +205,7 @@
       "cs.chip_idea": "💭 Fikir",
       "cs.phrase_expand": "Devamını gör ▾",
       "cs.phrase_collapse": "Daralt ▴",
-      "cs.phrase_words": "{n} kelime",
+      "cs.phrase_words": "{n} kelime · {chars} karakter",
       "cs.copy_phrase": "Alıntıyı kopyala",
       "cs.copied_phrase": "Kopyalandı ✓",
       "cs.toggle_links_show": "🔗 Kaynak Link Ekle ▾",
@@ -251,6 +251,7 @@
     blue: {
       name: "Mavi",
       bg: "rgba(59, 130, 246, 0.32)",
+      softBg: "rgba(59, 130, 246, 0.12)",
       bgHover: "rgba(59, 130, 246, 0.48)",
       border: "#2563eb",
       dot: "#3b82f6",
@@ -260,6 +261,7 @@
     yellow: {
       name: "Sarı",
       bg: "rgba(250, 204, 21, 0.42)",
+      softBg: "rgba(250, 204, 21, 0.14)",
       bgHover: "rgba(250, 204, 21, 0.60)",
       border: "#ca8a04",
       dot: "#eab308",
@@ -269,6 +271,7 @@
     green: {
       name: "Yeşil",
       bg: "rgba(34, 197, 94, 0.32)",
+      softBg: "rgba(34, 197, 94, 0.12)",
       bgHover: "rgba(34, 197, 94, 0.48)",
       border: "#16a34a",
       dot: "#22c55e",
@@ -278,6 +281,7 @@
     pink: {
       name: "Pembe",
       bg: "rgba(236, 72, 153, 0.30)",
+      softBg: "rgba(236, 72, 153, 0.12)",
       bgHover: "rgba(236, 72, 153, 0.46)",
       border: "#db2777",
       dot: "#ec4899",
@@ -789,14 +793,16 @@
       .popup {
         position: fixed;
         pointer-events: auto;
-        width: 352px;
+        width: 380px;
         max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+        scrollbar-width: thin;
         background: var(--pn-bg);
         color: var(--pn-text);
         border: 1px solid var(--pn-border-strong);
         border-radius: 14px;
         box-shadow: var(--pn-shadow);
-        overflow: hidden;
         animation: pn-pop 0.14s cubic-bezier(0.16, 1, 0.3, 1);
       }
       .popup-top-bar {
@@ -904,32 +910,40 @@
       }
       .phrase-quote-box {
         display: grid;
-        gap: 4px;
-      }
-      .phrase-quote-row {
-        display: flex;
-        align-items: flex-start;
         gap: 6px;
-        min-width: 0;
+      }
+      .phrase-quote-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding-top: 1px;
       }
       .phrase-quote-badges {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        flex-shrink: 0;
+        flex-wrap: wrap;
+      }
+      .phrase-quote-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: auto;
       }
       .phrase-preview {
-        flex: 1;
-        min-width: 0;
-        font-size: 11.5px;
-        font-weight: 600;
-        font-style: italic;
-        line-height: 1.45;
-        color: var(--pn-text-sub);
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 12.5px;
+        font-weight: 500;
+        font-style: normal;
+        line-height: 1.52;
+        color: var(--pn-text);
         border-left: 3.5px solid var(--pn-accent);
         background: var(--pn-bg-sub);
-        border-radius: 0 6px 6px 0;
-        padding: 4px 8px;
+        border-radius: 8px;
+        padding: 9px 12px;
         display: -webkit-box;
         -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
@@ -940,20 +954,19 @@
       .phrase-preview.expanded {
         display: block;
         -webkit-line-clamp: unset;
-        max-height: 160px;
-        overflow-y: auto;
+        overflow: visible;
         white-space: pre-wrap;
       }
       .phrase-toggle-btn {
-        justify-self: start;
         background: transparent;
         border: none;
         color: var(--pn-accent-text);
         font-size: 11px;
         font-weight: 600;
-        padding: 1px 4px;
+        padding: 2px 6px;
         cursor: pointer;
-        border-radius: 4px;
+        border-radius: 5px;
+        transition: background-color 0.12s ease;
       }
       .phrase-toggle-btn:hover {
         background: var(--pn-accent-soft);
@@ -965,7 +978,7 @@
       .badge {
         font-size: 10px;
         font-weight: 700;
-        padding: 1px 6px;
+        padding: 2px 7px;
         border-radius: 999px;
         background: var(--pn-accent-soft);
         color: var(--pn-accent-text);
@@ -974,6 +987,7 @@
       .phrase-meta-badge {
         background: var(--pn-bg-muted);
         color: var(--pn-text-muted);
+        font-weight: 600;
       }
       .links-drawer-toggle {
         justify-self: start;
@@ -1651,16 +1665,18 @@
       </header>
       <div class="body">
         <div class="phrase-quote-box">
-          <div class="phrase-quote-row">
-            <div id="phrase-display" class="phrase-preview"></div>
+          <div id="phrase-display" class="phrase-preview"></div>
+          <div class="phrase-quote-footer">
             <div class="phrase-quote-badges">
               <span id="phrase-meta" class="badge phrase-meta-badge"></span>
               <span id="para-badge" class="badge" hidden data-i18n="cs.para_badge">¶ Paragraph</span>
               <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
+            </div>
+            <div class="phrase-quote-actions">
+              <button id="phrase-toggle-btn" type="button" class="phrase-toggle-btn" hidden data-i18n="cs.phrase_expand">Show full text ▾</button>
               <button id="copy-phrase-btn" type="button" class="icon-btn copy-phrase-btn" title="Copy quote" aria-label="Copy quote" data-i18n-title="cs.copy_phrase" data-i18n-aria="cs.copy_phrase">📋</button>
             </div>
           </div>
-          <button id="phrase-toggle-btn" type="button" class="phrase-toggle-btn" hidden data-i18n="cs.phrase_expand">Show full text ▾</button>
         </div>
         <form id="note-form">
           <input type="hidden" name="category" value="Ders Notu">
@@ -2168,8 +2184,7 @@
       toggleLinksSectionBtn.textContent = T(linksDrawerOpen ? "cs.toggle_links_hide" : "cs.toggle_links_show");
     }
     if (phraseMeta && currentPhrase) {
-      const wc = currentPhrase.trim().split(/\s+/).filter(Boolean).length;
-      phraseMeta.textContent = T("cs.phrase_words", { n: wc });
+      phraseMeta.textContent = formatPhraseMeta(currentPhrase);
     }
     updateParaBtnState();
   }
@@ -2257,6 +2272,13 @@
     });
   }
 
+  function formatPhraseMeta(text) {
+    const trimmed = String(text || "").trim();
+    if (!trimmed) return "";
+    const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+    return T("cs.phrase_words", { n: wordCount, chars: trimmed.length });
+  }
+
   function updatePhrasePreviewUI(text) {
     const raw = String(text || "");
     phraseExpanded = false;
@@ -2265,10 +2287,10 @@
       phraseDisplay.textContent = `"${raw}"`;
       phraseDisplay.title = raw;
     }
-    const wordCount = raw.trim() ? raw.trim().split(/\s+/).filter(Boolean).length : 0;
     if (phraseMeta) {
-      phraseMeta.textContent = T("cs.phrase_words", { n: wordCount });
-      phraseMeta.hidden = wordCount === 0;
+      const metaText = formatPhraseMeta(raw);
+      phraseMeta.textContent = metaText;
+      phraseMeta.hidden = !metaText;
     }
     if (phraseToggleBtn) {
       const isLong = raw.length > 100;
@@ -2288,6 +2310,9 @@
         phraseExpanded ? "cs.phrase_collapse" : "cs.phrase_expand"
       );
       phraseToggleBtn.setAttribute("aria-expanded", String(phraseExpanded));
+      if (!popupEl.hidden && currentAnchorRect) {
+        positionFloatingBox(popupEl, currentAnchorRect, 250, 8);
+      }
     });
   }
 
@@ -2341,7 +2366,7 @@
         startY: Number(event.clientY) || 0,
         startLeft: curLeft,
         startTop: curTop,
-        width: popupEl.offsetWidth || 352,
+        width: popupEl.offsetWidth || 380,
         height: popupEl.offsetHeight || 260
       };
       popupTopBar.classList.add("dragging");
@@ -2679,7 +2704,7 @@
     }
     const c = COLORS[selectedColor];
     phraseDisplay.style.borderLeftColor = c.border;
-    phraseDisplay.style.backgroundColor = c.bg;
+    phraseDisplay.style.backgroundColor = c.softBg || c.bg;
     phraseDisplay.dataset.color = selectedColor;
 
     if (existingKey) {
@@ -3327,7 +3352,7 @@
 
   function positionFloatingBox(boxEl, rect, defaultHeight = 260, gap = 6) {
     const pad = 12;
-    const boxWidth = boxEl.offsetWidth || 352;
+    const boxWidth = boxEl.offsetWidth || 380;
     const boxHeight = boxEl.offsetHeight || defaultHeight;
 
     const safeRect = rect || {
@@ -3871,10 +3896,10 @@
       } else if (message.phrase) {
         currentPhrase = message.phrase.trim();
         currentAnchorRect = {
-          left: Math.max(16, (window.innerWidth - 352) / 2),
+          left: Math.max(16, (window.innerWidth - 380) / 2),
           top: 90,
           bottom: 110,
-          right: Math.max(16, (window.innerWidth + 352) / 2)
+          right: Math.max(16, (window.innerWidth + 380) / 2)
         };
       }
       openPopupFromSelection("meaning");
