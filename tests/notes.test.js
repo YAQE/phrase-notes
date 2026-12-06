@@ -322,3 +322,71 @@ test("pnSearchEngines: özel arama sitesi doğrulama, tehlikeli şema reddi ve l
   assert.equal(list.length, 1);
   assert.equal(list[0].label, "YouTube");
 });
+
+test("extractStructuredPdfFromBuffer: PDF.js buffer tüketse bile orijinal ArrayBuffer korunur", async () => {
+  const { ctx } = boot();
+  await settle(25);
+
+  const raw = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52]).buffer; // %PDF-1.4
+  ctx.window.pdfjsLib = {
+    OPS: { save: 10, restore: 11, transform: 12, paintImageXObject: 85 },
+    getDocument(opts) {
+      // Simüle worker transfer: verilen data buffer'ını sıfırla
+      if (opts && opts.data instanceof Uint8Array) {
+        opts.data.fill(0);
+      }
+      return {
+        promise: Promise.resolve({
+          numPages: 1,
+          async getPage() {
+            return {
+              getViewport: () => ({ width: 600, height: 842, transform: [1, 0, 0, -1, 0, 842] }),
+              async getTextContent() {
+                return {
+                  items: [
+                    { str: "Sample Document Heading", transform: [14, 0, 0, 14, 72, 760], width: 180, height: 14 },
+                    { str: "Body paragraph line inside PDF document.", transform: [11, 0, 0, 11, 72, 720], width: 220, height: 11 },
+                  ],
+                };
+              },
+            };
+          },
+        }),
+      };
+    },
+  };
+
+  const res = await ctx.extractStructuredPdfFromBuffer(raw);
+  assert.equal(res.viaPdfJs, true);
+  assert.equal(raw.byteLength, 8);
+  assert.deepEqual(Array.from(new Uint8Array(raw).slice(0, 4)), [37, 80, 68, 70]);
+});
+
+test("detectAndCropPageFigures: op/draw kutusu varken caption-gap ile genişletmez, açıklamayı bağlar", async () => {
+  const { ctx } = boot();
+  await settle(25);
+
+  const mockPage = {
+    async getOperatorList() {
+      return {
+        fnArray: [10, 12, 85, 11],
+        argsArray: [
+          [],
+          [180, 0, 0, 120, 120, 500],
+          ["img1"],
+          [],
+        ],
+      };
+    },
+  };
+  const viewport = { width: 600, height: 842, transform: [1, 0, 0, -1, 0, 842] };
+  const textBlocks = [
+    { type: "p", text: "Introductory text above figure.", topY: 120, bottomY: 140 },
+    { type: "caption", text: "Figure 1: Compact diagram", topY: 350, bottomY: 368 },
+  ];
+
+  const figs = await ctx.detectAndCropPageFigures(mockPage, viewport, textBlocks, 1);
+  assert.equal(figs.length, 1);
+  assert.equal(figs[0].width, 180);
+  assert.equal(figs[0].caption, "Figure 1: Compact diagram");
+});

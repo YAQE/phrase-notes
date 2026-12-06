@@ -1686,7 +1686,8 @@ a.link-badge-chip:hover {
   }
   .reader-workspace.mode-split,
   .reader-workspace.mode-notes {
-    min-height: 75vh;
+    height: calc(100vh - 110px);
+    min-height: 520px;
   }
 }
 
@@ -1695,6 +1696,8 @@ a.link-badge-chip:hover {
   .reader-workspace.split-pdf,
   .reader-workspace.mode-notes {
     grid-template-columns: 1fr !important;
+    height: auto;
+    min-height: 0;
     overflow: visible;
   }
   .pdf-frame-container {

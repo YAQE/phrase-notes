@@ -197,10 +197,22 @@ function openPdfCacheDb() {
 }
 
 async function saveLastPdfToDb(filename, buffer) {
-  const db = await openPdfCacheDb();
-  if (!db || !buffer) return;
+  if (!buffer) return;
+  let copy;
   try {
-    const copy = buffer.slice(0);
+    copy =
+      buffer instanceof ArrayBuffer
+        ? buffer.slice(0)
+        : ArrayBuffer.isView(buffer)
+        ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
+        : null;
+  } catch {
+    return;
+  }
+  if (!copy || !copy.byteLength) return;
+  const db = await openPdfCacheDb();
+  if (!db) return;
+  try {
     await new Promise((resolve) => {
       const tx = db.transaction("pdf_cache", "readwrite");
       tx.objectStore("pdf_cache").put({ filename, buffer: copy, savedAt: Date.now() }, "last_pdf");
@@ -2704,12 +2716,17 @@ applyDocTextBtn.addEventListener("click", async () => {
   const content = docTextInput.value.trim();
   if (!content) return;
 
+  if (currentPdfBlobUrl) {
+    URL.revokeObjectURL(currentPdfBlobUrl);
+    currentPdfBlobUrl = null;
+  }
   currentPdfDocument = null;
   hasActivePdfPreview = false;
   lastExtractedPdfStructure = null;
   pageSnapshotCache.clear();
   await clearLastPdfFromDb();
   if (pdfViewer) pdfViewer.removeAttribute("src");
+  readerWorkspace.classList.remove("split-pdf");
   await storage.set({ studyDoc: { title, content } });
   pasteModal.hidden = true;
   renderStudyPaper(title, content);
@@ -3185,7 +3202,15 @@ async function detectAndCropPageFigures(page, viewport, textBlocks, pageNum) {
     if (blk.type === "caption") {
       const prevBottom = i > 0 ? sortedBlocks[i - 1].bottomY || 0 : pageHeight * 0.06;
       const gapAbove = (blk.topY || 0) - prevBottom;
-      if (gapAbove >= Math.max(75, pageHeight * 0.1)) {
+      const existingBox = rawBoxes.find(
+        (b) =>
+          (b.source === "draw" || b.source === "op") &&
+          b.topY + b.height >= prevBottom - 10 &&
+          b.topY <= (blk.topY || 0) + 15
+      );
+      if (existingBox) {
+        if (!existingBox.caption) existingBox.caption = blk.text;
+      } else if (gapAbove >= Math.max(75, pageHeight * 0.1)) {
         rawBoxes.push({
           x: pageWidth * 0.07,
           topY: Math.max(0, prevBottom + 4),
@@ -3303,7 +3328,13 @@ function serializePageBlockToMarkdown(block) {
 async function extractStructuredPdfFromBuffer(buffer) {
   if (typeof window.pdfjsLib !== "undefined") {
     try {
-      const loadingTask = window.pdfjsLib.getDocument({ data: buffer });
+      const pdfInput =
+        buffer instanceof ArrayBuffer
+          ? new Uint8Array(buffer.slice(0))
+          : ArrayBuffer.isView(buffer)
+          ? new Uint8Array(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength))
+          : buffer;
+      const loadingTask = window.pdfjsLib.getDocument({ data: pdfInput });
       const pdf = await loadingTask.promise;
       currentPdfDocument = pdf;
       pageSnapshotCache.clear();
@@ -3427,25 +3458,34 @@ fileUpload.addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
 
-  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
-    if (currentPdfBlobUrl) URL.revokeObjectURL(currentPdfBlobUrl);
-    currentPdfBlobUrl = URL.createObjectURL(file);
-    const buffer = await file.arrayBuffer();
-    await openPdfBufferInReader(buffer, file.name, currentPdfBlobUrl);
-  } else {
-    currentPdfDocument = null;
-    hasActivePdfPreview = false;
-    lastExtractedPdfStructure = null;
-    pageSnapshotCache.clear();
-    await clearLastPdfFromDb();
-    if (pdfViewer) pdfViewer.removeAttribute("src");
-    const text = await file.text();
-    const title = file.name;
-    docTitleInput.value = title;
-    docTextInput.value = text;
-    await storage.set({ studyDoc: { title, content: text } });
-    renderStudyPaper(title, text);
-    applyReaderMode(readerMode);
+  try {
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+      if (currentPdfBlobUrl) URL.revokeObjectURL(currentPdfBlobUrl);
+      currentPdfBlobUrl = URL.createObjectURL(file);
+      const buffer = await file.arrayBuffer();
+      await openPdfBufferInReader(buffer, file.name, currentPdfBlobUrl);
+    } else {
+      if (currentPdfBlobUrl) {
+        URL.revokeObjectURL(currentPdfBlobUrl);
+        currentPdfBlobUrl = null;
+      }
+      currentPdfDocument = null;
+      hasActivePdfPreview = false;
+      lastExtractedPdfStructure = null;
+      pageSnapshotCache.clear();
+      await clearLastPdfFromDb();
+      if (pdfViewer) pdfViewer.removeAttribute("src");
+      readerWorkspace.classList.remove("split-pdf");
+      const text = await file.text();
+      const title = file.name;
+      docTitleInput.value = title;
+      docTextInput.value = text;
+      await storage.set({ studyDoc: { title, content: text } });
+      renderStudyPaper(title, text);
+      applyReaderMode(readerMode);
+    }
+  } finally {
+    event.target.value = "";
   }
 });
 
