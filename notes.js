@@ -37,6 +37,7 @@ const fontIncBtn = document.querySelector("#font-inc-btn");
 const fontSizeLabel = document.querySelector("#font-size-label");
 const paraBtnToggle = document.querySelector("#para-btn-toggle");
 const crossPageToggle = document.querySelector("#cross-page-toggle");
+const autoTranslateToggle = document.querySelector("#auto-translate-toggle");
 const targetLangSelect = document.querySelector("#target-lang-select");
 
 // Quick Research Sites settings elements
@@ -477,6 +478,13 @@ function applyCrossPagePref(enabled) {
   }
 }
 
+function applyAutoTranslatePref(enabled) {
+  const isOn = enabled !== false;
+  if (autoTranslateToggle) {
+    autoTranslateToggle.checked = isOn;
+  }
+}
+
 const VALID_TARGET_LANGS = new Set(["tr", "en", "de", "fr", "es"]);
 function applyTargetLangPref(lang) {
   const clean = typeof lang === "string" ? lang.trim().toLowerCase() : "tr";
@@ -581,6 +589,7 @@ async function initPreferences() {
     "pnFontSize",
     "pnParaBtn",
     "pnCrossPageHighlight",
+    "pnAutoTranslatePreview",
     "pnTargetLang",
     "pnReaderFigures",
     "pnReaderMode",
@@ -591,6 +600,7 @@ async function initPreferences() {
   applyReaderFontSize(data.pnFontSize || 16);
   applyParaBtnPref(data.pnParaBtn !== false);
   applyCrossPagePref(data.pnCrossPageHighlight !== false);
+  applyAutoTranslatePref(data.pnAutoTranslatePreview !== false);
   applyTargetLangPref(data.pnTargetLang || "tr");
   applyReaderFiguresPref(data.pnReaderFigures !== false);
   applyReaderMode(data.pnReaderMode || "split");
@@ -626,6 +636,14 @@ if (crossPageToggle) {
     const enabled = Boolean(crossPageToggle.checked);
     applyCrossPagePref(enabled);
     await storage.set({ pnCrossPageHighlight: enabled });
+  });
+}
+
+if (autoTranslateToggle) {
+  autoTranslateToggle.addEventListener("change", async () => {
+    const enabled = Boolean(autoTranslateToggle.checked);
+    applyAutoTranslatePref(enabled);
+    await storage.set({ pnAutoTranslatePreview: enabled });
   });
 }
 
@@ -3681,6 +3699,9 @@ api.storage.onChanged.addListener((changes, area) => {
   }
   if (changes.pnCrossPageHighlight) {
     applyCrossPagePref(changes.pnCrossPageHighlight.newValue !== false);
+  }
+  if (changes.pnAutoTranslatePreview) {
+    applyAutoTranslatePref(changes.pnAutoTranslatePreview.newValue !== false);
   }
   if (changes.pnTargetLang) {
     applyTargetLangPref(changes.pnTargetLang.newValue || "tr");

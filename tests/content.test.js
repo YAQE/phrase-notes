@@ -427,3 +427,50 @@ test("content.js: kelime algılama, 1-tıkla çevir & kaydet ve sadece çeviri g
   assert.equal(pn.hoverVocabOnly.hidden, true);
   assert.equal(pn.hoverMeaning.textContent, "Seri veri yolu");
 });
+
+test("content.js: tıklamadan otomatik çeviri önizlemesi (#pill-vocab-label) ve önbellekten anında kayıt", async () => {
+  let sendCount = 0;
+  const chrome = makeChrome({ pnTargetLang: "tr" });
+  chrome.runtime.sendMessage = async (msg) => {
+    if (msg && msg.type === "translate-text") {
+      sendCount += 1;
+      return {
+        ok: true,
+        translation: "ivmeölçer",
+        detectedLang: "en",
+        targetLang: "tr",
+        alternatives: ["akselerometre"]
+      };
+    }
+    return { ok: true };
+  };
+  const ctx = loadScript("content.js", {
+    chrome,
+    location: { search: "", hash: "", href: "https://datasheet.example.com/imu" },
+  });
+  await settle(20);
+  const pn = ctx.__phraseNotes;
+  assert.equal(pn.getAutoTranslatePreviewEnabled(), true);
+
+  const preview = await pn.fetchAutoTranslatePreview("accelerometer");
+  assert.ok(preview && preview.translation === "ivmeölçer");
+  assert.equal(sendCount, 1);
+  assert.equal(pn.pillVocabBtn.hidden, false);
+  assert.equal(pn.pillVocabBtn.classList.contains("has-preview"), true);
+  assert.equal(pn.pillVocabLabel.textContent, "🌐 ivmeölçer");
+
+  // Kaydetmeye basınca önizlemede gelen çeviriyi yeniden ağ isteği atmadan kullanır
+  const savedOk = await pn.quickVocabTranslateFromSelection("accelerometer");
+  assert.equal(savedOk, true);
+  assert.equal(sendCount, 1);
+  const savedKey = Object.keys(chrome.__data).find((k) => k.startsWith("note:"));
+  assert.equal(chrome.__data[savedKey].meaning, "ivmeölçer");
+
+  // pnAutoTranslatePreview=false iken önizleme kapalıdır
+  const ctxOff = loadScript("content.js", {
+    chrome: makeChrome({ pnAutoTranslatePreview: false }),
+  });
+  await settle(15);
+  assert.equal(ctxOff.__phraseNotes.getAutoTranslatePreviewEnabled(), false);
+  assert.equal(await ctxOff.__phraseNotes.fetchAutoTranslatePreview("accelerometer"), null);
+});

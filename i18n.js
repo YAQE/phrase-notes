@@ -228,6 +228,7 @@
       "cs.q_context": "💬 Context",
       "cs.q_context_open": "See real example sentences and usages on Reverso Context",
       "cs.q_context_attach": "Attach Reverso Context link to this note",
+      "cs.pill_vocab_preview_title": "Click to save \"{translation}\" as vocabulary (Alt+T)",
       "nt.": "Phrase Notes",
       "nt.title": "Phrase Notes — Reading & Notes Board",
       "nt.subtitle": "Reading & Notes Board",
@@ -459,7 +460,9 @@
       "nt.cat_vocab": "🌐 Vocabulary",
       "nt.vocab_badge": "🌐 Vocab",
       "nt.speak_title": "Listen to pronunciation",
-      "nt.vocab_review_hint": "Tip: Filter by 🌐 Vocabulary in the sidebar to practice your saved words."
+      "nt.vocab_review_hint": "Tip: Filter by 🌐 Vocabulary in the sidebar to practice your saved words.",
+      "nt.auto_translate_label": "Auto-preview translation on selected words",
+      "nt.a_auto_translate": "Automatically show the translation inside the selection bar without clicking"
     },
     tr: {
       "app.name": "Phrase Notes",
@@ -673,6 +676,7 @@
       "cs.q_context": "💬 Örnekler",
       "cs.q_context_open": "Reverso Context'te gerçek cümle içi kullanımları gör",
       "cs.q_context_attach": "Reverso Context kullanım linkini bu nota ekle",
+      "cs.pill_vocab_preview_title": "\"{translation}\" çevirisini kelime olarak kaydetmek için tıkla (Alt+T)",
       "nt.": "Phrase Notes",
       "nt.title": "Phrase Notes — Okuma & Not Panosu",
       "nt.subtitle": "Okuma & Not Panosu",
@@ -904,7 +908,9 @@
       "nt.cat_vocab": "🌐 Kelime Kartları",
       "nt.vocab_badge": "🌐 Kelime",
       "nt.speak_title": "Telaffuzu dinle",
-      "nt.vocab_review_hint": "İpucu: Sadece kaydettiğin kelimeleri çalışmak için sol menüden 🌐 Kelime Kartları filtresini seçebilirsin."
+      "nt.vocab_review_hint": "İpucu: Sadece kaydettiğin kelimeleri çalışmak için sol menüden 🌐 Kelime Kartları filtresini seçebilirsin.",
+      "nt.auto_translate_label": "Seçili kelimenin çevirisini otomatik önizle",
+      "nt.a_auto_translate": "Kelime seçildiğinde tıklamadan seçim çubuğunda çeviriyi otomatik göster"
     }
   };
 

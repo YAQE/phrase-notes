@@ -452,3 +452,23 @@ test("pnTargetLang ayar anahtarı ve import vocab meta alanları (isVocab/source
   assert.equal(imported.targetLang, "tr");
   assert.deepEqual(imported.alternatives, ["akselerometre", "ivme ölçer"]);
 });
+
+test("pnAutoTranslatePreview ayar anahtarı: #auto-translate-toggle varsayılan true, değişince kaydeder ve onChanged ile güncellenir", async () => {
+  const chrome = makeChrome();
+  const ctx = loadScript("notes.js", { chrome });
+  await settle();
+
+  const toggle = ctx.document.querySelector("#auto-translate-toggle");
+  assert.equal(toggle.checked, true);
+
+  toggle.checked = false;
+  await toggle.fire("change");
+  await settle();
+  assert.equal(chrome.__data.pnAutoTranslatePreview, false);
+
+  for (const listener of chrome.storage.onChanged.listeners) {
+    listener({ pnAutoTranslatePreview: { newValue: true } }, "local");
+  }
+  await settle();
+  assert.equal(toggle.checked, true);
+});

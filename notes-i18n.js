@@ -231,7 +231,9 @@
   "nt.cat_vocab": "🌐 Vocabulary",
   "nt.vocab_badge": "🌐 Vocab",
   "nt.speak_title": "Listen to pronunciation",
-  "nt.vocab_review_hint": "Tip: Filter by 🌐 Vocabulary in the sidebar to practice your saved words."
+  "nt.vocab_review_hint": "Tip: Filter by 🌐 Vocabulary in the sidebar to practice your saved words.",
+  "nt.auto_translate_label": "Auto-preview translation on selected words",
+  "nt.a_auto_translate": "Automatically show the translation inside the selection bar without clicking"
 };
   const tr = {
   "nt.title": "Phrase Notes — Okuma & Not Panosu",
@@ -464,7 +466,9 @@
   "nt.cat_vocab": "🌐 Kelime Kartları",
   "nt.vocab_badge": "🌐 Kelime",
   "nt.speak_title": "Telaffuzu dinle",
-  "nt.vocab_review_hint": "İpucu: Sadece kaydettiğin kelimeleri çalışmak için sol menüden 🌐 Kelime Kartları filtresini seçebilirsin."
+  "nt.vocab_review_hint": "İpucu: Sadece kaydettiğin kelimeleri çalışmak için sol menüden 🌐 Kelime Kartları filtresini seçebilirsin.",
+  "nt.auto_translate_label": "Seçili kelimenin çevirisini otomatik önizle",
+  "nt.a_auto_translate": "Kelime seçildiğinde tıklamadan seçim çubuğunda çeviriyi otomatik göster"
 };
   const tr0 = (typeof i18n !== "undefined" && i18n.translations) || null;
   if (tr0) {

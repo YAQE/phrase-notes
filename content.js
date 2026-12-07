@@ -147,7 +147,8 @@
       "cs.q_tureng_attach": "Attach Tureng dictionary link to this note",
       "cs.q_context": "💬 Context",
       "cs.q_context_open": "See real example sentences and usages on Reverso Context",
-      "cs.q_context_attach": "Attach Reverso Context link to this note"
+      "cs.q_context_attach": "Attach Reverso Context link to this note",
+      "cs.pill_vocab_preview_title": "Click to save \"{translation}\" as vocabulary (Alt+T)"
     },
     tr: {
       "cs.pdf_banner": "📕 Bu PDF'i Phrase Notes çalışma alanında aç (not ve link ekle)",
@@ -266,7 +267,8 @@
       "cs.q_tureng_attach": "Tureng sözlük linkini bu nota ekle",
       "cs.q_context": "💬 Örnekler",
       "cs.q_context_open": "Reverso Context'te gerçek cümle içi kullanımları gör",
-      "cs.q_context_attach": "Reverso Context kullanım linkini bu nota ekle"
+      "cs.q_context_attach": "Reverso Context kullanım linkini bu nota ekle",
+      "cs.pill_vocab_preview_title": "\"{translation}\" çevirisini kelime olarak kaydetmek için tıkla (Alt+T)"
     }
   };
 
@@ -733,6 +735,19 @@
         background: #eab308;
         color: #111827;
         border-color: #ca8a04;
+      }
+      .pill-vocab-btn.has-preview {
+        background: rgba(250, 204, 21, 0.34);
+        border-color: rgba(202, 138, 4, 0.6);
+        font-weight: 700;
+      }
+      #pill-vocab-label {
+        max-width: 175px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: inline-block;
+        vertical-align: bottom;
       }
       .pill-scholar-btn {
         padding: 4px 7px;
@@ -2259,6 +2274,10 @@
   const PARA_MAX_CHARS = 4000;
   let paraEnabled = true;
   let crossPageEnabled = true;
+  let autoTranslatePreviewEnabled = true;
+  let autoTranslateTimer = null;
+  let autoTranslateSeq = 0;
+  let prefetchedTranslation = null;
   let targetLang = "tr";
   let vocabModeChecked = false;
   let pendingTranslationMeta = null;
@@ -3319,6 +3338,7 @@
       }
       paraEnabled = all.pnParaBtn !== false;
       crossPageEnabled = all.pnCrossPageHighlight !== false;
+      autoTranslatePreviewEnabled = all.pnAutoTranslatePreview !== false;
       if (typeof all.pnTargetLang === "string" && ["tr", "en", "de", "fr", "es"].includes(all.pnTargetLang)) {
         targetLang = all.pnTargetLang;
       }
@@ -3998,6 +4018,9 @@
   }
 
   function hideAll() {
+    clearTimeout(autoTranslateTimer);
+    autoTranslateSeq += 1;
+    prefetchedTranslation = null;
     triggerBtn.hidden = true;
     pillFeedback.hidden = true;
     popupEl.hidden = true;
@@ -4127,18 +4150,41 @@
       pillNoteBtn.classList.toggle("is-recall", isRecall);
     }
     if (pillVocabBtn) {
+      const savedVocab = Boolean(existingKey && existingNote?.isVocab && existingNote?.meaning);
       const showVocab = Boolean(
         currentPhrase &&
           isVocabCandidate(currentPhrase) &&
-          (!existingKey || !existingNote?.meaning)
+          (savedVocab || !existingKey || !existingNote?.meaning)
       );
       pillVocabBtn.hidden = !showVocab;
       if (showVocab) {
-        const destUpper = resolveTranslationTarget(currentPhrase).toUpperCase();
-        if (pillVocabLabel) {
-          pillVocabLabel.textContent = T("cs.pill_vocab", { lang: destUpper });
+        if (savedVocab) {
+          const savedTr = existingNote.meaning.trim();
+          if (pillVocabLabel) pillVocabLabel.textContent = `🌐 ${savedTr}`;
+          pillVocabBtn.title = T("cs.recall_pill_title");
+          pillVocabBtn.classList.add("has-preview");
+        } else if (
+          prefetchedTranslation &&
+          prefetchedTranslation.phrase === currentPhrase &&
+          prefetchedTranslation.translation
+        ) {
+          if (pillVocabLabel) {
+            pillVocabLabel.textContent = `🌐 ${prefetchedTranslation.translation}`;
+          }
+          pillVocabBtn.title = T("cs.pill_vocab_preview_title", {
+            translation: prefetchedTranslation.translation
+          });
+          pillVocabBtn.classList.add("has-preview");
+        } else {
+          const destUpper = resolveTranslationTarget(currentPhrase).toUpperCase();
+          if (pillVocabLabel) {
+            pillVocabLabel.textContent = T("cs.pill_vocab", { lang: destUpper });
+          }
+          pillVocabBtn.title = T("cs.pill_vocab_title", { lang: destUpper });
+          pillVocabBtn.classList.remove("has-preview");
         }
-        pillVocabBtn.title = T("cs.pill_vocab_title", { lang: destUpper });
+      } else {
+        pillVocabBtn.classList.remove("has-preview");
       }
     }
     const activeColor = existingNote?.color || selectedColor;
@@ -4147,11 +4193,42 @@
     }
   }
 
+  async function fetchAutoTranslatePreview(phrase, seq = ++autoTranslateSeq) {
+    const clean = String(phrase || "").trim();
+    if (!clean || !autoTranslatePreviewEnabled || !isVocabCandidate(clean)) return null;
+    const tr = await requestTranslation(clean);
+    if (seq !== autoTranslateSeq || (currentPhrase && currentPhrase !== clean) || !tr || !tr.ok || !tr.translation) {
+      return null;
+    }
+    if (!currentPhrase) currentPhrase = clean;
+    prefetchedTranslation = { phrase: clean, ...tr };
+    syncPillActiveState();
+    if (!triggerBtn.hidden && currentAnchorRect) {
+      positionTrigger(currentAnchorRect);
+    }
+    return prefetchedTranslation;
+  }
+
+  function scheduleAutoTranslatePreview(phrase, delay = 150) {
+    clearTimeout(autoTranslateTimer);
+    autoTranslateSeq += 1;
+    prefetchedTranslation = null;
+    if (!autoTranslatePreviewEnabled || !phrase || !isVocabCandidate(phrase)) return;
+    if (existingKey && existingNote?.meaning) return;
+    const seq = autoTranslateSeq;
+    autoTranslateTimer = setTimeout(() => {
+      fetchAutoTranslatePreview(phrase, seq);
+    }, delay);
+  }
+
   function handleSelectionChange() {
     if (!popupEl.hidden) return;
 
     const info = getSelectionInfo();
     if (!info) {
+      clearTimeout(autoTranslateTimer);
+      autoTranslateSeq += 1;
+      prefetchedTranslation = null;
       triggerBtn.hidden = true;
       pillFeedback.hidden = true;
       return;
@@ -4166,12 +4243,14 @@
     existingKey = cachedMatch?.key ?? null;
     existingNote = cachedMatch?.note ?? null;
     pillFeedback.hidden = true;
+    prefetchedTranslation = null;
     syncPillActiveState();
 
     hoverCard.hidden = true;
     hideParaBtn();
     triggerBtn.hidden = false;
     positionTrigger(currentAnchorRect);
+    scheduleAutoTranslatePreview(currentPhrase);
 
     refreshNotesCache().then(() => {
       const updatedMatch = findExistingNoteInCache(currentPhrase);
@@ -4273,7 +4352,14 @@
       if (pillVocabLabel) pillVocabLabel.textContent = T("cs.vocab_loading");
     }
 
-    const tr = await requestTranslation(phrase);
+    const tr =
+      prefetchedTranslation &&
+      prefetchedTranslation.phrase === phrase &&
+      prefetchedTranslation.ok &&
+      prefetchedTranslation.translation
+        ? prefetchedTranslation
+        : await requestTranslation(phrase);
+    prefetchedTranslation = null;
 
     if (pillVocabBtn) {
       pillVocabBtn.disabled = false;
@@ -4473,9 +4559,17 @@
       const canAutoTranslate = isVocabCandidate(currentPhrase);
       popupAutoTranslateBtn.hidden = !canAutoTranslate;
       if (canAutoTranslate) {
-        popupAutoTranslateBtn.textContent = T("cs.auto_translate", {
-          lang: resolveTranslationTarget(currentPhrase).toUpperCase()
-        });
+        if (
+          prefetchedTranslation &&
+          prefetchedTranslation.phrase === currentPhrase &&
+          prefetchedTranslation.translation
+        ) {
+          popupAutoTranslateBtn.textContent = `🌐 ${prefetchedTranslation.translation}`;
+        } else {
+          popupAutoTranslateBtn.textContent = T("cs.auto_translate", {
+            lang: resolveTranslationTarget(currentPhrase).toUpperCase()
+          });
+        }
       }
     }
 
@@ -5047,6 +5141,10 @@
     pillVocabBtn.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (existingKey && existingNote?.isVocab && existingNote?.meaning) {
+        openPopupForNote(existingKey, existingNote, currentAnchorRect, "meaning", { mode: "recall" });
+        return;
+      }
       quickVocabTranslateFromSelection();
     });
   }
@@ -5069,12 +5167,22 @@
   if (popupAutoTranslateBtn) {
     popupAutoTranslateBtn.addEventListener("click", async () => {
       if (!currentPhrase) return;
-      const origLabel = popupAutoTranslateBtn.textContent;
-      popupAutoTranslateBtn.disabled = true;
-      popupAutoTranslateBtn.textContent = T("cs.vocab_loading");
-      const tr = await requestTranslation(currentPhrase);
-      popupAutoTranslateBtn.disabled = false;
-      popupAutoTranslateBtn.textContent = origLabel;
+      let tr = null;
+      if (
+        prefetchedTranslation &&
+        prefetchedTranslation.phrase === currentPhrase &&
+        prefetchedTranslation.ok &&
+        prefetchedTranslation.translation
+      ) {
+        tr = prefetchedTranslation;
+      } else {
+        const origLabel = popupAutoTranslateBtn.textContent;
+        popupAutoTranslateBtn.disabled = true;
+        popupAutoTranslateBtn.textContent = T("cs.vocab_loading");
+        tr = await requestTranslation(currentPhrase);
+        popupAutoTranslateBtn.disabled = false;
+        popupAutoTranslateBtn.textContent = origLabel;
+      }
       if (!tr || !tr.ok || !tr.translation) {
         statusEl.classList.add("info");
         statusEl.textContent = T("cs.vocab_failed");
@@ -5298,6 +5406,15 @@
       if (changes.pnCrossPageHighlight) {
         crossPageEnabled = changes.pnCrossPageHighlight.newValue !== false;
       }
+      if (changes.pnAutoTranslatePreview) {
+        autoTranslatePreviewEnabled = changes.pnAutoTranslatePreview.newValue !== false;
+        if (!autoTranslatePreviewEnabled) {
+          clearTimeout(autoTranslateTimer);
+          autoTranslateSeq += 1;
+          prefetchedTranslation = null;
+          syncPillActiveState();
+        }
+      }
       if (changes.pnTargetLang && typeof changes.pnTargetLang.newValue === "string") {
         if (["tr", "en", "de", "fr", "es"].includes(changes.pnTargetLang.newValue)) {
           targetLang = changes.pnTargetLang.newValue;
@@ -5372,6 +5489,9 @@
     clearTimeout(pillFeedbackTimer);
     clearTimeout(paraHideTimer);
     clearTimeout(highlightMutationTimer);
+    clearTimeout(autoTranslateTimer);
+    autoTranslateSeq += 1;
+    prefetchedTranslation = null;
     if (highlightObserver) {
       highlightObserver.disconnect();
       highlightObserver = null;
@@ -5468,11 +5588,13 @@
     getSearchEngines: () => searchEnginesList,
     getParaEnabled: () => paraEnabled,
     getCrossPageEnabled: () => crossPageEnabled,
+    getAutoTranslatePreviewEnabled: () => autoTranslatePreviewEnabled,
     getTargetLang: () => targetLang,
     isCrossPageNote,
     detectTextLanguage,
     isVocabCandidate,
     resolveTranslationTarget,
+    fetchAutoTranslatePreview,
     quickVocabTranslateFromSelection,
     buildPhraseRegex,
     applyDOMHighlights,
