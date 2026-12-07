@@ -390,3 +390,23 @@ test("detectAndCropPageFigures: op/draw kutusu varken caption-gap ile genişletm
   assert.equal(figs[0].width, 180);
   assert.equal(figs[0].caption, "Figure 1: Compact diagram");
 });
+
+test("pnCrossPageHighlight ayar anahtarı: #cross-page-toggle varsayılan true, değişince kaydeder ve onChanged ile güncellenir", async () => {
+  const chrome = makeChrome();
+  const ctx = loadScript("notes.js", { chrome });
+  await settle();
+
+  const toggle = ctx.document.querySelector("#cross-page-toggle");
+  assert.equal(toggle.checked, true);
+
+  toggle.checked = false;
+  await toggle.fire("change");
+  await settle();
+  assert.equal(chrome.__data.pnCrossPageHighlight, false);
+
+  for (const listener of chrome.storage.onChanged.listeners) {
+    listener({ pnCrossPageHighlight: { newValue: true } }, "local");
+  }
+  await settle();
+  assert.equal(toggle.checked, true);
+});

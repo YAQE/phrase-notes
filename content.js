@@ -122,7 +122,16 @@
       "cs.q_translate_open": "Translate or look up in Google Translate",
       "cs.q_translate_attach": "Attach translation link to this note",
       "cs.q_open_site": "Search on {site} in a new tab",
-      "cs.q_attach_site": "Attach {site} search link to this note"
+      "cs.q_attach_site": "Attach {site} search link to this note",
+      "cs.recall_badge": "🔁 Saved note",
+      "cs.recall_from": "From: {source}",
+      "cs.recall_from_generic": "Saved on another page",
+      "cs.recall_edit": "✏️ Edit note",
+      "cs.recall_empty": "Highlighted previously without a written note. Click Edit to add one.",
+      "cs.recall_pill": "📌 Saved Note",
+      "cs.recall_pill_title": "View your previously saved note for this text",
+      "cs.recall_dock_tag": "🔁 From another page",
+      "cs.recall_open_source": "Open original page"
     },
     tr: {
       "cs.pdf_banner": "📕 Bu PDF'i Phrase Notes çalışma alanında aç (not ve link ekle)",
@@ -216,7 +225,16 @@
       "cs.q_translate_open": "Google Çeviri'de çevir / sözlükte bak",
       "cs.q_translate_attach": "Çeviri linkini bu nota ekle",
       "cs.q_open_site": "{site} üzerinde yeni sekmede ara",
-      "cs.q_attach_site": "{site} arama linkini bu nota ekle"
+      "cs.q_attach_site": "{site} arama linkini bu nota ekle",
+      "cs.recall_badge": "🔁 Önceki notun",
+      "cs.recall_from": "Kaynak: {source}",
+      "cs.recall_from_generic": "Başka sayfadan kayıtlı",
+      "cs.recall_edit": "✏️ Notu düzenle",
+      "cs.recall_empty": "Daha önce not yazmadan vurgulanmış. Not eklemek için Düzenle'ye tıkla.",
+      "cs.recall_pill": "📌 Önceki Not",
+      "cs.recall_pill_title": "Bu ifade için daha önce aldığın notu görüntüle",
+      "cs.recall_dock_tag": "🔁 Başka sayfadan",
+      "cs.recall_open_source": "Orijinal sayfayı aç"
     }
   };
 
@@ -420,6 +438,11 @@
     }
     mark.pn-highlight.pn-flash-focus {
       box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.55) !important;
+    }
+    mark.pn-highlight.pn-cross-page,
+    mark.pn-highlight[data-pn-cross-page="true"] {
+      border-bottom-style: dashed !important;
+      border-bottom-width: 2px !important;
     }
   `;
   (document.head || document.documentElement).appendChild(pageStyle);
@@ -648,6 +671,15 @@
         background: var(--pn-bg-muted);
         color: var(--pn-accent-text);
       }
+      .pill-action-btn.is-recall {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        border: 1px solid var(--pn-accent-border);
+      }
+      .pill-action-btn.is-recall:hover {
+        background: var(--pn-accent);
+        color: var(--pn-btn-text);
+      }
       .pill-scholar-btn {
         padding: 4px 7px;
         font-size: 13px;
@@ -683,6 +715,38 @@
         padding: 11px 13px;
         box-shadow: var(--pn-shadow);
         animation: pn-pop 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .hover-card.is-cross-page {
+        border-top: 3px solid var(--pn-accent);
+      }
+      .hover-origin {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 7px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--pn-border);
+        font-size: 11px;
+        color: var(--pn-text-sub);
+      }
+      .hover-origin-badge {
+        font-weight: 700;
+        color: var(--pn-accent-text);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .hover-origin-source {
+        color: var(--pn-text-muted);
+        text-decoration: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      a.hover-origin-source:hover {
+        color: var(--pn-accent-text);
+        text-decoration: underline;
       }
       .hover-top {
         display: flex;
@@ -878,6 +942,7 @@
         align-items: center;
         gap: 2px;
         flex-shrink: 0;
+        margin-left: auto;
       }
       .icon-btn {
         background: transparent;
@@ -988,6 +1053,105 @@
         background: var(--pn-bg-muted);
         color: var(--pn-text-muted);
         font-weight: 600;
+      }
+      .recall-badge {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        border: 1px solid var(--pn-accent-border);
+      }
+      .recall-view {
+        display: grid;
+        gap: 8px;
+      }
+      .recall-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .recall-date {
+        font-size: 10.5px;
+        color: var(--pn-text-muted);
+        white-space: nowrap;
+      }
+      .recall-meaning {
+        background: var(--pn-bg-sub);
+        border: 1px solid var(--pn-border);
+        border-radius: 9px;
+        padding: 10px 12px;
+        font-size: 13px;
+        line-height: 1.5;
+        font-weight: 500;
+        color: var(--pn-text);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .recall-meaning.is-empty {
+        color: var(--pn-text-muted);
+        font-style: italic;
+        font-weight: 400;
+      }
+      .recall-example {
+        margin: 0;
+        padding: 6px 10px;
+        border-left: 2px solid var(--pn-border-strong);
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--pn-text-muted);
+        font-style: italic;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .recall-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .recall-origin,
+      .popup-origin-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 9px;
+        border-radius: 8px;
+        background: var(--pn-bg-sub);
+        border: 1px solid var(--pn-border);
+        font-size: 11px;
+        color: var(--pn-text-sub);
+      }
+      .recall-origin-label {
+        font-weight: 600;
+        color: var(--pn-text-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .recall-origin-link {
+        color: var(--pn-accent-text);
+        text-decoration: none;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      a.recall-origin-link:hover {
+        text-decoration: underline;
+      }
+      .recall-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        padding-top: 2px;
+      }
+      .dock-card-origin {
+        font-size: 10.5px;
+        color: var(--pn-accent-text);
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .links-drawer-toggle {
         justify-self: start;
@@ -1607,7 +1771,7 @@
       </div>
       <span class="pill-divider" aria-hidden="true"></span>
       <button id="pill-note-btn" type="button" class="pill-action-btn" title="Add or edit note" data-i18n-title="cs.pill_note_title">
-        <span data-i18n="cs.pill_note">✏️ Note</span>
+        <span id="pill-note-label" data-i18n="cs.pill_note">✏️ Note</span>
         <span id="trigger-dot" class="pill-saved-dot" hidden></span>
       </button>
       <button id="pill-link-btn" type="button" class="pill-action-btn" title="Add link" data-i18n-title="cs.add_link">
@@ -1624,6 +1788,7 @@
 
     <!-- HOVER CARD -->
     <div id="hover-card" class="hover-card" role="tooltip" hidden>
+      <div id="hover-origin" class="hover-origin" hidden></div>
       <div class="hover-top">
         <span id="hover-tag" class="hover-tag">
           <span id="hover-dot" class="hover-tag-dot"></span>
@@ -1670,6 +1835,7 @@
             <div class="phrase-quote-badges">
               <span id="phrase-meta" class="badge phrase-meta-badge"></span>
               <span id="para-badge" class="badge" hidden data-i18n="cs.para_badge">¶ Paragraph</span>
+              <span id="recall-badge" class="badge recall-badge" hidden data-i18n="cs.recall_badge">🔁 Saved note</span>
               <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
             </div>
             <div class="phrase-quote-actions">
@@ -1678,11 +1844,28 @@
             </div>
           </div>
         </div>
+        <div id="recall-view" class="recall-view" hidden>
+          <div id="recall-meta-row" class="recall-meta-row">
+            <span class="hover-tag">
+              <span id="recall-dot" class="hover-tag-dot"></span>
+              <span id="recall-category">Note</span>
+            </span>
+            <span id="recall-date" class="recall-date" hidden></span>
+          </div>
+          <div id="recall-meaning" class="recall-meaning"></div>
+          <p id="recall-example" class="recall-example" hidden></p>
+          <div id="recall-links" class="recall-links" hidden></div>
+          <div id="recall-origin" class="recall-origin" hidden></div>
+          <div class="recall-footer">
+            <button id="recall-edit-btn" type="button" class="primary recall-edit-btn" data-i18n="cs.recall_edit">✏️ Edit note</button>
+          </div>
+        </div>
         <form id="note-form">
           <input type="hidden" name="category" value="Ders Notu">
           <input type="hidden" name="example" value="">
           <input id="popup-link-title" type="hidden" value="">
 
+          <div id="popup-origin-banner" class="popup-origin-banner" hidden></div>
           <textarea name="meaning" rows="2" aria-label="Note" placeholder="Your note... (Ctrl+Enter to save · Esc to close)" data-i18n-aria="cs.note_aria" data-i18n-placeholder="cs.note_placeholder"></textarea>
 
           <div id="quick-research-row" class="quick-research-row" aria-label="Quick search" data-i18n-aria="cs.quick_aria">
@@ -1782,12 +1965,14 @@
   const triggerDot = shadow.getElementById("trigger-dot");
   const pillColorDots = Array.from(shadow.querySelectorAll(".pill-color-dot"));
   const pillNoteBtn = shadow.getElementById("pill-note-btn");
+  const pillNoteLabel = shadow.getElementById("pill-note-label");
   const pillLinkBtn = shadow.getElementById("pill-link-btn");
   const pillResearchGroup = shadow.getElementById("pill-research-group");
   let pillScholarBtn = shadow.getElementById("pill-scholar-btn");
   const pillFeedback = shadow.getElementById("pill-feedback");
 
   const hoverCard = shadow.getElementById("hover-card");
+  const hoverOrigin = shadow.getElementById("hover-origin");
   const hoverDot = shadow.getElementById("hover-dot");
   const hoverCategory = shadow.getElementById("hover-category");
   const hoverMeaning = shadow.getElementById("hover-meaning");
@@ -1800,6 +1985,9 @@
 
   const popupEl = shadow.getElementById("popup");
   const popupTopBar = shadow.getElementById("popup-top-bar");
+  const colorPickerEl = shadow.querySelector(".color-picker");
+  const categoryChipsEl = shadow.getElementById("category-chips");
+  const recallBadge = shadow.getElementById("recall-badge");
   const savedBadge = shadow.getElementById("saved-badge");
   const openDockBtn = shadow.getElementById("open-dock-btn");
   const openAllBtn = shadow.getElementById("open-all");
@@ -1808,7 +1996,17 @@
   const phraseMeta = shadow.getElementById("phrase-meta");
   const copyPhraseBtn = shadow.getElementById("copy-phrase-btn");
   const phraseToggleBtn = shadow.getElementById("phrase-toggle-btn");
+  const recallView = shadow.getElementById("recall-view");
+  const recallDot = shadow.getElementById("recall-dot");
+  const recallCategory = shadow.getElementById("recall-category");
+  const recallDate = shadow.getElementById("recall-date");
+  const recallMeaning = shadow.getElementById("recall-meaning");
+  const recallExample = shadow.getElementById("recall-example");
+  const recallLinks = shadow.getElementById("recall-links");
+  const recallOrigin = shadow.getElementById("recall-origin");
+  const recallEditBtn = shadow.getElementById("recall-edit-btn");
   const form = shadow.getElementById("note-form");
+  const popupOriginBanner = shadow.getElementById("popup-origin-banner");
   const meaningInput = form.elements.meaning;
   const exampleInput = form.elements.example;
   const categorySelect = form.elements.category;
@@ -1847,8 +2045,12 @@
     triggerDot,
     pillFeedback,
     hoverCard,
+    hoverOrigin,
     popupEl,
     paraBadge,
+    recallBadge,
+    recallView,
+    popupOriginBanner,
     savedBadge,
     phraseToggleBtn,
     linksDrawer,
@@ -1901,6 +2103,12 @@
   const PARA_MIN_CHARS = 40;
   const PARA_MAX_CHARS = 4000;
   let paraEnabled = true;
+  let crossPageEnabled = true;
+  const MAX_CROSS_PAGE_MARKS_PER_NOTE = 40;
+  let isApplyingHighlights = false;
+  let highlightMutationTimer = null;
+  let lastObservedUrl = location.href;
+  let popupViewMode = "edit";
   let paraTargetEl = null;
   let paraTargetText = "";
   let paraTargetRtl = false;
@@ -2186,6 +2394,7 @@
     if (phraseMeta && currentPhrase) {
       phraseMeta.textContent = formatPhraseMeta(currentPhrase);
     }
+    syncPillActiveState();
     updateParaBtnState();
   }
   applyStaticI18n();
@@ -2401,6 +2610,66 @@
     return (text || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
   }
 
+  function normalizePhraseAscii(text) {
+    return (text || "").trim().replace(/\s+/g, " ").toLowerCase();
+  }
+
+  function normalizeSourceUrl(url) {
+    return typeof url === "string" ? url.split("#")[0].trim() : "";
+  }
+
+  function getCurrentPageSourceKey() {
+    if (isDashboardPage) {
+      const docTitle = getActiveDocumentTitle();
+      return docTitle ? "pdf://" + docTitle : "";
+    }
+    return normalizeSourceUrl(location.href);
+  }
+
+  function isCrossPageNote(note) {
+    if (!note) return false;
+    const noteSrc = normalizeSourceUrl(note.source);
+    const currentSrc = getCurrentPageSourceKey();
+    if (!currentSrc) return false;
+    if (!noteSrc) return !isDashboardPage;
+    return noteSrc !== currentSrc;
+  }
+
+  function formatNoteOrigin(note) {
+    const rawSource = typeof note?.source === "string" ? note.source.trim() : "";
+    const rawTitle = typeof note?.pageTitle === "string" ? note.pageTitle.trim() : "";
+    if (rawSource.startsWith("pdf://")) {
+      const pdfName = rawSource.slice(6).trim();
+      const base = rawTitle || pdfName || T("cs.recall_from_generic");
+      return {
+        label: note?.pdfPage ? `${base} (${T("cs.page_n", { n: note.pdfPage })})` : base,
+        href: null,
+        isPdf: true,
+        pageNum: note?.pdfPage || null
+      };
+    }
+    if (/^https?:\/\//i.test(rawSource)) {
+      let hostLabel = "";
+      try {
+        hostLabel = new URL(rawSource).hostname.replace(/^www\./, "");
+      } catch {
+        hostLabel = "";
+      }
+      return {
+        label: rawTitle || hostLabel || rawSource,
+        href: rawSource,
+        isPdf: false,
+        pageNum: null
+      };
+    }
+    return {
+      label: rawTitle || T("cs.recall_from_generic"),
+      href: null,
+      isPdf: false,
+      pageNum: null
+    };
+  }
+
   function renderPopupLinks() {
     popupLinksList.replaceChildren();
     if (!currentLinks.length) {
@@ -2470,15 +2739,24 @@
     });
   });
 
-  function createMarkElement(key, color) {
+  function createMarkElement(key, color, isCrossPage = false) {
     const cKey = COLORS[color] ? color : "blue";
     const c = COLORS[cKey];
     const mark = document.createElement("mark");
-    mark.className = "pn-highlight";
+    mark.className = isCrossPage ? "pn-highlight pn-cross-page" : "pn-highlight";
+    mark.classList.add("pn-highlight");
     mark.dataset.pnKey = key;
     mark.dataset.pnColor = cKey;
+    if (isCrossPage) {
+      mark.classList.add("pn-cross-page");
+      mark.dataset.pnCrossPage = "true";
+    }
     mark.style.setProperty("background-color", c.bg, "important");
-    mark.style.setProperty("border-bottom", `2.5px solid ${c.border}`, "important");
+    mark.style.setProperty(
+      "border-bottom",
+      isCrossPage ? `2px dashed ${c.border}` : `2.5px solid ${c.border}`,
+      "important"
+    );
     mark.style.setProperty("color", "inherit", "important");
     mark.style.setProperty("padding", "1px 2px", "important");
     mark.style.setProperty("border-radius", "3px", "important");
@@ -2578,7 +2856,7 @@
     return { pageNumber, rects: pctRects };
   }
 
-  function paintRangeDirectly(range, key, color) {
+  function paintRangeDirectly(range, key, color, isCrossPage = false) {
     if (!range) return false;
     try {
       const common = range.commonAncestorContainer;
@@ -2593,13 +2871,23 @@
           const c = COLORS[cKey];
           existingMark.dataset.pnKey = key;
           existingMark.dataset.pnColor = cKey;
+          existingMark.classList.toggle("pn-cross-page", isCrossPage);
+          if (isCrossPage) {
+            existingMark.dataset.pnCrossPage = "true";
+          } else {
+            delete existingMark.dataset.pnCrossPage;
+          }
           existingMark.style.setProperty("background-color", c.bg, "important");
-          existingMark.style.setProperty("border-bottom", `2.5px solid ${c.border}`, "important");
+          existingMark.style.setProperty(
+            "border-bottom",
+            isCrossPage ? `2px dashed ${c.border}` : `2.5px solid ${c.border}`,
+            "important"
+          );
           return true;
         }
         const matchNode = textNode.splitText(range.startOffset);
         matchNode.splitText(range.endOffset - range.startOffset);
-        const mark = createMarkElement(key, color);
+        const mark = createMarkElement(key, color, isCrossPage);
         matchNode.parentNode.insertBefore(mark, matchNode);
         mark.appendChild(matchNode);
         return true;
@@ -2647,11 +2935,21 @@
           const c = COLORS[cKey];
           existingMark.dataset.pnKey = key;
           existingMark.dataset.pnColor = cKey;
+          existingMark.classList.toggle("pn-cross-page", isCrossPage);
+          if (isCrossPage) {
+            existingMark.dataset.pnCrossPage = "true";
+          } else {
+            delete existingMark.dataset.pnCrossPage;
+          }
           existingMark.style.setProperty("background-color", c.bg, "important");
-          existingMark.style.setProperty("border-bottom", `2.5px solid ${c.border}`, "important");
+          existingMark.style.setProperty(
+            "border-bottom",
+            isCrossPage ? `2px dashed ${c.border}` : `2.5px solid ${c.border}`,
+            "important"
+          );
           wrappedAny = true;
         } else if (targetNode.parentNode) {
-          const mark = createMarkElement(key, color);
+          const mark = createMarkElement(key, color, isCrossPage);
           targetNode.parentNode.insertBefore(mark, targetNode);
           mark.appendChild(targetNode);
           wrappedAny = true;
@@ -2668,9 +2966,15 @@
     const c = COLORS[cKey];
     const marks = document.querySelectorAll(`.pn-highlight[data-pn-key="${cssEscape(key)}"]`);
     marks.forEach((mark) => {
+      const isCross =
+        mark.classList.contains("pn-cross-page") || mark.dataset.pnCrossPage === "true";
       mark.dataset.pnColor = cKey;
       mark.style.setProperty("background-color", c.bg, "important");
-      mark.style.setProperty("border-bottom", `2.5px solid ${c.border}`, "important");
+      mark.style.setProperty(
+        "border-bottom",
+        isCross ? `2px dashed ${c.border}` : `2.5px solid ${c.border}`,
+        "important"
+      );
     });
     return marks.length > 0;
   }
@@ -2732,6 +3036,7 @@
         renderQuickResearchButtons();
       }
       paraEnabled = all.pnParaBtn !== false;
+      crossPageEnabled = all.pnCrossPageHighlight !== false;
       if (!paraEnabled) {
         hideParaBtn();
       }
@@ -2746,165 +3051,248 @@
   }
 
   function findExistingNoteInCache(phrase) {
-    const target = normalizePhrase(phrase);
-    if (!target) return null;
+    const targetTr = normalizePhrase(phrase);
+    const targetAscii = normalizePhraseAscii(phrase);
+    if (!targetTr && !targetAscii) return null;
     const matches = Object.entries(notesCache)
-      .filter(([, val]) => normalizePhrase(val.phrase) === target)
+      .filter(([, val]) => {
+        const valTr = normalizePhrase(val.phrase);
+        const valAscii = normalizePhraseAscii(val.phrase);
+        return valTr === targetTr || valAscii === targetAscii;
+      })
       .sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
     return matches.length ? { key: matches[0][0], note: matches[0][1] } : null;
   }
 
   function syncExistingDOMMarks(scopeRoot = document) {
-    const existingKeysOnPage = new Set();
+    const paintedCounts = new Map();
     const marks = scopeRoot.querySelectorAll("mark.pn-highlight");
     marks.forEach((mark) => {
       const key = mark.dataset.pnKey;
       const note = key ? notesCache[key] : null;
-      if (!note) {
+      const cross = note ? isCrossPageNote(note) : false;
+      if (!note || (!crossPageEnabled && cross)) {
         const parent = mark.parentNode;
         if (parent) {
           while (mark.firstChild) {
             parent.insertBefore(mark.firstChild, mark);
           }
           parent.removeChild(mark);
-          parent.normalize();
+          if (typeof parent.normalize === "function") parent.normalize();
         }
       } else {
-        existingKeysOnPage.add(key);
+        paintedCounts.set(key, (paintedCounts.get(key) || 0) + 1);
         const cKey = COLORS[note.color] ? note.color : "blue";
         const c = COLORS[cKey];
         mark.dataset.pnColor = cKey;
+        mark.classList.toggle("pn-cross-page", cross);
+        if (cross) {
+          mark.dataset.pnCrossPage = "true";
+        } else {
+          delete mark.dataset.pnCrossPage;
+        }
         mark.style.setProperty("background-color", c.bg, "important");
-        mark.style.setProperty("border-bottom", `2.5px solid ${c.border}`, "important");
+        mark.style.setProperty(
+          "border-bottom",
+          cross ? `2px dashed ${c.border}` : `2.5px solid ${c.border}`,
+          "important"
+        );
       }
     });
-    return existingKeysOnPage;
+    return paintedCounts;
   }
 
   function escapeRegex(str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  function buildPhraseRegex(rawPhrase, strictBoundary = true) {
+    const trimmed = String(rawPhrase || "").trim();
+    if (!trimmed) return null;
+    const pattern = trimmed.split(/\s+/).map(escapeRegex).join("\\s+");
+    if (!strictBoundary) {
+      try {
+        return new RegExp(pattern, "i");
+      } catch {
+        return null;
+      }
+    }
+    try {
+      const startsAlphaNum = /^[\p{L}\p{N}]/u.test(trimmed);
+      const endsAlphaNum = /[\p{L}\p{N}]$/u.test(trimmed);
+      const prefix = startsAlphaNum ? "(?<![\\p{L}\\p{N}])" : "";
+      const suffix = endsAlphaNum ? "(?![\\p{L}\\p{N}])" : "";
+      return new RegExp(prefix + pattern + suffix, "iu");
+    } catch {
+      try {
+        return new RegExp(pattern, "i");
+      } catch {
+        return null;
+      }
+    }
+  }
+
   function applyDOMHighlights() {
-    if (isDashboardPage) {
-      window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
-    }
-
-    const rootContainer = isDashboardPage
-      ? document.getElementById("paper-body")
-      : document.body;
-    if (!rootContainer) {
-      updateMiniDockUI();
-      return;
-    }
-
-    const alreadyPaintedKeys = syncExistingDOMMarks(rootContainer);
-
-    const entries = Object.entries(notesCache)
-      .filter(([key, note]) => !alreadyPaintedKeys.has(key) && note.phrase && note.phrase.trim().length >= 2)
-      .sort(([, a], [, b]) => b.phrase.length - a.phrase.length);
-
-    if (entries.length) {
-      const walker = document.createTreeWalker(rootContainer, NodeFilter.SHOW_TEXT, {
-        acceptNode(node) {
-          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-          const parent = node.parentElement;
-          if (!parent) return NodeFilter.FILTER_REJECT;
-          if (parent.closest("mark.pn-highlight")) return NodeFilter.FILTER_REJECT;
-          const tag = parent.tagName;
-          if (
-            tag === "SCRIPT" ||
-            tag === "STYLE" ||
-            tag === "NOSCRIPT" ||
-            tag === "TEXTAREA" ||
-            tag === "INPUT" ||
-            tag === "MARK" ||
-            parent.isContentEditable ||
-            host.contains(parent)
-          ) {
-            return NodeFilter.FILTER_REJECT;
-          }
-          return NodeFilter.FILTER_ACCEPT;
-        }
-      });
-
-      const textNodes = [];
-      let current;
-      while ((current = walker.nextNode())) {
-        textNodes.push(current);
+    if (isApplyingHighlights) return;
+    isApplyingHighlights = true;
+    try {
+      if (isDashboardPage) {
+        window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
       }
 
-      for (const [key, note] of entries) {
-        const rawPhrase = note.phrase.trim();
-        if (!rawPhrase) continue;
-        const pattern = rawPhrase
-          .split(/\s+/)
-          .map(escapeRegex)
-          .join("\\s+");
-        let regex;
-        try {
-          regex = new RegExp(pattern, "i");
-        } catch {
-          continue;
+      const rootContainer = isDashboardPage
+        ? document.getElementById("paper-body")
+        : document.body;
+      if (!rootContainer) {
+        updateMiniDockUI();
+        return;
+      }
+
+      const paintedCounts = syncExistingDOMMarks(rootContainer);
+
+      const entries = Object.entries(notesCache)
+        .filter(([, note]) => {
+          if (!note.phrase || note.phrase.trim().length < 2) return false;
+          if (!crossPageEnabled && isCrossPageNote(note)) return false;
+          return true;
+        })
+        .sort(([, a], [, b]) => b.phrase.length - a.phrase.length);
+
+      if (entries.length) {
+        const walker = document.createTreeWalker(rootContainer, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            const parent = node.parentElement;
+            if (!parent) return NodeFilter.FILTER_REJECT;
+            if (typeof parent.closest === "function") {
+              if (parent.closest("mark.pn-highlight") || parent.closest("svg")) {
+                return NodeFilter.FILTER_REJECT;
+              }
+            }
+            const tag = parent.tagName;
+            if (
+              tag === "SCRIPT" ||
+              tag === "STYLE" ||
+              tag === "NOSCRIPT" ||
+              tag === "TEXTAREA" ||
+              tag === "INPUT" ||
+              tag === "SELECT" ||
+              tag === "OPTION" ||
+              tag === "MARK" ||
+              parent.isContentEditable ||
+              host.contains(parent)
+            ) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+
+        const textNodes = [];
+        let current;
+        while ((current = walker.nextNode())) {
+          textNodes.push(current);
         }
 
-        const color = COLORS[note.color] ? note.color : "blue";
-        let matched = false;
+        const prefilterText = textNodes.map((n) => n.nodeValue || "").join("");
 
-        for (let i = 0; i < textNodes.length; i++) {
-          const node = textNodes[i];
-          if (!node.parentNode || node.parentElement?.closest("mark.pn-highlight")) continue;
-          const match = regex.exec(node.nodeValue);
-          if (!match || match[0].length === 0) continue;
+        for (const [key, note] of entries) {
+          const rawPhrase = note.phrase.trim();
+          if (!rawPhrase) continue;
 
-          try {
-            const matchNode = node.splitText(match.index);
-            const afterNode = matchNode.splitText(match[0].length);
-            const mark = createMarkElement(key, color);
-            matchNode.parentNode.insertBefore(mark, matchNode);
-            mark.appendChild(matchNode);
+          const crossPage = isCrossPageNote(note);
+          let existingCount = paintedCounts.get(key) || 0;
+          if (crossPage && existingCount >= MAX_CROSS_PAGE_MARKS_PER_NOTE) continue;
+          if (!crossPage && existingCount > 0) continue;
 
-            textNodes.splice(i + 1, 0, afterNode);
-            matched = true;
-          } catch {
-            // Karmaşık DOM düğümü hatalarını atla
-          }
-        }
+          const loosePre = buildPhraseRegex(rawPhrase, false);
+          if (!loosePre || !loosePre.test(prefilterText)) continue;
 
-        if (!matched) {
-          let fullText = "";
-          const segments = [];
-          for (const node of textNodes) {
-            if (!node.parentNode || node.parentElement?.closest("mark.pn-highlight")) continue;
-            const start = fullText.length;
-            const val = node.nodeValue;
-            fullText += val;
-            segments.push({ node, start, end: fullText.length });
+          const useStrict = crossPage || (rawPhrase.length <= 40 && !/\s/.test(rawPhrase));
+          let regex = buildPhraseRegex(rawPhrase, useStrict);
+          if (!regex) continue;
+          if (!regex.test(prefilterText)) {
+            if (!crossPage && useStrict) {
+              regex = loosePre;
+            } else {
+              continue;
+            }
           }
 
-          const crossMatch = regex.exec(fullText);
-          if (crossMatch && crossMatch[0].length > 0) {
-            const matchStart = crossMatch.index;
-            const matchEnd = matchStart + crossMatch[0].length;
-            const startSeg = segments.find((s) => matchStart >= s.start && matchStart < s.end);
-            const endSeg = segments.find((s) => matchEnd > s.start && matchEnd <= s.end);
-            if (startSeg && endSeg) {
-              try {
-                const range = document.createRange();
-                range.setStart(startSeg.node, matchStart - startSeg.start);
-                range.setEnd(endSeg.node, matchEnd - endSeg.start);
-                paintRangeDirectly(range, key, color);
-              } catch {
-                // Range hatalarını atla
+          const color = COLORS[note.color] ? note.color : "blue";
+          let matched = false;
+
+          for (let i = 0; i < textNodes.length; i++) {
+            const node = textNodes[i];
+            if (
+              !node.parentNode ||
+              (typeof node.parentElement?.closest === "function" &&
+                node.parentElement.closest("mark.pn-highlight"))
+            ) {
+              continue;
+            }
+            const match = regex.exec(node.nodeValue);
+            if (!match || match[0].length === 0) continue;
+
+            try {
+              const matchNode = node.splitText(match.index);
+              const afterNode = matchNode.splitText(match[0].length);
+              const mark = createMarkElement(key, color, crossPage);
+              matchNode.parentNode.insertBefore(mark, matchNode);
+              mark.appendChild(matchNode);
+
+              textNodes.splice(i + 1, 0, afterNode);
+              matched = true;
+              existingCount += 1;
+              if (crossPage && existingCount >= MAX_CROSS_PAGE_MARKS_PER_NOTE) break;
+            } catch {
+              // Karmaşık DOM düğümü hatalarını atla
+            }
+          }
+
+          if (!matched && existingCount === 0 && typeof document.createRange === "function") {
+            let fullText = "";
+            const segments = [];
+            for (const node of textNodes) {
+              if (
+                !node.parentNode ||
+                (typeof node.parentElement?.closest === "function" &&
+                  node.parentElement.closest("mark.pn-highlight"))
+              ) {
+                continue;
+              }
+              const start = fullText.length;
+              const val = node.nodeValue;
+              fullText += val;
+              segments.push({ node, start, end: fullText.length });
+            }
+
+            const crossMatch = regex.exec(fullText);
+            if (crossMatch && crossMatch[0].length > 0) {
+              const matchStart = crossMatch.index;
+              const matchEnd = matchStart + crossMatch[0].length;
+              const startSeg = segments.find((s) => matchStart >= s.start && matchStart < s.end);
+              const endSeg = segments.find((s) => matchEnd > s.start && matchEnd <= s.end);
+              if (startSeg && endSeg) {
+                try {
+                  const range = document.createRange();
+                  range.setStart(startSeg.node, matchStart - startSeg.start);
+                  range.setEnd(endSeg.node, matchEnd - endSeg.start);
+                  paintRangeDirectly(range, key, color, crossPage);
+                } catch {
+                  // Range hatalarını atla
+                }
               }
             }
           }
         }
       }
-    }
 
-    updateMiniDockUI();
-    updateParaBtnState();
+      updateMiniDockUI();
+      updateParaBtnState();
+    } finally {
+      isApplyingHighlights = false;
+    }
   }
 
   function getPageNotesEntries() {
@@ -3025,6 +3413,14 @@
         meaningEl.className = "dock-card-meaning";
         meaningEl.textContent = note.meaning;
         card.append(meaningEl);
+      }
+
+      if (activeDockTab === "page" && isCrossPageNote(note)) {
+        const origin = formatNoteOrigin(note);
+        const originEl = document.createElement("div");
+        originEl.className = "dock-card-origin";
+        originEl.textContent = `🔁 ${origin.label}`;
+        card.append(originEl);
       }
 
       const links = sanitizeLinksArray(note.links);
@@ -3317,6 +3713,8 @@
     pendingParagraphEl = null;
     hideParaBtn(false);
     if (paraBadge) paraBadge.hidden = true;
+    if (recallBadge) recallBadge.hidden = true;
+    setPopupViewMode("edit");
     statusEl.textContent = "";
     statusEl.classList.remove("error", "info");
     if (focusBeforePopup && typeof focusBeforePopup.focus === "function" && focusBeforePopup.isConnected !== false) {
@@ -3425,6 +3823,14 @@
 
   function syncPillActiveState() {
     triggerDot.hidden = !existingKey;
+    const isRecall = Boolean(existingKey && existingNote && isCrossPageNote(existingNote));
+    if (pillNoteLabel) {
+      pillNoteLabel.textContent = T(isRecall ? "cs.recall_pill" : "cs.pill_note");
+    }
+    if (pillNoteBtn) {
+      pillNoteBtn.title = T(isRecall ? "cs.recall_pill_title" : "cs.pill_note_title");
+      pillNoteBtn.classList.toggle("is-recall", isRecall);
+    }
     const activeColor = existingNote?.color || selectedColor;
     for (const dot of pillColorDots) {
       dot.classList.toggle("active", Boolean(existingKey) && dot.dataset.pillColor === activeColor);
@@ -3548,7 +3954,62 @@
     }
   }
 
-  function openPopupForNote(key, note, anchorRect, focusMode = "meaning") {
+  function renderOriginElement(containerEl, note, compact = false) {
+    if (!containerEl || !note) return;
+    containerEl.replaceChildren();
+    const origin = formatNoteOrigin(note);
+    if (compact) {
+      const badge = document.createElement("span");
+      badge.className = "hover-origin-badge";
+      badge.textContent = T("cs.recall_badge");
+      let srcEl;
+      if (origin.href) {
+        srcEl = document.createElement("a");
+        srcEl.className = "hover-origin-source";
+        srcEl.href = origin.href;
+        srcEl.target = "_blank";
+        srcEl.rel = "noopener noreferrer";
+        srcEl.title = origin.href;
+        srcEl.textContent = `${origin.label} ↗`;
+      } else {
+        srcEl = document.createElement("span");
+        srcEl.className = "hover-origin-source";
+        srcEl.textContent = origin.label;
+      }
+      containerEl.append(badge, srcEl);
+      return;
+    }
+
+    const labelEl = document.createElement("span");
+    labelEl.className = "recall-origin-label";
+    labelEl.textContent = T("cs.recall_from", { source: "" }).trim();
+    let valueEl;
+    if (origin.href) {
+      valueEl = document.createElement("a");
+      valueEl.className = "recall-origin-link";
+      valueEl.href = origin.href;
+      valueEl.target = "_blank";
+      valueEl.rel = "noopener noreferrer";
+      valueEl.title = T("cs.recall_open_source");
+      valueEl.textContent = `${origin.label} ↗`;
+    } else {
+      valueEl = document.createElement("span");
+      valueEl.className = "recall-origin-link";
+      valueEl.textContent = origin.label;
+    }
+    containerEl.append(labelEl, valueEl);
+  }
+
+  function setPopupViewMode(mode) {
+    const isRecall = mode === "recall";
+    popupViewMode = isRecall ? "recall" : "edit";
+    if (recallView) recallView.hidden = !isRecall;
+    form.hidden = isRecall;
+    if (colorPickerEl) colorPickerEl.hidden = isRecall;
+    if (categoryChipsEl) categoryChipsEl.hidden = isRecall;
+  }
+
+  function openPopupForNote(key, note, anchorRect, focusMode = "meaning", options = {}) {
     existingKey = key;
     existingNote = note;
     currentPhrase = note?.phrase ?? currentPhrase;
@@ -3561,6 +4022,82 @@
     }
     if (document.activeElement && document.activeElement !== document.body) {
       focusBeforePopup = document.activeElement;
+    }
+
+    const crossPage = Boolean(key && note && isCrossPageNote(note));
+    if (recallBadge) {
+      recallBadge.hidden = !crossPage;
+    }
+
+    if (recallView) {
+      const colorObj = COLORS[note?.color] || COLORS.blue;
+      if (recallDot) recallDot.style.background = colorObj.dot;
+      if (recallCategory) {
+        recallCategory.textContent =
+          categoryLabel(note?.category) +
+          (note?.pdfPage ? ` • ${T("cs.page_n", { n: note.pdfPage })}` : "");
+      }
+      if (recallDate) {
+        if (note?.createdAt) {
+          try {
+            recallDate.textContent = new Date(note.createdAt).toLocaleDateString();
+            recallDate.hidden = false;
+          } catch {
+            recallDate.hidden = true;
+          }
+        } else {
+          recallDate.hidden = true;
+        }
+      }
+      if (recallMeaning) {
+        const hasText = Boolean(note?.meaning && note.meaning.trim());
+        recallMeaning.textContent = hasText ? note.meaning : T("cs.recall_empty");
+        recallMeaning.classList.toggle("is-empty", !hasText);
+      }
+      if (recallExample) {
+        if (note?.example) {
+          recallExample.textContent = "💬 " + note.example;
+          recallExample.hidden = false;
+        } else {
+          recallExample.hidden = true;
+        }
+      }
+      if (recallLinks) {
+        const validLinks = sanitizeLinksArray(note?.links);
+        recallLinks.replaceChildren();
+        if (validLinks.length > 0) {
+          for (const item of validLinks) {
+            const a = document.createElement("a");
+            a.className = "hover-link-chip";
+            a.href = item.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.title = item.url;
+            a.textContent = `🔗 ${item.title} ↗`;
+            recallLinks.append(a);
+          }
+          recallLinks.hidden = false;
+        } else {
+          recallLinks.hidden = true;
+        }
+      }
+      if (recallOrigin) {
+        if (crossPage && note) {
+          renderOriginElement(recallOrigin, note, false);
+          recallOrigin.hidden = false;
+        } else {
+          recallOrigin.hidden = true;
+        }
+      }
+    }
+
+    if (popupOriginBanner) {
+      if (crossPage && note) {
+        renderOriginElement(popupOriginBanner, note, false);
+        popupOriginBanner.hidden = false;
+      } else {
+        popupOriginBanner.hidden = true;
+      }
     }
 
     updatePhrasePreviewUI(currentPhrase);
@@ -3587,6 +4124,13 @@
       statusEl.textContent = T("popup.empty_hint");
     }
 
+    const wantRecall = Boolean(
+      key &&
+        note &&
+        (options.mode === "recall" || (options.mode === "auto" && crossPage))
+    );
+    setPopupViewMode(wantRecall ? "recall" : "edit");
+
     triggerBtn.hidden = true;
     pillFeedback.hidden = true;
     hoverCard.hidden = true;
@@ -3596,18 +4140,20 @@
     updateParaHighlightBox(popupParagraphEl);
     positionFloatingBox(popupEl, currentAnchorRect, 250, 8);
 
-    if (focusMode === "link") {
+    if (wantRecall) {
+      recallEditBtn?.focus();
+    } else if (focusMode === "link") {
       popupLinkUrlInput.focus();
     } else {
       meaningInput.focus();
     }
   }
 
-  async function openPopupFromSelection(focusMode = "meaning") {
+  async function openPopupFromSelection(focusMode = "meaning", options = {}) {
     if (!currentPhrase || !currentAnchorRect) return;
     await refreshNotesCache();
     const match = findExistingNoteInCache(currentPhrase);
-    openPopupForNote(match?.key ?? null, match?.note ?? null, currentAnchorRect, focusMode);
+    openPopupForNote(match?.key ?? null, match?.note ?? null, currentAnchorRect, focusMode, options);
   }
 
   function showHoverCard(markEl) {
@@ -3619,6 +4165,17 @@
     clearTimeout(hoverHideTimer);
     hoveredKey = key;
     currentAnchorRect = markEl.getBoundingClientRect();
+
+    const crossPage = isCrossPageNote(note);
+    hoverCard.classList.toggle("is-cross-page", crossPage);
+    if (hoverOrigin) {
+      if (crossPage) {
+        renderOriginElement(hoverOrigin, note, true);
+        hoverOrigin.hidden = false;
+      } else {
+        hoverOrigin.hidden = true;
+      }
+    }
 
     const colorObj = COLORS[note.color] || COLORS.blue;
     hoverDot.style.background = colorObj.dot;
@@ -3754,7 +4311,8 @@
       if (note) {
         event.preventDefault();
         event.stopPropagation();
-        openPopupForNote(key, note, mark.getBoundingClientRect(), "meaning");
+        const clickMode = isCrossPageNote(note) ? "recall" : "edit";
+        openPopupForNote(key, note, mark.getBoundingClientRect(), "meaning", { mode: clickMode });
         return;
       }
     }
@@ -3973,8 +4531,17 @@
   pillNoteBtn.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    openPopupFromSelection("meaning");
+    openPopupFromSelection("meaning", { mode: "auto" });
   });
+
+  if (recallEditBtn) {
+    recallEditBtn.addEventListener("click", () => {
+      setPopupViewMode("edit");
+      autoResizeMeaningInput();
+      positionFloatingBox(popupEl, currentAnchorRect, 250, 8);
+      meaningInput.focus();
+    });
+  }
 
   pillLinkBtn.addEventListener("click", (event) => {
     event.preventDefault();
@@ -4160,6 +4727,9 @@
           hideParaBtn(false);
         }
       }
+      if (changes.pnCrossPageHighlight) {
+        crossPageEnabled = changes.pnCrossPageHighlight.newValue !== false;
+      }
       if (changes.pnSearchEngines) {
         searchEnginesList = sanitizeSearchEnginesList(changes.pnSearchEngines.newValue);
         renderQuickResearchButtons();
@@ -4172,10 +4742,66 @@
     api.storage.onChanged.addListener(onStorageChanged);
   }
 
+  function scheduleHighlightRefresh(delay = 280) {
+    clearTimeout(highlightMutationTimer);
+    highlightMutationTimer = setTimeout(() => {
+      if (!isContextValid()) return;
+      applyDOMHighlights();
+    }, delay);
+  }
+
+  let highlightObserver = null;
+  if (typeof MutationObserver === "function" && document.body && typeof document.body.nodeType === "number") {
+    highlightObserver = new MutationObserver((mutations) => {
+      if (isApplyingHighlights) return;
+      if (location.href !== lastObservedUrl) {
+        lastObservedUrl = location.href;
+        scheduleHighlightRefresh(160);
+        return;
+      }
+      let hasNewContent = false;
+      for (const m of mutations) {
+        if (!m.addedNodes || !m.addedNodes.length) continue;
+        for (const node of m.addedNodes) {
+          if (node === host || (typeof host.contains === "function" && host.contains(node))) continue;
+          if (isElementNode(node)) {
+            if (node.classList?.contains("pn-highlight")) continue;
+            if (node.tagName === "SCRIPT" || node.tagName === "STYLE") continue;
+            hasNewContent = true;
+            break;
+          } else if (node.nodeType === TEXT_NODE && node.nodeValue && node.nodeValue.trim().length >= 2) {
+            hasNewContent = true;
+            break;
+          }
+        }
+        if (hasNewContent) break;
+      }
+      if (hasNewContent) {
+        scheduleHighlightRefresh(280);
+      }
+    });
+    try {
+      highlightObserver.observe(document.body, { childList: true, subtree: true });
+    } catch {
+      highlightObserver = null;
+    }
+  }
+
+  const onPopState = () => {
+    lastObservedUrl = location.href;
+    scheduleHighlightRefresh(120);
+  };
+  window.addEventListener("popstate", onPopState);
+
   window.__phraseNotesCleanup = () => {
     clearTimeout(hoverHideTimer);
     clearTimeout(pillFeedbackTimer);
     clearTimeout(paraHideTimer);
+    clearTimeout(highlightMutationTimer);
+    if (highlightObserver) {
+      highlightObserver.disconnect();
+      highlightObserver = null;
+    }
     if (paraRaf && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(paraRaf);
       paraRaf = 0;
@@ -4193,6 +4819,7 @@
     document.removeEventListener("mousedown", onMouseDown);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
+    window.removeEventListener("popstate", onPopState);
     window.removeEventListener("mousemove", onWindowDragMove);
     window.removeEventListener("mouseup", onWindowDragEnd);
     window.removeEventListener("phrase-notes:refresh-highlights", onRefreshHighlights);
@@ -4247,8 +4874,25 @@
     buildSmartSearchQuery,
     buildSearchEngineUrl,
     buildQuickResearchLink,
+    hoverCard,
+    hoverOrigin,
+    hoverMeaning,
+    recallView,
+    recallMeaning,
+    recallEditBtn,
+    recallBadge,
+    popupOriginBanner,
+    pillNoteBtn,
+    pillNoteLabel,
     getSearchEngines: () => searchEnginesList,
-    getParaEnabled: () => paraEnabled
+    getParaEnabled: () => paraEnabled,
+    getCrossPageEnabled: () => crossPageEnabled,
+    isCrossPageNote,
+    buildPhraseRegex,
+    applyDOMHighlights,
+    findExistingNoteInCache,
+    setPopupViewMode,
+    showHoverCard
   };
 
   refreshNotesCache().then(applyDOMHighlights);

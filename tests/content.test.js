@@ -123,3 +123,216 @@ test("content.js: uzun metinde #phrase-toggle-btn, #copy-phrase-btn, 5 kategori 
   const smartTranslate = pn.buildSmartSearchQuery(longText, "translate");
   assert.equal(smartTranslate, longText);
 });
+
+test("content.js: isCrossPageNote, findExistingNoteInCache (I2C/Türkçe) ve buildPhraseRegex kelime sınırı", async () => {
+  const chrome = makeChrome({
+    "note:default::i2c": {
+      phrase: "I2C",
+      meaning: "Inter-Integrated Circuit seri haberleşme protokolü",
+      source: "https://page-a.example.com/embedded#intro",
+      pageTitle: "Embedded Basics",
+      color: "yellow",
+      category: "Kelime / İfade",
+      createdAt: 1000,
+      updatedAt: 1000,
+    },
+    "note:default::ist": {
+      phrase: "İstanbul",
+      meaning: "Boğaz şehri",
+      source: "https://page-b.example.com/travel",
+      createdAt: 2000,
+      updatedAt: 2000,
+    },
+  });
+  const ctx = loadScript("content.js", {
+    chrome,
+    location: { search: "", hash: "", href: "https://page-b.example.com/travel#sec2" },
+  });
+  await settle(15);
+  const pn = ctx.__phraseNotes;
+
+  // Türkçe locale I -> ı hatası regresyon testi: "i2c" araması "I2C" notunu bulmalı
+  const foundLower = pn.findExistingNoteInCache("i2c");
+  assert.ok(foundLower && foundLower.key === "note:default::i2c");
+  const foundUpper = pn.findExistingNoteInCache("I2C");
+  assert.ok(foundUpper && foundUpper.key === "note:default::i2c");
+  const foundTr = pn.findExistingNoteInCache("istanbul");
+  assert.ok(foundTr && foundTr.key === "note:default::ist");
+
+  // Başka sayfadan gelen not vs aynı sayfadaki (#hash hariç) not
+  assert.equal(pn.isCrossPageNote(foundLower.note), true);
+  assert.equal(pn.isCrossPageNote(foundTr.note), false);
+  assert.equal(pn.isCrossPageNote({ phrase: "SPI", source: "" }), true);
+
+  // Kelime sınırı doğrulaması
+  const i2cRe = pn.buildPhraseRegex("I2C", true);
+  assert.equal(i2cRe.test("I2C bus"), true);
+  assert.equal(i2cRe.test("use i2c protocol"), true);
+  assert.equal(i2cRe.test("I2C'yi bağlayın"), true);
+  assert.equal(i2cRe.test("(I2C)"), true);
+  assert.equal(i2cRe.test("I2C-bus"), true);
+  assert.equal(i2cRe.test("I2C_SDA"), true);
+  assert.equal(i2cRe.test("SPI2C"), false);
+  assert.equal(i2cRe.test("I2C1"), false);
+
+  const ramRe = pn.buildPhraseRegex("RAM", true);
+  assert.equal(ramRe.test("4GB RAM."), true);
+  assert.equal(ramRe.test("program"), false);
+  assert.equal(ramRe.test("parameter"), false);
+
+  const cppRe = pn.buildPhraseRegex("C++", true);
+  assert.equal(cppRe.test("use C++ today"), true);
+});
+
+test("content.js: applyDOMHighlights başka sayfadaki I2C ifadesini pn-cross-page ile vurgular ve pnCrossPageHighlight=false iken atlar", async () => {
+  const { makeEl } = require("./helpers/env");
+  function makeTextNode(val, parentEl) {
+    const t = {
+      nodeType: 3,
+      nodeValue: val,
+      parentElement: parentEl,
+      parentNode: parentEl,
+      splitText(offset) {
+        const rest = makeTextNode(t.nodeValue.slice(offset), t.parentNode);
+        t.nodeValue = t.nodeValue.slice(0, offset);
+        const idx = t.parentNode.childNodes.indexOf(t);
+        t.parentNode.childNodes.splice(idx + 1, 0, rest);
+        return rest;
+      },
+    };
+    return t;
+  }
+
+  function setupPage(pnCrossPageHighlight = true) {
+    const chrome = makeChrome({
+      pnCrossPageHighlight,
+      "note:default::i2c": {
+        phrase: "I2C",
+        meaning: "2 kablolu senkron seri veri yolu (SDA/SCL)",
+        source: "https://page-a.example.com/i2c-guide",
+        pageTitle: "I2C Guide",
+        color: "yellow",
+        category: "Kelime / İfade",
+        createdAt: 1000,
+        updatedAt: 1000,
+      },
+    });
+    const ctx = loadScript("content.js", {
+      chrome,
+      location: { search: "", hash: "", href: "https://page-b.example.com/sensors" },
+    });
+
+    const para = makeEl("p");
+    para.insertBefore = (newNode, refNode) => {
+      newNode.parentNode = para;
+      newNode.parentElement = para;
+      const idx = para.childNodes.indexOf(refNode);
+      if (idx >= 0) para.childNodes.splice(idx, 0, newNode);
+      else para.childNodes.push(newNode);
+      return newNode;
+    };
+    const tNode = makeTextNode("Bu sensör SPI2C değil I2C haberleşmesi kullanır.", para);
+    para.childNodes.push(tNode);
+
+    const origCreateEl = ctx.document.createElement;
+    ctx.document.createElement = (tag) => {
+      const el = origCreateEl(tag);
+      const origAppendChild = el.appendChild;
+      el.appendChild = (child) => {
+        if (child && child.parentNode && Array.isArray(child.parentNode.childNodes)) {
+          const idx = child.parentNode.childNodes.indexOf(child);
+          if (idx >= 0) child.parentNode.childNodes.splice(idx, 1);
+        }
+        if (child) {
+          child.parentNode = el;
+          child.parentElement = el;
+        }
+        return origAppendChild(child);
+      };
+      return el;
+    };
+
+    ctx.document.createTreeWalker = (_root, _what, filter) => {
+      const nodes = [...para.childNodes].filter(
+        (n) => n.nodeType === 3 && (!filter || filter.acceptNode(n) === 1)
+      );
+      let idx = 0;
+      return {
+        nextNode: () => (idx < nodes.length ? nodes[idx++] : null),
+      };
+    };
+
+    return { ctx, para };
+  }
+
+  // 1) Varsayılan (açık): I2C vurgulanır, SPI2C vurgulanmaz
+  const enabledRun = setupPage(true);
+  await settle(20);
+  enabledRun.ctx.__phraseNotes.applyDOMHighlights();
+  const marks = enabledRun.para.childNodes.filter((n) => n.tagName === "MARK");
+  assert.equal(marks.length, 1);
+  assert.equal(marks[0].dataset.pnKey, "note:default::i2c");
+  assert.equal(marks[0].dataset.pnCrossPage, "true");
+  assert.equal(marks[0].classList.contains("pn-cross-page"), true);
+  assert.equal(marks[0].childNodes[0].nodeValue, "I2C");
+
+  // 2) Kapalı (pnCrossPageHighlight: false): cross-page vurgu yapılmaz
+  const disabledRun = setupPage(false);
+  await settle(20);
+  assert.equal(disabledRun.ctx.__phraseNotes.getCrossPageEnabled(), false);
+  disabledRun.ctx.__phraseNotes.applyDOMHighlights();
+  const marksOff = disabledRun.para.childNodes.filter((n) => n.tagName === "MARK");
+  assert.equal(marksOff.length, 0);
+});
+
+test("content.js: hatırlama popup'ı (recall mode), hover kartı ve düzenle geçişi çalışır", async () => {
+  const note = {
+    phrase: "I2C",
+    meaning: "SDA ve SCL hatlarını kullanan seri iletişim protokolü",
+    example: "Pull-up direnci gerektirir.",
+    links: [{ url: "https://example.com/i2c-spec", title: "I2C Spec" }],
+    source: "https://page-a.example.com/i2c-guide",
+    pageTitle: "I2C Rehberi",
+    color: "green",
+    category: "Kelime / İfade",
+    createdAt: 1700000000000,
+    updatedAt: 1700000000000,
+  };
+  const chrome = makeChrome({
+    "note:default::i2c": note,
+  });
+  const ctx = loadScript("content.js", {
+    chrome,
+    location: { search: "", hash: "", href: "https://page-b.example.com/arduino" },
+  });
+  await settle(20);
+  const pn = ctx.__phraseNotes;
+  const rect = { left: 100, right: 140, top: 100, bottom: 120, width: 40, height: 20 };
+
+  // Recall modunda popup açılınca: form gizli, recallView görünür, önceki not metni gösteriliyor
+  pn.openPopupForNote("note:default::i2c", note, rect, "meaning", { mode: "recall" });
+  assert.equal(pn.popupEl.hidden, false);
+  assert.equal(pn.recallView.hidden, false);
+  assert.equal(pn.form.hidden, true);
+  assert.equal(pn.recallBadge.hidden, false);
+  assert.equal(pn.recallMeaning.textContent, note.meaning);
+
+  // "Düzenle" butonuna tıklanınca edit formuna geçer ve not metni textarea'ya dolar
+  await pn.recallEditBtn.fire("click");
+  assert.equal(pn.recallView.hidden, true);
+  assert.equal(pn.form.hidden, false);
+  assert.equal(pn.meaningInput.value, note.meaning);
+  assert.equal(pn.popupOriginBanner.hidden, false);
+
+  // Hover kartı cross-page mark için kaynak başlığını gösterir
+  pn.popupEl.hidden = true;
+  const fakeMark = {
+    dataset: { pnKey: "note:default::i2c" },
+    getBoundingClientRect: () => rect,
+  };
+  pn.showHoverCard(fakeMark);
+  assert.equal(pn.hoverCard.hidden, false);
+  assert.equal(pn.hoverCard.classList.contains("is-cross-page"), true);
+  assert.equal(pn.hoverOrigin.hidden, false);
+  assert.equal(pn.hoverMeaning.textContent, note.meaning);
+});

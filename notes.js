@@ -36,6 +36,7 @@ const fontDecBtn = document.querySelector("#font-dec-btn");
 const fontIncBtn = document.querySelector("#font-inc-btn");
 const fontSizeLabel = document.querySelector("#font-size-label");
 const paraBtnToggle = document.querySelector("#para-btn-toggle");
+const crossPageToggle = document.querySelector("#cross-page-toggle");
 
 // Quick Research Sites settings elements
 const seListEl = document.querySelector("#se-list");
@@ -467,6 +468,13 @@ function applyParaBtnPref(enabled) {
   }
 }
 
+function applyCrossPagePref(enabled) {
+  const isOn = enabled !== false;
+  if (crossPageToggle) {
+    crossPageToggle.checked = isOn;
+  }
+}
+
 function applyReaderFiguresPref(showFigures) {
   readerShowFigures = showFigures !== false;
   if (paperBody) {
@@ -538,6 +546,7 @@ async function initPreferences() {
     "pnLayout",
     "pnFontSize",
     "pnParaBtn",
+    "pnCrossPageHighlight",
     "pnReaderFigures",
     "pnReaderMode",
     "pnSearchEngines"
@@ -546,6 +555,7 @@ async function initPreferences() {
   applyLayout(data.pnLayout || "grid");
   applyReaderFontSize(data.pnFontSize || 16);
   applyParaBtnPref(data.pnParaBtn !== false);
+  applyCrossPagePref(data.pnCrossPageHighlight !== false);
   applyReaderFiguresPref(data.pnReaderFigures !== false);
   applyReaderMode(data.pnReaderMode || "split");
   searchEnginesList = sanitizeSearchEnginesList(data.pnSearchEngines);
@@ -572,6 +582,14 @@ if (paraBtnToggle) {
     const enabled = Boolean(paraBtnToggle.checked);
     applyParaBtnPref(enabled);
     await storage.set({ pnParaBtn: enabled });
+  });
+}
+
+if (crossPageToggle) {
+  crossPageToggle.addEventListener("change", async () => {
+    const enabled = Boolean(crossPageToggle.checked);
+    applyCrossPagePref(enabled);
+    await storage.set({ pnCrossPageHighlight: enabled });
   });
 }
 
@@ -3553,6 +3571,9 @@ api.storage.onChanged.addListener((changes, area) => {
   }
   if (changes.pnParaBtn) {
     applyParaBtnPref(changes.pnParaBtn.newValue !== false);
+  }
+  if (changes.pnCrossPageHighlight) {
+    applyCrossPagePref(changes.pnCrossPageHighlight.newValue !== false);
   }
   if (changes.pnReaderFigures) {
     applyReaderFiguresPref(changes.pnReaderFigures.newValue !== false);

@@ -223,7 +223,9 @@
   "nt.se_reset": "↺ Reset to Defaults",
   "nt.se_remove": "Remove site",
   "nt.se_invalid_url": "Enter a valid http:// or https:// search URL.",
-  "nt.se_saved": "Quick research sites updated ✓"
+  "nt.se_saved": "Quick research sites updated ✓",
+  "nt.cross_page_label": "Auto-highlight saved notes on other pages",
+  "nt.a_cross_page": "Automatically highlight previously saved words and phrases when they appear on other pages"
 };
   const tr = {
   "nt.title": "Phrase Notes — Okuma & Not Panosu",
@@ -448,7 +450,9 @@
   "nt.se_reset": "↺ Varsayılanlara Sıfırla",
   "nt.se_remove": "Siteyi kaldır",
   "nt.se_invalid_url": "Geçerli bir http:// veya https:// arama URL'si girin.",
-  "nt.se_saved": "Hızlı araştırma siteleri güncellendi ✓"
+  "nt.se_saved": "Hızlı araştırma siteleri güncellendi ✓",
+  "nt.cross_page_label": "Kayıtlı ifadeleri başka sayfalarda vurgula",
+  "nt.a_cross_page": "Daha önce not aldığın kelime ve ifadeler başka sayfalarda geçtiğinde otomatik vurgula"
 };
   const tr0 = (typeof i18n !== "undefined" && i18n.translations) || null;
   if (tr0) {
