@@ -65,23 +65,39 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
     return { ok: false, error: "fetch_unavailable" };
   }
 
+  let effectiveTargetLang = targetLang;
   let translation = "";
   let detectedLang = "";
   let alternatives = [];
 
-  try {
+  async function fetchGoogleTranslate(sl, tl) {
     const gUrl =
       "https://translate.googleapis.com/translate_a/single?client=gtx" +
-      `&sl=${encodeURIComponent(sourceLang)}` +
-      `&tl=${encodeURIComponent(targetLang)}` +
+      `&sl=${encodeURIComponent(sl)}` +
+      `&tl=${encodeURIComponent(tl)}` +
       `&dt=t&dt=bd&q=${encodeURIComponent(text)}`;
     const res = await fetch(gUrl);
-    if (res && res.ok) {
-      const data = await res.json();
-      const parsed = parseGoogleTranslateResponse(data);
-      translation = parsed.translation;
-      detectedLang = parsed.detectedLang;
-      alternatives = parsed.alternatives;
+    if (!res || !res.ok) return null;
+    const data = await res.json();
+    return parseGoogleTranslateResponse(data);
+  }
+
+  try {
+    const first = await fetchGoogleTranslate(sourceLang, effectiveTargetLang);
+    if (first) {
+      translation = first.translation;
+      detectedLang = first.detectedLang;
+      alternatives = first.alternatives;
+
+      if (sourceLang === "auto" && detectedLang && detectedLang === effectiveTargetLang) {
+        const swapTarget = effectiveTargetLang === "en" ? "tr" : "en";
+        const swapped = await fetchGoogleTranslate(detectedLang, swapTarget);
+        if (swapped && swapped.translation) {
+          translation = swapped.translation;
+          alternatives = swapped.alternatives;
+          effectiveTargetLang = swapTarget;
+        }
+      }
     }
   } catch {
     // Fall back to MyMemory below
@@ -90,20 +106,33 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
   if (!translation) {
     try {
       const mmSource = sourceLang === "auto" ? "en" : sourceLang;
-      const mmUrl =
-        "https://api.mymemory.translated.net/get" +
-        `?q=${encodeURIComponent(text)}` +
-        `&langpair=${encodeURIComponent(mmSource)}|${encodeURIComponent(targetLang)}`;
-      const res = await fetch(mmUrl);
-      if (res && res.ok) {
+      const fetchMyMemory = async (sl, tl) => {
+        const mmUrl =
+          "https://api.mymemory.translated.net/get" +
+          `?q=${encodeURIComponent(text)}` +
+          `&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(tl)}`;
+        const res = await fetch(mmUrl);
+        if (!res || !res.ok) return "";
         const data = await res.json();
-        const cand = typeof data?.responseData?.translatedText === "string"
+        return typeof data?.responseData?.translatedText === "string"
           ? data.responseData.translatedText.trim()
           : "";
-        if (cand) {
-          translation = cand;
-          if (!detectedLang) detectedLang = mmSource;
+      };
+
+      let cand = await fetchMyMemory(mmSource, effectiveTargetLang);
+      if (cand && sourceLang === "auto" && cand.toLowerCase() === text.toLowerCase()) {
+        const swapSource = effectiveTargetLang === "en" ? "en" : "tr";
+        const swapTarget = effectiveTargetLang === "en" ? "tr" : "en";
+        const swapCand = await fetchMyMemory(swapSource, swapTarget);
+        if (swapCand && swapCand.toLowerCase() !== text.toLowerCase()) {
+          cand = swapCand;
+          detectedLang = swapSource;
+          effectiveTargetLang = swapTarget;
         }
+      }
+      if (cand) {
+        translation = cand;
+        if (!detectedLang) detectedLang = mmSource;
       }
     } catch {
       // Both providers failed
@@ -119,7 +148,7 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
     translation,
     alternatives,
     detectedLang: detectedLang || (sourceLang === "auto" ? "en" : sourceLang),
-    targetLang
+    targetLang: effectiveTargetLang
   };
   if (translateCache.size >= TRANSLATE_CACHE_MAX) {
     const oldestKey = translateCache.keys().next().value;

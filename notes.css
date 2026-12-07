@@ -797,14 +797,9 @@ a.link-badge-chip:hover {
 }
 
 .vocab-badge {
-  background: rgba(250, 204, 21, 0.22);
-  color: #92400e;
-  border-color: rgba(234, 179, 8, 0.45);
-}
-
-[data-theme="dark"] .vocab-badge,
-[data-theme="nord"] .vocab-badge {
-  color: #fde047;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--border-strong);
 }
 
 .color-pill {

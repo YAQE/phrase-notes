@@ -198,3 +198,54 @@ test("background: save-vocab-translation sağ tık menüsü kurulur ve PDF sekme
   assert.equal(saved.targetLang, "tr");
 });
 
+test("background: translate-text aksansız Türkçe kelimede (bilgisayar) detectedLang === targetLang görünce otomatik en'e çevirir", async () => {
+  const calls = [];
+  const mockFetch = async (url) => {
+    const s = String(url);
+    calls.push(s);
+    if (s.includes("tl=tr")) {
+      return {
+        ok: true,
+        async json() {
+          return [[["bilgisayar", "bilgisayar"]], null, "tr"];
+        }
+      };
+    }
+    if (s.includes("sl=tr") && s.includes("tl=en")) {
+      return {
+        ok: true,
+        async json() {
+          return [[["computer", "bilgisayar"]], [["isim", ["PC"]]], "tr"];
+        }
+      };
+    }
+    return { ok: false };
+  };
+  const chrome = makeChrome();
+  loadScript("background.js", { chrome, extra: { fetch: mockFetch } });
+
+  const resp = await new Promise((resolve) => {
+    chrome.runtime.onMessage.listeners[0](
+      { type: "translate-text", text: "bilgisayar", targetLang: "tr", sourceLang: "auto" },
+      {},
+      resolve
+    );
+  });
+  assert.equal(resp.ok, true);
+  assert.equal(resp.translation, "computer");
+  assert.equal(resp.detectedLang, "tr");
+  assert.equal(resp.targetLang, "en");
+  assert.equal(calls.length, 2);
+
+  // İkinci çağrı önbellekten gelir
+  const resp2 = await new Promise((resolve) => {
+    chrome.runtime.onMessage.listeners[0](
+      { type: "translate-text", text: "bilgisayar", targetLang: "tr", sourceLang: "auto" },
+      {},
+      resolve
+    );
+  });
+  assert.equal(resp2.translation, "computer");
+  assert.equal(calls.length, 2);
+});
+

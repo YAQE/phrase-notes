@@ -132,14 +132,16 @@
       "cs.recall_pill_title": "View your previously saved note for this text",
       "cs.recall_dock_tag": "🔁 From another page",
       "cs.recall_open_source": "Open original page",
-      "cs.pill_vocab": "🌐 {lang}",
+      "cs.pill_vocab": "Translate to {lang}",
       "cs.pill_vocab_title": "Translate to {lang} and save as vocabulary (Alt+T)",
+      "cs.pill_vocab_cta": "+ Save",
+      "cs.pill_vocab_saved_cta": "✓ Saved",
       "cs.vocab_loading": "⏳ Translating...",
       "cs.vocab_saved": "✓ {translation}",
       "cs.vocab_failed": "Could not fetch translation — type your note below.",
-      "cs.auto_translate": "🌐 Auto-translate ({lang})",
+      "cs.auto_translate": "Auto-translate ({lang})",
       "cs.vocab_toggle": "Vocab mode (translation-only hover)",
-      "cs.vocab_badge": "🌐 Vocab",
+      "cs.vocab_badge": "✦ Vocab",
       "cs.vocab_alts": "Also: {alts}",
       "cs.speak_title": "Listen to pronunciation",
       "cs.q_tureng": "📚 Tureng",
@@ -252,14 +254,16 @@
       "cs.recall_pill_title": "Bu ifade için daha önce aldığın notu görüntüle",
       "cs.recall_dock_tag": "🔁 Başka sayfadan",
       "cs.recall_open_source": "Orijinal sayfayı aç",
-      "cs.pill_vocab": "🌐 {lang}",
+      "cs.pill_vocab": "{lang} çevir",
       "cs.pill_vocab_title": "{lang} diline çevir ve kelime olarak kaydet (Alt+T)",
+      "cs.pill_vocab_cta": "+ Kaydet",
+      "cs.pill_vocab_saved_cta": "✓ Kayıtlı",
       "cs.vocab_loading": "⏳ Çevriliyor...",
       "cs.vocab_saved": "✓ {translation}",
       "cs.vocab_failed": "Çeviri alınamadı — anlamı aşağıya kendin yazabilirsin.",
-      "cs.auto_translate": "🌐 Otomatik çevir ({lang})",
+      "cs.auto_translate": "Otomatik çevir ({lang})",
       "cs.vocab_toggle": "Kelime modu (üstüne gelince sadece çeviri)",
-      "cs.vocab_badge": "🌐 Kelime",
+      "cs.vocab_badge": "✦ Kelime",
       "cs.vocab_alts": "Diğer: {alts}",
       "cs.speak_title": "Telaffuzu dinle",
       "cs.q_tureng": "📚 Tureng",
@@ -650,17 +654,28 @@
         position: fixed;
         pointer-events: auto;
         display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        height: 36px;
-        padding: 4px 8px;
+        flex-direction: column;
+        align-items: stretch;
+        height: auto;
+        padding: 0;
         background: var(--pn-bg);
         color: var(--pn-text);
         border: 1px solid var(--pn-border-strong);
         border-radius: 999px;
         box-shadow: var(--pn-pill-shadow);
+        overflow: hidden;
         user-select: none;
         animation: pn-pop 0.13s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .selection-pill.has-vocab-bar {
+        border-radius: 13px;
+      }
+      .pill-main-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 36px;
+        padding: 4px 8px;
       }
       .pill-colors {
         display: inline-flex;
@@ -720,34 +735,74 @@
         background: var(--pn-accent);
         color: var(--pn-btn-text);
       }
-      .pill-vocab-btn {
-        background: rgba(250, 204, 21, 0.22);
-        color: #92400e;
-        border: 1px solid rgba(234, 179, 8, 0.45);
+      .pill-vocab-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 6px 10px;
+        border: none;
+        border-top: 1px solid var(--pn-border);
+        background: var(--pn-bg-sub);
+        color: var(--pn-text);
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.14s ease, color 0.14s ease;
       }
-      :host([data-theme="dark"]) .pill-vocab-btn,
-      :host([data-theme="nord"]) .pill-vocab-btn {
-        background: rgba(250, 204, 21, 0.16);
-        color: #fde047;
-        border-color: rgba(250, 204, 21, 0.35);
+      .pill-vocab-bar:hover {
+        background: var(--pn-accent-soft);
       }
-      .pill-vocab-btn:hover {
-        background: #eab308;
-        color: #111827;
-        border-color: #ca8a04;
+      .pill-vocab-bar.has-preview {
+        box-shadow: inset 3px 0 0 var(--pn-accent);
       }
-      .pill-vocab-btn.has-preview {
-        background: rgba(250, 204, 21, 0.34);
-        border-color: rgba(202, 138, 4, 0.6);
-        font-weight: 700;
+      .pill-vocab-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1 1 auto;
       }
-      #pill-vocab-label {
-        max-width: 175px;
+      .vocab-svg-icon {
+        width: 14px;
+        height: 14px;
+        color: var(--pn-accent);
+        flex-shrink: 0;
+      }
+      .pill-vocab-lang {
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        flex-shrink: 0;
+      }
+      .pill-vocab-text {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--pn-text);
+        max-width: 240px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        display: inline-block;
-        vertical-align: bottom;
+      }
+      .pill-vocab-action {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--pn-bg);
+        border: 1px solid var(--pn-border-strong);
+        color: var(--pn-accent-text);
+        flex-shrink: 0;
+        transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+      }
+      .pill-vocab-bar:hover .pill-vocab-action {
+        background: var(--pn-accent);
+        color: var(--pn-btn-text);
+        border-color: var(--pn-accent);
       }
       .pill-scholar-btn {
         padding: 4px 7px;
@@ -792,9 +847,10 @@
         width: auto;
         min-width: 0;
         max-width: 280px;
-        padding: 6px 12px;
-        border-radius: 9px;
-        border-top: 1px solid var(--pn-border-strong);
+        padding: 7px 13px;
+        border-radius: 10px;
+        border: 1px solid var(--pn-accent-border);
+        box-shadow: var(--pn-pill-shadow);
       }
       .hover-card.is-vocab-compact > :not(#hover-vocab-only) {
         display: none !important;
@@ -1148,13 +1204,9 @@
         border: 1px solid var(--pn-accent-border);
       }
       .vocab-badge {
-        background: rgba(250, 204, 21, 0.22);
-        color: #92400e;
-        border: 1px solid rgba(234, 179, 8, 0.45);
-      }
-      :host([data-theme="dark"]) .vocab-badge,
-      :host([data-theme="nord"]) .vocab-badge {
-        color: #fde047;
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        border: 1px solid var(--pn-accent-border);
       }
       .recall-alts {
         margin: 0;
@@ -1904,30 +1956,40 @@
 
     <!-- 1. FLOATING SELECTION PILL TOOLBAR -->
     <div id="trigger" class="selection-pill trigger" role="toolbar" aria-label="Phrase Notes selection toolbar" data-i18n-aria="cs.pill_aria" hidden>
-      <div class="pill-colors" role="group" aria-label="One-click highlight" data-i18n-aria="cs.pill_colors">
-        <button type="button" class="pill-color-dot" data-pill-color="blue" title="Highlight (one click save)" style="background:#3b82f6"></button>
-        <button type="button" class="pill-color-dot" data-pill-color="yellow" title="Highlight (one click save)" style="background:#eab308"></button>
-        <button type="button" class="pill-color-dot" data-pill-color="green" title="Highlight (one click save)" style="background:#22c55e"></button>
-        <button type="button" class="pill-color-dot" data-pill-color="pink" title="Highlight (one click save)" style="background:#ec4899"></button>
-      </div>
-      <span class="pill-divider" aria-hidden="true"></span>
-      <button id="pill-note-btn" type="button" class="pill-action-btn" title="Add or edit note" data-i18n-title="cs.pill_note_title">
-        <span id="pill-note-label" data-i18n="cs.pill_note">✏️ Note</span>
-        <span id="trigger-dot" class="pill-saved-dot" hidden></span>
-      </button>
-      <button id="pill-vocab-btn" type="button" class="pill-action-btn pill-vocab-btn" hidden>
-        <span id="pill-vocab-label">🌐 TR</span>
-      </button>
-      <button id="pill-link-btn" type="button" class="pill-action-btn" title="Add link" data-i18n-title="cs.add_link">
-        <span data-i18n="cs.pill_link">🔗 Link</span>
-      </button>
-      <span class="pill-divider" aria-hidden="true"></span>
-      <span id="pill-research-group" class="pill-research-group">
-        <button id="pill-scholar-btn" type="button" class="pill-action-btn pill-scholar-btn" data-engine="scholar" title="Search Google Scholar" data-i18n-title="cs.scholar_title">
-          <span>🎓</span>
+      <div class="pill-main-row">
+        <div class="pill-colors" role="group" aria-label="One-click highlight" data-i18n-aria="cs.pill_colors">
+          <button type="button" class="pill-color-dot" data-pill-color="blue" title="Highlight (one click save)" style="background:#3b82f6"></button>
+          <button type="button" class="pill-color-dot" data-pill-color="yellow" title="Highlight (one click save)" style="background:#eab308"></button>
+          <button type="button" class="pill-color-dot" data-pill-color="green" title="Highlight (one click save)" style="background:#22c55e"></button>
+          <button type="button" class="pill-color-dot" data-pill-color="pink" title="Highlight (one click save)" style="background:#ec4899"></button>
+        </div>
+        <span class="pill-divider" aria-hidden="true"></span>
+        <button id="pill-note-btn" type="button" class="pill-action-btn" title="Add or edit note" data-i18n-title="cs.pill_note_title">
+          <span id="pill-note-label" data-i18n="cs.pill_note">✏️ Note</span>
+          <span id="trigger-dot" class="pill-saved-dot" hidden></span>
         </button>
-      </span>
-      <span id="pill-feedback" class="pill-feedback" hidden data-i18n="cs.highlighted">✓ Highlighted</span>
+        <button id="pill-link-btn" type="button" class="pill-action-btn" title="Add link" data-i18n-title="cs.add_link">
+          <span data-i18n="cs.pill_link">🔗 Link</span>
+        </button>
+        <span class="pill-divider" aria-hidden="true"></span>
+        <span id="pill-research-group" class="pill-research-group">
+          <button id="pill-scholar-btn" type="button" class="pill-action-btn pill-scholar-btn" data-engine="scholar" title="Search Google Scholar" data-i18n-title="cs.scholar_title">
+            <span>🎓</span>
+          </button>
+        </span>
+        <span id="pill-feedback" class="pill-feedback" hidden data-i18n="cs.highlighted">✓ Highlighted</span>
+      </div>
+      <button id="pill-vocab-btn" type="button" class="pill-vocab-bar" hidden>
+        <span class="pill-vocab-left">
+          <svg class="vocab-svg-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M3 5h8M7 3v2m0 0c-.6 2.8-2.1 5.1-4 6.5m2.3-4.2c.8 1.5 2 2.8 3.4 3.7"/>
+            <path d="M11 16l2.6-7h.8L17 16m-5-2h4"/>
+          </svg>
+          <span id="pill-vocab-lang" class="pill-vocab-lang">TR</span>
+          <span id="pill-vocab-label" class="pill-vocab-text">Translate</span>
+        </span>
+        <span id="pill-vocab-action" class="pill-vocab-action" data-i18n="cs.pill_vocab_cta">+ Save</span>
+      </button>
     </div>
 
     <!-- HOVER CARD -->
@@ -1980,7 +2042,7 @@
             <div class="phrase-quote-badges">
               <span id="phrase-meta" class="badge phrase-meta-badge"></span>
               <span id="para-badge" class="badge" hidden data-i18n="cs.para_badge">¶ Paragraph</span>
-              <span id="vocab-badge" class="badge vocab-badge" hidden data-i18n="cs.vocab_badge">🌐 Vocab</span>
+              <span id="vocab-badge" class="badge vocab-badge" hidden data-i18n="cs.vocab_badge">✦ Vocab</span>
               <span id="recall-badge" class="badge recall-badge" hidden data-i18n="cs.recall_badge">🔁 Saved note</span>
               <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
             </div>
@@ -2126,7 +2188,9 @@
   const pillNoteBtn = shadow.getElementById("pill-note-btn");
   const pillNoteLabel = shadow.getElementById("pill-note-label");
   const pillVocabBtn = shadow.getElementById("pill-vocab-btn");
+  const pillVocabLang = shadow.getElementById("pill-vocab-lang");
   const pillVocabLabel = shadow.getElementById("pill-vocab-label");
+  const pillVocabAction = shadow.getElementById("pill-vocab-action");
   const pillLinkBtn = shadow.getElementById("pill-link-btn");
   const pillResearchGroup = shadow.getElementById("pill-research-group");
   let pillScholarBtn = shadow.getElementById("pill-scholar-btn");
@@ -4048,7 +4112,8 @@
   function positionTrigger(rect) {
     const pad = 10;
     const pillWidth = triggerBtn.offsetWidth || 268;
-    const pillHeight = triggerBtn.offsetHeight || 36;
+    const pillHeight =
+      triggerBtn.offsetHeight || (triggerBtn.classList.contains("has-vocab-bar") ? 68 : 36);
 
     const anchorCenter = rect.left + (rect.width || 40) / 2;
     let left = anchorCenter - pillWidth / 2;
@@ -4157,10 +4222,16 @@
           (savedVocab || !existingKey || !existingNote?.meaning)
       );
       pillVocabBtn.hidden = !showVocab;
+      triggerBtn.classList.toggle("has-vocab-bar", showVocab);
       if (showVocab) {
         if (savedVocab) {
           const savedTr = existingNote.meaning.trim();
-          if (pillVocabLabel) pillVocabLabel.textContent = `🌐 ${savedTr}`;
+          const savedLang = (
+            existingNote.targetLang || resolveTranslationTarget(currentPhrase)
+          ).toUpperCase();
+          if (pillVocabLang) pillVocabLang.textContent = savedLang;
+          if (pillVocabLabel) pillVocabLabel.textContent = savedTr;
+          if (pillVocabAction) pillVocabAction.textContent = T("cs.pill_vocab_saved_cta");
           pillVocabBtn.title = T("cs.recall_pill_title");
           pillVocabBtn.classList.add("has-preview");
         } else if (
@@ -4168,18 +4239,23 @@
           prefetchedTranslation.phrase === currentPhrase &&
           prefetchedTranslation.translation
         ) {
-          if (pillVocabLabel) {
-            pillVocabLabel.textContent = `🌐 ${prefetchedTranslation.translation}`;
-          }
+          const trLang = (
+            prefetchedTranslation.targetLang || resolveTranslationTarget(currentPhrase)
+          ).toUpperCase();
+          if (pillVocabLang) pillVocabLang.textContent = trLang;
+          if (pillVocabLabel) pillVocabLabel.textContent = prefetchedTranslation.translation;
+          if (pillVocabAction) pillVocabAction.textContent = T("cs.pill_vocab_cta");
           pillVocabBtn.title = T("cs.pill_vocab_preview_title", {
             translation: prefetchedTranslation.translation
           });
           pillVocabBtn.classList.add("has-preview");
         } else {
           const destUpper = resolveTranslationTarget(currentPhrase).toUpperCase();
+          if (pillVocabLang) pillVocabLang.textContent = destUpper;
           if (pillVocabLabel) {
             pillVocabLabel.textContent = T("cs.pill_vocab", { lang: destUpper });
           }
+          if (pillVocabAction) pillVocabAction.textContent = T("cs.pill_vocab_cta");
           pillVocabBtn.title = T("cs.pill_vocab_title", { lang: destUpper });
           pillVocabBtn.classList.remove("has-preview");
         }
@@ -4564,11 +4640,11 @@
           prefetchedTranslation.phrase === currentPhrase &&
           prefetchedTranslation.translation
         ) {
-          popupAutoTranslateBtn.textContent = `🌐 ${prefetchedTranslation.translation}`;
+          popupAutoTranslateBtn.textContent = `✦ ${prefetchedTranslation.translation}`;
         } else {
-          popupAutoTranslateBtn.textContent = T("cs.auto_translate", {
+          popupAutoTranslateBtn.textContent = `✦ ${T("cs.auto_translate", {
             lang: resolveTranslationTarget(currentPhrase).toUpperCase()
-          });
+          })}`;
         }
       }
     }
@@ -5584,7 +5660,9 @@
     pillNoteBtn,
     pillNoteLabel,
     pillVocabBtn,
+    pillVocabLang,
     pillVocabLabel,
+    pillVocabAction,
     getSearchEngines: () => searchEnginesList,
     getParaEnabled: () => paraEnabled,
     getCrossPageEnabled: () => crossPageEnabled,

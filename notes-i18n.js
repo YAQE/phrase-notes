@@ -228,10 +228,10 @@
   "nt.a_cross_page": "Automatically highlight previously saved words and phrases when they appear on other pages",
   "nt.target_lang_title": "TRANSLATION LANGUAGE",
   "nt.a_target_lang": "Target language for quick vocabulary translation",
-  "nt.cat_vocab": "🌐 Vocabulary",
-  "nt.vocab_badge": "🌐 Vocab",
+  "nt.cat_vocab": "✦ Vocabulary",
+  "nt.vocab_badge": "✦ Vocab",
   "nt.speak_title": "Listen to pronunciation",
-  "nt.vocab_review_hint": "Tip: Filter by 🌐 Vocabulary in the sidebar to practice your saved words.",
+  "nt.vocab_review_hint": "Tip: Filter by ✦ Vocabulary in the sidebar to practice your saved words.",
   "nt.auto_translate_label": "Auto-preview translation on selected words",
   "nt.a_auto_translate": "Automatically show the translation inside the selection bar without clicking"
 };
@@ -463,10 +463,10 @@
   "nt.a_cross_page": "Daha önce not aldığın kelime ve ifadeler başka sayfalarda geçtiğinde otomatik vurgula",
   "nt.target_lang_title": "ÇEVİRİ HEDEF DİLİ",
   "nt.a_target_lang": "Hızlı kelime çevirisi için hedef dil",
-  "nt.cat_vocab": "🌐 Kelime Kartları",
-  "nt.vocab_badge": "🌐 Kelime",
+  "nt.cat_vocab": "✦ Kelime Kartları",
+  "nt.vocab_badge": "✦ Kelime",
   "nt.speak_title": "Telaffuzu dinle",
-  "nt.vocab_review_hint": "İpucu: Sadece kaydettiğin kelimeleri çalışmak için sol menüden 🌐 Kelime Kartları filtresini seçebilirsin.",
+  "nt.vocab_review_hint": "İpucu: Sadece kaydettiğin kelimeleri çalışmak için sol menüden ✦ Kelime Kartları filtresini seçebilirsin.",
   "nt.auto_translate_label": "Seçili kelimenin çevirisini otomatik önizle",
   "nt.a_auto_translate": "Kelime seçildiğinde tıklamadan seçim çubuğunda çeviriyi otomatik göster"
 };

@@ -457,7 +457,8 @@ test("content.js: tıklamadan otomatik çeviri önizlemesi (#pill-vocab-label) v
   assert.equal(sendCount, 1);
   assert.equal(pn.pillVocabBtn.hidden, false);
   assert.equal(pn.pillVocabBtn.classList.contains("has-preview"), true);
-  assert.equal(pn.pillVocabLabel.textContent, "🌐 ivmeölçer");
+  assert.equal(pn.pillVocabLang.textContent, "TR");
+  assert.equal(pn.pillVocabLabel.textContent, "ivmeölçer");
 
   // Kaydetmeye basınca önizlemede gelen çeviriyi yeniden ağ isteği atmadan kullanır
   const savedOk = await pn.quickVocabTranslateFromSelection("accelerometer");
@@ -465,6 +466,34 @@ test("content.js: tıklamadan otomatik çeviri önizlemesi (#pill-vocab-label) v
   assert.equal(sendCount, 1);
   const savedKey = Object.keys(chrome.__data).find((k) => k.startsWith("note:"));
   assert.equal(chrome.__data[savedKey].meaning, "ivmeölçer");
+
+  // Türkçe kelime (aksansız "bilgisayar") aynı buton üzerinde İngilizceye çevrilir ve kaydedilir
+  chrome.runtime.sendMessage = async (msg) => {
+    if (msg && msg.type === "translate-text") {
+      return {
+        ok: true,
+        translation: "computer",
+        detectedLang: "tr",
+        targetLang: "en",
+        alternatives: ["PC"]
+      };
+    }
+    return { ok: true };
+  };
+  const ctxTr = loadScript("content.js", { chrome: makeChrome({ pnTargetLang: "tr" }) });
+  ctxTr.chrome.runtime.sendMessage = chrome.runtime.sendMessage;
+  await settle(20);
+  const pnTr = ctxTr.__phraseNotes;
+  const trPreview = await pnTr.fetchAutoTranslatePreview("bilgisayar");
+  assert.ok(trPreview && trPreview.translation === "computer");
+  assert.equal(pnTr.pillVocabLang.textContent, "EN");
+  assert.equal(pnTr.pillVocabLabel.textContent, "computer");
+  const trSaved = await pnTr.quickVocabTranslateFromSelection("bilgisayar");
+  assert.equal(trSaved, true);
+  const trKey = Object.keys(ctxTr.chrome.__data).find((k) => k.startsWith("note:"));
+  assert.equal(ctxTr.chrome.__data[trKey].meaning, "computer");
+  assert.equal(ctxTr.chrome.__data[trKey].sourceLang, "tr");
+  assert.equal(ctxTr.chrome.__data[trKey].targetLang, "en");
 
   // pnAutoTranslatePreview=false iken önizleme kapalıdır
   const ctxOff = loadScript("content.js", {

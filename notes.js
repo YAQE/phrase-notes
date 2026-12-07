@@ -1059,7 +1059,7 @@ function updateView() {
       if (note.isVocab) {
         const sL = typeof note.sourceLang === "string" && note.sourceLang ? note.sourceLang.toUpperCase() : "";
         const tL = typeof note.targetLang === "string" && note.targetLang ? note.targetLang.toUpperCase() : "";
-        vocabBadge.textContent = sL && tL ? `🌐 ${sL} → ${tL}` : T("vocab_badge");
+        vocabBadge.textContent = sL && tL ? `✦ ${sL} → ${tL}` : T("vocab_badge");
         vocabBadge.hidden = false;
       } else {
         vocabBadge.hidden = true;
@@ -1309,7 +1309,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
       if (note.isVocab) {
         const sL = typeof note.sourceLang === "string" && note.sourceLang ? note.sourceLang.toUpperCase() : "";
         const tL = typeof note.targetLang === "string" && note.targetLang ? note.targetLang.toUpperCase() : "";
-        vocabBadge.textContent = sL && tL ? `🌐 ${sL} → ${tL}` : T("vocab_badge");
+        vocabBadge.textContent = sL && tL ? `✦ ${sL} → ${tL}` : T("vocab_badge");
         vocabBadge.hidden = false;
       } else {
         vocabBadge.hidden = true;
