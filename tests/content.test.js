@@ -120,8 +120,28 @@ test("content.js: uzun metinde #phrase-toggle-btn, #copy-phrase-btn, 5 kategori 
 
   const smartScholar = pn.buildSmartSearchQuery(longText, "scholar");
   assert.ok(smartScholar.length <= 140);
+  const smartTureng = pn.buildSmartSearchQuery(longText, "tureng");
+  assert.ok(smartTureng.length <= 140);
   const smartTranslate = pn.buildSmartSearchQuery(longText, "translate");
   assert.equal(smartTranslate, longText);
+
+  const engineIds = pn.getSearchEngines().map((e) => e.id);
+  assert.ok(engineIds.includes("tureng"));
+  assert.ok(engineIds.includes("context"));
+  assert.equal(engineIds.includes("translate"), false);
+
+  assert.equal(
+    pn.buildSearchEngineUrl("tureng", "burst read"),
+    "https://tureng.com/tr/turkce-ingilizce/burst%20read"
+  );
+  assert.equal(
+    pn.buildSearchEngineUrl("context", "accelerometer"),
+    "https://context.reverso.net/translation/english-turkish/accelerometer"
+  );
+  assert.equal(
+    pn.buildSearchEngineUrl("context", "ivmeölçer"),
+    "https://context.reverso.net/translation/turkish-english/ivme%C3%B6l%C3%A7er"
+  );
 });
 
 test("content.js: isCrossPageNote, findExistingNoteInCache (I2C/Türkçe) ve buildPhraseRegex kelime sınırı", async () => {

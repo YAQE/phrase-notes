@@ -141,7 +141,13 @@
       "cs.vocab_toggle": "Vocab mode (translation-only hover)",
       "cs.vocab_badge": "🌐 Vocab",
       "cs.vocab_alts": "Also: {alts}",
-      "cs.speak_title": "Listen to pronunciation"
+      "cs.speak_title": "Listen to pronunciation",
+      "cs.q_tureng": "📚 Tureng",
+      "cs.q_tureng_open": "Look up meanings, idioms & technical usages on Tureng",
+      "cs.q_tureng_attach": "Attach Tureng dictionary link to this note",
+      "cs.q_context": "💬 Context",
+      "cs.q_context_open": "See real example sentences and usages on Reverso Context",
+      "cs.q_context_attach": "Attach Reverso Context link to this note"
     },
     tr: {
       "cs.pdf_banner": "📕 Bu PDF'i Phrase Notes çalışma alanında aç (not ve link ekle)",
@@ -254,7 +260,13 @@
       "cs.vocab_toggle": "Kelime modu (üstüne gelince sadece çeviri)",
       "cs.vocab_badge": "🌐 Kelime",
       "cs.vocab_alts": "Diğer: {alts}",
-      "cs.speak_title": "Telaffuzu dinle"
+      "cs.speak_title": "Telaffuzu dinle",
+      "cs.q_tureng": "📚 Tureng",
+      "cs.q_tureng_open": "Tureng'de anlamları, deyimleri ve teknik kullanımları gör",
+      "cs.q_tureng_attach": "Tureng sözlük linkini bu nota ekle",
+      "cs.q_context": "💬 Örnekler",
+      "cs.q_context_open": "Reverso Context'te gerçek cümle içi kullanımları gör",
+      "cs.q_context_attach": "Reverso Context kullanım linkini bu nota ekle"
     }
   };
 
@@ -2009,9 +2021,13 @@
               <button type="button" class="quick-research-open" data-engine="web" title="Search the web in a new tab" data-i18n-title="cs.q_web_open" data-i18n="cs.q_web">🌐 Web</button>
               <button type="button" class="quick-research-attach" data-engine="web" title="Attach web search link to this note" data-i18n-title="cs.q_web_attach">+</button>
             </span>
-            <span class="quick-research-pill" data-engine="translate">
-              <button type="button" class="quick-research-open" data-engine="translate" title="Translate or look up in Google Translate" data-i18n-title="cs.q_translate_open" data-i18n="cs.q_translate">🔤 Translate</button>
-              <button type="button" class="quick-research-attach" data-engine="translate" title="Attach translation link to this note" data-i18n-title="cs.q_translate_attach">+</button>
+            <span class="quick-research-pill" data-engine="tureng">
+              <button type="button" class="quick-research-open" data-engine="tureng" title="Look up meanings, idioms & technical usages on Tureng" data-i18n-title="cs.q_tureng_open" data-i18n="cs.q_tureng">📚 Tureng</button>
+              <button type="button" class="quick-research-attach" data-engine="tureng" title="Attach Tureng dictionary link to this note" data-i18n-title="cs.q_tureng_attach">+</button>
+            </span>
+            <span class="quick-research-pill" data-engine="context">
+              <button type="button" class="quick-research-open" data-engine="context" title="See real example sentences and usages on Reverso Context" data-i18n-title="cs.q_context_open" data-i18n="cs.q_context">💬 Context</button>
+              <button type="button" class="quick-research-attach" data-engine="context" title="Attach Reverso Context link to this note" data-i18n-title="cs.q_context_attach">+</button>
             </span>
           </div>
 
@@ -2271,7 +2287,8 @@
     { id: "scholar", icon: "🎓", label: "Scholar", url: "https://scholar.google.com/scholar?q={q}" },
     { id: "wiki", icon: "📖", label: "Wiki", url: "https://en.wikipedia.org/w/index.php?search={q}" },
     { id: "web", icon: "🌐", label: "Web", url: "https://www.google.com/search?q={q}" },
-    { id: "translate", icon: "🔤", label: "Translate", url: "https://translate.google.com/?sl=auto&tl=tr&text={q}", fullText: true }
+    { id: "tureng", icon: "📚", label: "Tureng", url: "https://tureng.com/tr/turkce-ingilizce/{q}" },
+    { id: "context", icon: "💬", label: "Context", url: "https://context.reverso.net/translation/english-turkish/{q}" }
   ];
   let searchEnginesList = DEFAULT_SEARCH_ENGINES.map((x) => ({ ...x }));
 
@@ -2379,6 +2396,26 @@
     ) {
       template = `https://${lang}.wikipedia.org/w/index.php?search={q}`;
     } else if (
+      eng.id === "tureng" &&
+      /^https:\/\/tureng\.com\/(tr\/turkce-ingilizce|en\/turkish-english)\/\{q\}$/i.test(template)
+    ) {
+      const useTr = lang === "tr" || targetLang === "tr";
+      template = `https://tureng.com/${useTr ? "tr/turkce-ingilizce" : "en/turkish-english"}/{q}`;
+    } else if (
+      eng.id === "context" &&
+      /^https:\/\/context\.reverso\.net\/translation\/[a-z]+-[a-z]+\/\{q\}$/i.test(template)
+    ) {
+      const detected = detectTextLanguage(smartQ);
+      const pairMap = {
+        tr: "english-turkish",
+        de: "english-german",
+        fr: "english-french",
+        es: "english-spanish",
+        en: "turkish-english"
+      };
+      const pair = detected === "tr" ? "turkish-english" : (pairMap[targetLang] || "english-turkish");
+      template = `https://context.reverso.net/translation/${pair}/{q}`;
+    } else if (
       eng.id === "translate" &&
       /^https:\/\/translate\.google\.com\/\?sl=auto&tl=(en|tr)&text=\{q\}$/i.test(template)
     ) {
@@ -2399,6 +2436,12 @@
   function getEngineDisplayLabel(eng) {
     if (eng.id === "translate" && eng.label === "Translate") {
       return T("cs.q_translate").replace(/^🔤\s*/, "");
+    }
+    if (eng.id === "tureng" && eng.label === "Tureng") {
+      return T("cs.q_tureng").replace(/^📚\s*/, "");
+    }
+    if (eng.id === "context" && eng.label === "Context") {
+      return T("cs.q_context").replace(/^💬\s*/, "");
     }
     return eng.label;
   }

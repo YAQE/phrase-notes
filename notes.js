@@ -122,7 +122,8 @@ const DEFAULT_SEARCH_ENGINES = [
   { id: "scholar", icon: "🎓", label: "Scholar", url: "https://scholar.google.com/scholar?q={q}" },
   { id: "wiki", icon: "📖", label: "Wiki", url: "https://en.wikipedia.org/w/index.php?search={q}" },
   { id: "web", icon: "🌐", label: "Web", url: "https://www.google.com/search?q={q}" },
-  { id: "translate", icon: "🔤", label: "Translate", url: "https://translate.google.com/?sl=auto&tl=tr&text={q}", fullText: true }
+  { id: "tureng", icon: "📚", label: "Tureng", url: "https://tureng.com/tr/turkce-ingilizce/{q}" },
+  { id: "context", icon: "💬", label: "Context", url: "https://context.reverso.net/translation/english-turkish/{q}" }
 ];
 
 const COLOR_LABELS = {

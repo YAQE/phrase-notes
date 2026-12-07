@@ -177,6 +177,8 @@ test("i18n: paragraf butonu ve yeni UI anahtarları EN ve TR sözlüklerinde mev
     "cs.vocab_alts", "cs.speak_title",
     "nt.target_lang_title", "nt.a_target_lang", "nt.cat_vocab",
     "nt.vocab_badge", "nt.speak_title", "nt.vocab_review_hint",
+    "cs.q_tureng", "cs.q_tureng_open", "cs.q_tureng_attach",
+    "cs.q_context", "cs.q_context_open", "cs.q_context_attach",
   ];
   for (const k of keys) {
     assert.ok(k in en && en[k].trim(), "EN eksik/boş: " + k);
