@@ -47,6 +47,16 @@
             <option value="tr">Türkçe</option>
           </select>
         </div>
+      <div class="lang-row">
+          <span class="nav-title" data-i18n="nt.target_lang_title">TRANSLATION LANGUAGE</span>
+          <select id="target-lang-select" class="profile-select" aria-label="Target language for quick vocabulary translation" data-i18n-aria="nt.a_target_lang">
+            <option value="tr">Turkish (TR)</option>
+            <option value="en">English (EN)</option>
+            <option value="de">German (DE)</option>
+            <option value="fr">French (FR)</option>
+            <option value="es">Spanish (ES)</option>
+          </select>
+        </div>
         <label class="setting-toggle-row" for="para-btn-toggle" title="Show a quick note button next to paragraphs on web pages" data-i18n-title="nt.a_para_btn">
           <input id="para-btn-toggle" type="checkbox" checked>
           <span data-i18n="nt.para_btn_label">Paragraph note button on pages</span>
@@ -112,6 +122,7 @@
           <button type="button" class="filter-chip" data-category="Yorum" data-i18n="nt.cat_idea">💭 Idea</button>
           <button type="button" class="filter-chip" data-category="Önemli Tanım" data-i18n="nt.cat_important">⭐ Important</button>
           <button type="button" class="filter-chip" data-category="Kelime / İfade" data-i18n="nt.cat_concept">🔤 Concept</button>
+          <button type="button" class="filter-chip" data-category="__vocab__" data-i18n="nt.cat_vocab">🌐 Vocabulary</button>
           <button type="button" class="filter-chip" data-category="Soru / Araştır" data-i18n="nt.cat_question_short">❓ Question</button>
         </div>
       </div>
@@ -368,6 +379,7 @@
         <div class="card-badges">
           <span class="category-badge"></span>
           <span class="color-pill"></span>
+          <span class="vocab-badge" hidden></span>
           <span class="profile-badge" hidden></span>
           <span class="page-badge" hidden></span>
         </div>
@@ -380,6 +392,7 @@
 
       <blockquote class="phrase-highlight">
         <h2 class="phrase-text"></h2>
+        <button type="button" class="btn-small speak-btn" hidden title="Listen to pronunciation" data-i18n-title="nt.speak_title">🔊</button>
       </blockquote>
 
       <div class="note-content">

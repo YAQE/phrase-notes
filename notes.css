@@ -785,7 +785,8 @@ a.link-badge-chip:hover {
 
 .category-badge,
 .page-badge,
-.profile-badge {
+.profile-badge,
+.vocab-badge {
   font-size: 0.7rem;
   font-weight: 700;
   background: var(--surface-subtle);
@@ -793,6 +794,17 @@ a.link-badge-chip:hover {
   border: 1px solid var(--border);
   padding: 0.12rem 0.48rem;
   border-radius: 6px;
+}
+
+.vocab-badge {
+  background: rgba(250, 204, 21, 0.22);
+  color: #92400e;
+  border-color: rgba(234, 179, 8, 0.45);
+}
+
+[data-theme="dark"] .vocab-badge,
+[data-theme="nord"] .vocab-badge {
+  color: #fde047;
 }
 
 .color-pill {
@@ -841,6 +853,16 @@ a.link-badge-chip:hover {
   border-radius: 8px;
   background: rgba(59, 130, 246, 0.11);
   border-left: 3px solid #2563eb;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.speak-btn {
+  flex-shrink: 0;
+  padding: 0.15rem 0.42rem;
+  line-height: 1.2;
 }
 
 .note-card[data-color="yellow"] .phrase-highlight {

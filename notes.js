@@ -37,6 +37,7 @@ const fontIncBtn = document.querySelector("#font-inc-btn");
 const fontSizeLabel = document.querySelector("#font-size-label");
 const paraBtnToggle = document.querySelector("#para-btn-toggle");
 const crossPageToggle = document.querySelector("#cross-page-toggle");
+const targetLangSelect = document.querySelector("#target-lang-select");
 
 // Quick Research Sites settings elements
 const seListEl = document.querySelector("#se-list");
@@ -475,6 +476,38 @@ function applyCrossPagePref(enabled) {
   }
 }
 
+const VALID_TARGET_LANGS = new Set(["tr", "en", "de", "fr", "es"]);
+function applyTargetLangPref(lang) {
+  const clean = typeof lang === "string" ? lang.trim().toLowerCase() : "tr";
+  const safe = VALID_TARGET_LANGS.has(clean) ? clean : "tr";
+  if (targetLangSelect) {
+    targetLangSelect.value = safe;
+  }
+}
+
+function speakDashboardPhrase(text, langHint = "en") {
+  const clean = String(text || "").trim();
+  if (!clean) return false;
+  try {
+    const synth = window.speechSynthesis;
+    const Utterance =
+      typeof SpeechSynthesisUtterance === "function"
+        ? SpeechSynthesisUtterance
+        : window.SpeechSynthesisUtterance;
+    if (!synth || typeof synth.speak !== "function" || typeof Utterance !== "function") {
+      return false;
+    }
+    const langMap = { en: "en-US", tr: "tr-TR", de: "de-DE", fr: "fr-FR", es: "es-ES" };
+    const u = new Utterance(clean);
+    u.lang = langMap[String(langHint || "").toLowerCase()] || "en-US";
+    if (typeof synth.cancel === "function") synth.cancel();
+    synth.speak(u);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function applyReaderFiguresPref(showFigures) {
   readerShowFigures = showFigures !== false;
   if (paperBody) {
@@ -547,6 +580,7 @@ async function initPreferences() {
     "pnFontSize",
     "pnParaBtn",
     "pnCrossPageHighlight",
+    "pnTargetLang",
     "pnReaderFigures",
     "pnReaderMode",
     "pnSearchEngines"
@@ -556,6 +590,7 @@ async function initPreferences() {
   applyReaderFontSize(data.pnFontSize || 16);
   applyParaBtnPref(data.pnParaBtn !== false);
   applyCrossPagePref(data.pnCrossPageHighlight !== false);
+  applyTargetLangPref(data.pnTargetLang || "tr");
   applyReaderFiguresPref(data.pnReaderFigures !== false);
   applyReaderMode(data.pnReaderMode || "split");
   searchEnginesList = sanitizeSearchEnginesList(data.pnSearchEngines);
@@ -590,6 +625,14 @@ if (crossPageToggle) {
     const enabled = Boolean(crossPageToggle.checked);
     applyCrossPagePref(enabled);
     await storage.set({ pnCrossPageHighlight: enabled });
+  });
+}
+
+if (targetLangSelect) {
+  targetLangSelect.addEventListener("change", async () => {
+    const val = targetLangSelect.value || "tr";
+    applyTargetLangPref(val);
+    await storage.set({ pnTargetLang: targetLangSelect.value });
   });
 }
 
@@ -974,7 +1017,11 @@ function updateView() {
     const matchesProfile =
       activeProfileId === "all" || card.dataset.profileId === activeProfileId;
     const matchesQuery = !query || card.dataset.search.includes(query);
-    const matchesCategory = activeCategory === "all" || card.dataset.category === activeCategory;
+    const matchesCategory =
+      activeCategory === "all" ||
+      (activeCategory === "__vocab__"
+        ? card.dataset.isVocab === "true"
+        : card.dataset.category === activeCategory);
     const matchesColor = activeColor === "all" || card.dataset.color === activeColor;
     const matchesSource = activeSource === "all" || card.dataset.sourceLabel === activeSource;
 
@@ -989,6 +1036,17 @@ function updateView() {
     card.hidden = !(baseMatch && matchesUnknown);
 
     const profileBadge = card.querySelector(".profile-badge");
+    if (vocabBadge) {
+      if (note.isVocab) {
+        const sL = typeof note.sourceLang === "string" && note.sourceLang ? note.sourceLang.toUpperCase() : "";
+        const tL = typeof note.targetLang === "string" && note.targetLang ? note.targetLang.toUpperCase() : "";
+        vocabBadge.textContent = sL && tL ? `🌐 ${sL} → ${tL}` : T("vocab_badge");
+        vocabBadge.hidden = false;
+      } else {
+        vocabBadge.hidden = true;
+      }
+    }
+
     if (profileBadge) {
       profileBadge.hidden = activeProfileId !== "all";
     }
@@ -1132,12 +1190,14 @@ function clearAllFilters() {
 function addCard(key, note) {  const card = template.content.firstElementChild.cloneNode(true);
   const categoryBadge = card.querySelector(".category-badge");
   const colorPill = card.querySelector(".color-pill");
+  const vocabBadge = card.querySelector(".vocab-badge");
   const profileBadge = card.querySelector(".profile-badge");
   const pageBadge = card.querySelector(".page-badge");
   const dateLabel = card.querySelector(".date-label");
   const scholarLink = card.querySelector(".scholar-link");
   const sourceLink = card.querySelector(".source");
   const phraseText = card.querySelector(".phrase-text");
+  const speakBtn = card.querySelector(".speak-btn");
   const meaningEl = card.querySelector(".meaning");
   const exampleEl = card.querySelector(".example");
   const linksBlock = card.querySelector(".links-block");
@@ -1204,6 +1264,7 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
     const linksSearchText = validLinks.map((l) => `${l.title} ${l.url}`).join(" ");
 
     card.dataset.reviewLast = note.reviewLast || "";
+    card.dataset.isVocab = note.isVocab ? "true" : "false";
     card.classList.toggle("reviewed", reviewedThisSession.has(card.id));
     card.dataset.color = color;
     card.dataset.category = category;
@@ -1224,6 +1285,17 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
     colorPill.textContent = T("c_" + color);
     colorPill.style.backgroundColor = colorInfo.bg;
     colorPill.style.color = colorInfo.text;
+
+    if (vocabBadge) {
+      if (note.isVocab) {
+        const sL = typeof note.sourceLang === "string" && note.sourceLang ? note.sourceLang.toUpperCase() : "";
+        const tL = typeof note.targetLang === "string" && note.targetLang ? note.targetLang.toUpperCase() : "";
+        vocabBadge.textContent = sL && tL ? `🌐 ${sL} → ${tL}` : T("vocab_badge");
+        vocabBadge.hidden = false;
+      } else {
+        vocabBadge.hidden = true;
+      }
+    }
 
     if (profileBadge) {
       profileBadge.textContent = getProfileName(profileId);
@@ -1252,6 +1324,10 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
     }
 
     phraseText.textContent = note.phrase;
+    if (speakBtn) {
+      const canSpeak = Boolean(note.isVocab || category === "Kelime / İfade");
+      speakBtn.hidden = !canSpeak;
+    }
     const hasMeaning = Boolean(note.meaning && note.meaning.trim());
     meaningEl.textContent = hasMeaning ? note.meaning : T("no_note_text");
     meaningEl.classList.toggle("muted-empty", !hasMeaning && !validLinks.length && !note.example);
@@ -1283,6 +1359,13 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
   }
 
   populateCard();
+
+  if (speakBtn) {
+    speakBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      speakDashboardPhrase(note.phrase, note.sourceLang || "en");
+    });
+  }
 
   const answerEl = card.querySelector(".answer");
   if (answerEl) {
@@ -1355,6 +1438,13 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
       await storage.set({ [key]: updated });
       note = updated;
       populateCard();
+
+  if (speakBtn) {
+    speakBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      speakDashboardPhrase(note.phrase, note.sourceLang || "en");
+    });
+  }
       editForm.hidden = true;
       await refreshAllStatsAndFilters();
       status.textContent = T("updated_ok");
@@ -1734,6 +1824,22 @@ importNotesFile.addEventListener("change", async (event) => {
       }
       if (Number.isFinite(Number(item.lastReviewedAt)) && Number(item.lastReviewedAt) > 0) {
         toSave[key].lastReviewedAt = Number(item.lastReviewedAt);
+      }
+      if (item.isVocab === true) {
+        toSave[key].isVocab = true;
+      }
+      if (typeof item.sourceLang === "string" && /^[a-z]{2}$/i.test(item.sourceLang.trim())) {
+        toSave[key].sourceLang = item.sourceLang.trim().toLowerCase();
+      }
+      if (typeof item.targetLang === "string" && /^[a-z]{2}$/i.test(item.targetLang.trim())) {
+        toSave[key].targetLang = item.targetLang.trim().toLowerCase();
+      }
+      if (Array.isArray(item.alternatives)) {
+        const cleanAlts = item.alternatives
+          .filter((a) => typeof a === "string" && a.trim())
+          .map((a) => a.trim().slice(0, 80))
+          .slice(0, 5);
+        if (cleanAlts.length) toSave[key].alternatives = cleanAlts;
       }
       importedCount++;
     }
@@ -3574,6 +3680,9 @@ api.storage.onChanged.addListener((changes, area) => {
   }
   if (changes.pnCrossPageHighlight) {
     applyCrossPagePref(changes.pnCrossPageHighlight.newValue !== false);
+  }
+  if (changes.pnTargetLang) {
+    applyTargetLangPref(changes.pnTargetLang.newValue || "tr");
   }
   if (changes.pnReaderFigures) {
     applyReaderFiguresPref(changes.pnReaderFigures.newValue !== false);

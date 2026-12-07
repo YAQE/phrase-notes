@@ -336,3 +336,74 @@ test("content.js: hatırlama popup'ı (recall mode), hover kartı ve düzenle ge
   assert.equal(pn.hoverOrigin.hidden, false);
   assert.equal(pn.hoverMeaning.textContent, note.meaning);
 });
+
+test("content.js: kelime algılama, 1-tıkla çevir & kaydet ve sadece çeviri gösteren minimal hover tooltip", async () => {
+  const chrome = makeChrome({ pnTargetLang: "tr" });
+  chrome.runtime.sendMessage = async (msg) => {
+    if (msg && msg.type === "translate-text") {
+      return {
+        ok: true,
+        translation: "ivmeölçer",
+        detectedLang: "en",
+        targetLang: "tr",
+        alternatives: ["akselerometre"]
+      };
+    }
+    return { ok: true };
+  };
+  const ctx = loadScript("content.js", {
+    chrome,
+    location: { search: "", hash: "", href: "https://datasheet.example.com/imu" },
+  });
+  await settle(20);
+  const pn = ctx.__phraseNotes;
+
+  assert.equal(pn.detectTextLanguage("accelerometer"), "en");
+  assert.equal(pn.detectTextLanguage("ivmeölçer"), "tr");
+  assert.equal(pn.isVocabCandidate("accelerometer"), true);
+  assert.equal(pn.isVocabCandidate("low-power mode"), true);
+  assert.equal(pn.isVocabCandidate("https://example.com"), false);
+  assert.equal(pn.isVocabCandidate("This is a very long sentence that has way too many words to be treated as a quick vocabulary item in the toolbar."), false);
+  assert.equal(pn.resolveTranslationTarget("accelerometer"), "tr");
+  assert.equal(pn.resolveTranslationTarget("ivmeölçer"), "en");
+
+  // 1-tıkla çeviri ve kelime kaydı
+  const ok = await pn.quickVocabTranslateFromSelection("accelerometer");
+  assert.equal(ok, true);
+  const savedKey = Object.keys(chrome.__data).find((k) => k.startsWith("note:"));
+  assert.ok(savedKey);
+  const saved = chrome.__data[savedKey];
+  assert.equal(saved.phrase, "accelerometer");
+  assert.equal(saved.meaning, "ivmeölçer");
+  assert.equal(saved.isVocab, true);
+  assert.equal(saved.color, "yellow");
+  assert.equal(saved.category, "Kelime / İfade");
+  assert.equal(saved.sourceLang, "en");
+  assert.equal(saved.targetLang, "tr");
+
+  // Minimal hover tooltip: kelime kartında sadece çeviri görünür
+  const rect = { left: 100, right: 160, top: 100, bottom: 120, width: 60, height: 20 };
+  pn.popupEl.hidden = true;
+  pn.showHoverCard({ dataset: { pnKey: savedKey }, getBoundingClientRect: () => rect });
+  assert.equal(pn.hoverCard.hidden, false);
+  assert.equal(pn.hoverCard.classList.contains("is-vocab-compact"), true);
+  assert.equal(pn.hoverVocabOnly.hidden, false);
+  assert.equal(pn.hoverVocabOnly.textContent, "ivmeölçer");
+
+  // Normal (kelime olmayan) nota hover edilince tam kart geri döner
+  chrome.__data["note:normal"] = {
+    phrase: "I2C",
+    meaning: "Seri veri yolu",
+    source: "https://other.example.com/",
+    color: "blue",
+    category: "Ders Notu",
+    createdAt: 1000,
+    updatedAt: 1000
+  };
+  for (const l of chrome.storage.onChanged.listeners) l({}, "local");
+  await settle(20);
+  pn.showHoverCard({ dataset: { pnKey: "note:normal" }, getBoundingClientRect: () => rect });
+  assert.equal(pn.hoverCard.classList.contains("is-vocab-compact"), false);
+  assert.equal(pn.hoverVocabOnly.hidden, true);
+  assert.equal(pn.hoverMeaning.textContent, "Seri veri yolu");
+});

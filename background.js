@@ -6,7 +6,128 @@ try {
 
 const api = chrome;
 const menuSaveId = "save-phrase";
+const menuVocabId = "save-vocab-translation";
 const menuPdfId = "open-pdf-reader";
+
+const TRANSLATE_CACHE_MAX = 200;
+const translateCache = new Map();
+const VALID_TARGET_LANGS = new Set(["tr", "en", "de", "fr", "es"]);
+
+function normalizeTargetLang(lang) {
+  if (typeof lang === "string") {
+    const clean = lang.trim().toLowerCase();
+    if (VALID_TARGET_LANGS.has(clean)) return clean;
+  }
+  return "tr";
+}
+
+function parseGoogleTranslateResponse(data) {
+  const segments = Array.isArray(data?.[0]) ? data[0] : [];
+  const translation = segments
+    .map((s) => (Array.isArray(s) && typeof s[0] === "string" ? s[0] : ""))
+    .join("")
+    .trim();
+  const detectedLang = typeof data?.[2] === "string" ? data[2].toLowerCase() : "";
+  const alternatives = [];
+  const primaryLower = translation.toLowerCase();
+  const dictEntries = Array.isArray(data?.[1]) ? data[1] : [];
+  for (const entry of dictEntries) {
+    const terms = Array.isArray(entry?.[1]) ? entry[1] : [];
+    for (const term of terms) {
+      if (typeof term !== "string") continue;
+      const clean = term.trim();
+      if (!clean || clean.toLowerCase() === primaryLower) continue;
+      if (!alternatives.some((a) => a.toLowerCase() === clean.toLowerCase())) {
+        alternatives.push(clean);
+        if (alternatives.length >= 3) break;
+      }
+    }
+    if (alternatives.length >= 3) break;
+  }
+  return { translation, detectedLang, alternatives };
+}
+
+async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "auto") {
+  const text = String(rawText || "").trim().replace(/\s+/g, " ");
+  if (!text || text.length > 300) {
+    return { ok: false, error: "empty_or_too_long" };
+  }
+  const targetLang = normalizeTargetLang(rawTargetLang);
+  const sourceLang =
+    typeof rawSourceLang === "string" && /^[a-z]{2}$/i.test(rawSourceLang.trim())
+      ? rawSourceLang.trim().toLowerCase()
+      : "auto";
+  const cacheKey = `${sourceLang}|${targetLang}|${text.toLowerCase()}`;
+  if (translateCache.has(cacheKey)) {
+    return translateCache.get(cacheKey);
+  }
+  if (typeof fetch !== "function") {
+    return { ok: false, error: "fetch_unavailable" };
+  }
+
+  let translation = "";
+  let detectedLang = "";
+  let alternatives = [];
+
+  try {
+    const gUrl =
+      "https://translate.googleapis.com/translate_a/single?client=gtx" +
+      `&sl=${encodeURIComponent(sourceLang)}` +
+      `&tl=${encodeURIComponent(targetLang)}` +
+      `&dt=t&dt=bd&q=${encodeURIComponent(text)}`;
+    const res = await fetch(gUrl);
+    if (res && res.ok) {
+      const data = await res.json();
+      const parsed = parseGoogleTranslateResponse(data);
+      translation = parsed.translation;
+      detectedLang = parsed.detectedLang;
+      alternatives = parsed.alternatives;
+    }
+  } catch {
+    // Fall back to MyMemory below
+  }
+
+  if (!translation) {
+    try {
+      const mmSource = sourceLang === "auto" ? "en" : sourceLang;
+      const mmUrl =
+        "https://api.mymemory.translated.net/get" +
+        `?q=${encodeURIComponent(text)}` +
+        `&langpair=${encodeURIComponent(mmSource)}|${encodeURIComponent(targetLang)}`;
+      const res = await fetch(mmUrl);
+      if (res && res.ok) {
+        const data = await res.json();
+        const cand = typeof data?.responseData?.translatedText === "string"
+          ? data.responseData.translatedText.trim()
+          : "";
+        if (cand) {
+          translation = cand;
+          if (!detectedLang) detectedLang = mmSource;
+        }
+      }
+    } catch {
+      // Both providers failed
+    }
+  }
+
+  if (!translation) {
+    return { ok: false, error: "network_error" };
+  }
+
+  const result = {
+    ok: true,
+    translation,
+    alternatives,
+    detectedLang: detectedLang || (sourceLang === "auto" ? "en" : sourceLang),
+    targetLang
+  };
+  if (translateCache.size >= TRANSLATE_CACHE_MAX) {
+    const oldestKey = translateCache.keys().next().value;
+    if (oldestKey !== undefined) translateCache.delete(oldestKey);
+  }
+  translateCache.set(cacheKey, result);
+  return result;
+}
 
 function getI18nText(key, fallback) {
   if (typeof i18n !== "undefined" && typeof i18n.t === "function") {
@@ -20,6 +141,11 @@ function setupContextMenus() {
     api.contextMenus.create({
       id: menuSaveId,
       title: getI18nText("menu.save", "Save to Phrase Notes"),
+      contexts: ["selection"]
+    });
+    api.contextMenus.create({
+      id: menuVocabId,
+      title: getI18nText("menu.save_vocab", "🌐 Translate & save word to Phrase Notes"),
       contexts: ["selection"]
     });
     api.contextMenus.create({
@@ -104,6 +230,11 @@ api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const pdfParam = message.pdfUrl ? "?pdf=" + encodeURIComponent(message.pdfUrl) : "";
     api.tabs.create({ url: api.runtime.getURL("notes.html") + pdfParam + "#reader" });
     sendResponse({ ok: true });
+  } else if (message?.type === "translate-text") {
+    translateText(message.text, message.targetLang, message.sourceLang)
+      .then((result) => sendResponse(result))
+      .catch(() => sendResponse({ ok: false, error: "translate_failed" }));
+    return true;
   }
 });
 
@@ -118,7 +249,52 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 
   const phrase = info.selectionText?.trim();
-  if (info.menuItemId !== menuSaveId || !phrase) return;
+  if (!phrase) return;
+
+  if (info.menuItemId === menuVocabId) {
+    if (tab?.id && /^(https?|file):\/\//i.test(tab.url || "")) {
+      const res = await sendToTabOrInject(tab.id, {
+        type: "quick-vocab-translate",
+        phrase
+      });
+      if (res && res.ok) return;
+    }
+
+    const stored = await api.storage.local.get(["activeProfileId", "pnTargetLang"]);
+    const profileId =
+      stored?.activeProfileId && stored.activeProfileId !== "all"
+        ? stored.activeProfileId
+        : "default";
+    const targetLang = normalizeTargetLang(stored?.pnTargetLang);
+    const trRes = await translateText(phrase, targetLang, "auto");
+    const key = "note:" + crypto.randomUUID();
+    const source = info.frameUrl ?? info.pageUrl ?? tab?.url ?? "";
+
+    await api.storage.local.set({
+      [key]: {
+        phrase,
+        source,
+        pageTitle: tab?.title || "",
+        meaning: trRes?.ok ? trRes.translation : "",
+        example: "",
+        links: [],
+        profileId,
+        color: "yellow",
+        category: "Kelime / İfade",
+        isVocab: true,
+        sourceLang: trRes?.ok ? trRes.detectedLang : "en",
+        targetLang: trRes?.ok ? trRes.targetLang : targetLang,
+        alternatives: trRes?.ok && Array.isArray(trRes.alternatives) ? trRes.alternatives : [],
+        pdfPage: null,
+        pdfRects: null,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      }
+    });
+    return;
+  }
+
+  if (info.menuItemId !== menuSaveId) return;
 
   // Try opening in-page compact popup first
   if (tab?.id && /^(https?|file):\/\//i.test(tab.url || "")) {

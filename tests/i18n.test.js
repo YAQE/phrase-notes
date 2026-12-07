@@ -171,6 +171,12 @@ test("i18n: paragraf butonu ve yeni UI anahtarları EN ve TR sözlüklerinde mev
     "cs.recall_edit", "cs.recall_empty", "cs.recall_pill",
     "cs.recall_pill_title", "cs.recall_dock_tag", "cs.recall_open_source",
     "nt.cross_page_label", "nt.a_cross_page",
+    "menu.save_vocab", "cs.pill_vocab", "cs.pill_vocab_title",
+    "cs.vocab_loading", "cs.vocab_saved", "cs.vocab_failed",
+    "cs.auto_translate", "cs.vocab_toggle", "cs.vocab_badge",
+    "cs.vocab_alts", "cs.speak_title",
+    "nt.target_lang_title", "nt.a_target_lang", "nt.cat_vocab",
+    "nt.vocab_badge", "nt.speak_title", "nt.vocab_review_hint",
   ];
   for (const k of keys) {
     assert.ok(k in en && en[k].trim(), "EN eksik/boş: " + k);

@@ -96,3 +96,105 @@ test("background: PDF menüsü okuyucuyu açar", async () => {
   assert.match(chrome.__calls.tabsCreate[0].url, /notes\.html\?pdf=.*#reader$/);
 });
 
+test("background: translate-text Google Translate yanıtını ayrıştırır, önbelleğe alır ve MyMemory'ye geri düşer", async () => {
+  let fetchCalls = 0;
+  const mockFetch = async (url) => {
+    fetchCalls++;
+    if (String(url).includes("translate.googleapis.com")) {
+      return {
+        ok: true,
+        async json() {
+          return [
+            [["ivmeölçer", "accelerometer", null, null, 1]],
+            [["isim", ["akselerometre", "ivme ölçer"]]],
+            "en"
+          ];
+        }
+      };
+    }
+    return { ok: false };
+  };
+  const chrome = makeChrome();
+  loadScript("background.js", { chrome, extra: { fetch: mockFetch } });
+
+  const resp1 = await new Promise((resolve) => {
+    const keep = chrome.runtime.onMessage.listeners[0](
+      { type: "translate-text", text: "accelerometer", targetLang: "tr", sourceLang: "auto" },
+      {},
+      resolve
+    );
+    assert.equal(keep, true);
+  });
+  assert.equal(resp1.ok, true);
+  assert.equal(resp1.translation, "ivmeölçer");
+  assert.equal(resp1.detectedLang, "en");
+  assert.equal(JSON.stringify(resp1.alternatives), JSON.stringify(["akselerometre", "ivme ölçer"]));
+  assert.equal(fetchCalls, 1);
+
+  // Aynı kelime ikinci kez önbellekten gelir (fetch çağrılmaz)
+  const resp2 = await new Promise((resolve) => {
+    chrome.runtime.onMessage.listeners[0](
+      { type: "translate-text", text: "Accelerometer", targetLang: "tr", sourceLang: "auto" },
+      {},
+      resolve
+    );
+  });
+  assert.equal(resp2.ok, true);
+  assert.equal(resp2.translation, "ivmeölçer");
+  assert.equal(fetchCalls, 1);
+
+  // Birincil başarısızsa MyMemory yedeği çalışır
+  const fallbackFetch = async (url) => {
+    if (String(url).includes("translate.googleapis.com")) throw new Error("down");
+    return {
+      ok: true,
+      async json() {
+        return { responseData: { translatedText: "jiroskop" } };
+      }
+    };
+  };
+  const chrome2 = makeChrome();
+  loadScript("background.js", { chrome: chrome2, extra: { fetch: fallbackFetch } });
+  const resp3 = await new Promise((resolve) => {
+    chrome2.runtime.onMessage.listeners[0](
+      { type: "translate-text", text: "gyroscope", targetLang: "tr" },
+      {},
+      resolve
+    );
+  });
+  assert.equal(resp3.ok, true);
+  assert.equal(resp3.translation, "jiroskop");
+});
+
+test("background: save-vocab-translation sağ tık menüsü kurulur ve PDF sekmesinde çeviriyle doğrudan kaydeder", async () => {
+  const chrome = makeChrome({ pnTargetLang: "tr", activeProfileId: "default" });
+  chrome.tabs.sendMessage = async () => { throw new Error("no content script"); };
+  chrome.scripting.executeScript = async () => { throw new Error("cannot inject into pdf"); };
+  const mockFetch = async () => ({
+    ok: true,
+    async json() {
+      return [[["ivmeölçer", "accelerometer"]], [["isim", ["akselerometre"]]], "en"];
+    }
+  });
+  loadScript("background.js", { chrome, extra: { fetch: mockFetch } });
+
+  await fireInstalled(chrome);
+  const ids = chrome.__calls.contextMenusCreate.map((c) => c.id);
+  assert.ok(ids.includes("save-vocab-translation"));
+
+  await chrome.contextMenus.onClicked.listeners[0](
+    { menuItemId: "save-vocab-translation", selectionText: "accelerometer", pageUrl: "https://example.com/imu.pdf" },
+    { id: 9, url: "https://example.com/imu.pdf", title: "IMU Datasheet" }
+  );
+  const key = Object.keys(chrome.__data).find((k) => k.startsWith("note:"));
+  assert.ok(key);
+  const saved = chrome.__data[key];
+  assert.equal(saved.phrase, "accelerometer");
+  assert.equal(saved.meaning, "ivmeölçer");
+  assert.equal(saved.isVocab, true);
+  assert.equal(saved.color, "yellow");
+  assert.equal(saved.category, "Kelime / İfade");
+  assert.equal(saved.sourceLang, "en");
+  assert.equal(saved.targetLang, "tr");
+});
+

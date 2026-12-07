@@ -131,7 +131,17 @@
       "cs.recall_pill": "📌 Saved Note",
       "cs.recall_pill_title": "View your previously saved note for this text",
       "cs.recall_dock_tag": "🔁 From another page",
-      "cs.recall_open_source": "Open original page"
+      "cs.recall_open_source": "Open original page",
+      "cs.pill_vocab": "🌐 {lang}",
+      "cs.pill_vocab_title": "Translate to {lang} and save as vocabulary (Alt+T)",
+      "cs.vocab_loading": "⏳ Translating...",
+      "cs.vocab_saved": "✓ {translation}",
+      "cs.vocab_failed": "Could not fetch translation — type your note below.",
+      "cs.auto_translate": "🌐 Auto-translate ({lang})",
+      "cs.vocab_toggle": "Vocab mode (translation-only hover)",
+      "cs.vocab_badge": "🌐 Vocab",
+      "cs.vocab_alts": "Also: {alts}",
+      "cs.speak_title": "Listen to pronunciation"
     },
     tr: {
       "cs.pdf_banner": "📕 Bu PDF'i Phrase Notes çalışma alanında aç (not ve link ekle)",
@@ -234,7 +244,17 @@
       "cs.recall_pill": "📌 Önceki Not",
       "cs.recall_pill_title": "Bu ifade için daha önce aldığın notu görüntüle",
       "cs.recall_dock_tag": "🔁 Başka sayfadan",
-      "cs.recall_open_source": "Orijinal sayfayı aç"
+      "cs.recall_open_source": "Orijinal sayfayı aç",
+      "cs.pill_vocab": "🌐 {lang}",
+      "cs.pill_vocab_title": "{lang} diline çevir ve kelime olarak kaydet (Alt+T)",
+      "cs.vocab_loading": "⏳ Çevriliyor...",
+      "cs.vocab_saved": "✓ {translation}",
+      "cs.vocab_failed": "Çeviri alınamadı — anlamı aşağıya kendin yazabilirsin.",
+      "cs.auto_translate": "🌐 Otomatik çevir ({lang})",
+      "cs.vocab_toggle": "Kelime modu (üstüne gelince sadece çeviri)",
+      "cs.vocab_badge": "🌐 Kelime",
+      "cs.vocab_alts": "Diğer: {alts}",
+      "cs.speak_title": "Telaffuzu dinle"
     }
   };
 
@@ -443,6 +463,12 @@
     mark.pn-highlight[data-pn-cross-page="true"] {
       border-bottom-style: dashed !important;
       border-bottom-width: 2px !important;
+    }
+    mark.pn-highlight.pn-vocab,
+    mark.pn-highlight[data-pn-vocab="true"] {
+      border-radius: 5px !important;
+      padding: 1px 4px !important;
+      box-shadow: 0 0 0 1px rgba(202, 138, 4, 0.42) !important;
     }
   `;
   (document.head || document.documentElement).appendChild(pageStyle);
@@ -680,6 +706,22 @@
         background: var(--pn-accent);
         color: var(--pn-btn-text);
       }
+      .pill-vocab-btn {
+        background: rgba(250, 204, 21, 0.22);
+        color: #92400e;
+        border: 1px solid rgba(234, 179, 8, 0.45);
+      }
+      :host([data-theme="dark"]) .pill-vocab-btn,
+      :host([data-theme="nord"]) .pill-vocab-btn {
+        background: rgba(250, 204, 21, 0.16);
+        color: #fde047;
+        border-color: rgba(250, 204, 21, 0.35);
+      }
+      .pill-vocab-btn:hover {
+        background: #eab308;
+        color: #111827;
+        border-color: #ca8a04;
+      }
       .pill-scholar-btn {
         padding: 4px 7px;
         font-size: 13px;
@@ -718,6 +760,25 @@
       }
       .hover-card.is-cross-page {
         border-top: 3px solid var(--pn-accent);
+      }
+      .hover-card.is-vocab-compact {
+        width: auto;
+        min-width: 0;
+        max-width: 280px;
+        padding: 6px 12px;
+        border-radius: 9px;
+        border-top: 1px solid var(--pn-border-strong);
+      }
+      .hover-card.is-vocab-compact > :not(#hover-vocab-only) {
+        display: none !important;
+      }
+      .hover-vocab-only {
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.35;
+        color: var(--pn-text);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
       }
       .hover-origin {
         display: flex;
@@ -1058,6 +1119,59 @@
         background: var(--pn-accent-soft);
         color: var(--pn-accent-text);
         border: 1px solid var(--pn-accent-border);
+      }
+      .vocab-badge {
+        background: rgba(250, 204, 21, 0.22);
+        color: #92400e;
+        border: 1px solid rgba(234, 179, 8, 0.45);
+      }
+      :host([data-theme="dark"]) .vocab-badge,
+      :host([data-theme="nord"]) .vocab-badge {
+        color: #fde047;
+      }
+      .recall-alts {
+        margin: 0;
+        font-size: 11.5px;
+        color: var(--pn-text-sub);
+      }
+      .vocab-tools-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .vocab-translate-btn {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        border: 1px solid var(--pn-accent-border);
+        border-radius: 7px;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease;
+      }
+      .vocab-translate-btn:hover {
+        background: var(--pn-accent);
+        color: var(--pn-btn-text);
+      }
+      .vocab-toggle-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--pn-text-sub);
+        cursor: pointer;
+        user-select: none;
+      }
+      .vocab-toggle-label input {
+        margin: 0;
+        accent-color: var(--pn-accent);
+      }
+      .speak-phrase-btn {
+        font-size: 12px;
+        padding: 2px 5px;
       }
       .recall-view {
         display: grid;
@@ -1774,6 +1888,9 @@
         <span id="pill-note-label" data-i18n="cs.pill_note">✏️ Note</span>
         <span id="trigger-dot" class="pill-saved-dot" hidden></span>
       </button>
+      <button id="pill-vocab-btn" type="button" class="pill-action-btn pill-vocab-btn" hidden>
+        <span id="pill-vocab-label">🌐 TR</span>
+      </button>
       <button id="pill-link-btn" type="button" class="pill-action-btn" title="Add link" data-i18n-title="cs.add_link">
         <span data-i18n="cs.pill_link">🔗 Link</span>
       </button>
@@ -1788,6 +1905,7 @@
 
     <!-- HOVER CARD -->
     <div id="hover-card" class="hover-card" role="tooltip" hidden>
+      <div id="hover-vocab-only" class="hover-vocab-only" hidden></div>
       <div id="hover-origin" class="hover-origin" hidden></div>
       <div class="hover-top">
         <span id="hover-tag" class="hover-tag">
@@ -1835,11 +1953,13 @@
             <div class="phrase-quote-badges">
               <span id="phrase-meta" class="badge phrase-meta-badge"></span>
               <span id="para-badge" class="badge" hidden data-i18n="cs.para_badge">¶ Paragraph</span>
+              <span id="vocab-badge" class="badge vocab-badge" hidden data-i18n="cs.vocab_badge">🌐 Vocab</span>
               <span id="recall-badge" class="badge recall-badge" hidden data-i18n="cs.recall_badge">🔁 Saved note</span>
               <span id="saved-badge" class="badge" hidden data-i18n="cs.saved_badge">Saved</span>
             </div>
             <div class="phrase-quote-actions">
               <button id="phrase-toggle-btn" type="button" class="phrase-toggle-btn" hidden data-i18n="cs.phrase_expand">Show full text ▾</button>
+              <button id="speak-phrase-btn" type="button" class="icon-btn speak-phrase-btn" title="Listen to pronunciation" aria-label="Listen to pronunciation" data-i18n-title="cs.speak_title" data-i18n-aria="cs.speak_title" hidden>🔊</button>
               <button id="copy-phrase-btn" type="button" class="icon-btn copy-phrase-btn" title="Copy quote" aria-label="Copy quote" data-i18n-title="cs.copy_phrase" data-i18n-aria="cs.copy_phrase">📋</button>
             </div>
           </div>
@@ -1853,6 +1973,7 @@
             <span id="recall-date" class="recall-date" hidden></span>
           </div>
           <div id="recall-meaning" class="recall-meaning"></div>
+          <p id="recall-alts" class="recall-alts" hidden></p>
           <p id="recall-example" class="recall-example" hidden></p>
           <div id="recall-links" class="recall-links" hidden></div>
           <div id="recall-origin" class="recall-origin" hidden></div>
@@ -1866,6 +1987,13 @@
           <input id="popup-link-title" type="hidden" value="">
 
           <div id="popup-origin-banner" class="popup-origin-banner" hidden></div>
+          <div id="vocab-tools-row" class="vocab-tools-row">
+            <button id="popup-auto-translate-btn" type="button" class="vocab-translate-btn" hidden></button>
+            <label class="vocab-toggle-label">
+              <input id="popup-vocab-checkbox" type="checkbox">
+              <span data-i18n="cs.vocab_toggle">Vocab mode (translation-only hover)</span>
+            </label>
+          </div>
           <textarea name="meaning" rows="2" aria-label="Note" placeholder="Your note... (Ctrl+Enter to save · Esc to close)" data-i18n-aria="cs.note_aria" data-i18n-placeholder="cs.note_placeholder"></textarea>
 
           <div id="quick-research-row" class="quick-research-row" aria-label="Quick search" data-i18n-aria="cs.quick_aria">
@@ -1966,12 +2094,15 @@
   const pillColorDots = Array.from(shadow.querySelectorAll(".pill-color-dot"));
   const pillNoteBtn = shadow.getElementById("pill-note-btn");
   const pillNoteLabel = shadow.getElementById("pill-note-label");
+  const pillVocabBtn = shadow.getElementById("pill-vocab-btn");
+  const pillVocabLabel = shadow.getElementById("pill-vocab-label");
   const pillLinkBtn = shadow.getElementById("pill-link-btn");
   const pillResearchGroup = shadow.getElementById("pill-research-group");
   let pillScholarBtn = shadow.getElementById("pill-scholar-btn");
   const pillFeedback = shadow.getElementById("pill-feedback");
 
   const hoverCard = shadow.getElementById("hover-card");
+  const hoverVocabOnly = shadow.getElementById("hover-vocab-only");
   const hoverOrigin = shadow.getElementById("hover-origin");
   const hoverDot = shadow.getElementById("hover-dot");
   const hoverCategory = shadow.getElementById("hover-category");
@@ -1987,6 +2118,7 @@
   const popupTopBar = shadow.getElementById("popup-top-bar");
   const colorPickerEl = shadow.querySelector(".color-picker");
   const categoryChipsEl = shadow.getElementById("category-chips");
+  const vocabBadge = shadow.getElementById("vocab-badge");
   const recallBadge = shadow.getElementById("recall-badge");
   const savedBadge = shadow.getElementById("saved-badge");
   const openDockBtn = shadow.getElementById("open-dock-btn");
@@ -1994,6 +2126,7 @@
   const closeBtn = shadow.getElementById("close");
   const phraseDisplay = shadow.getElementById("phrase-display");
   const phraseMeta = shadow.getElementById("phrase-meta");
+  const speakPhraseBtn = shadow.getElementById("speak-phrase-btn");
   const copyPhraseBtn = shadow.getElementById("copy-phrase-btn");
   const phraseToggleBtn = shadow.getElementById("phrase-toggle-btn");
   const recallView = shadow.getElementById("recall-view");
@@ -2001,12 +2134,16 @@
   const recallCategory = shadow.getElementById("recall-category");
   const recallDate = shadow.getElementById("recall-date");
   const recallMeaning = shadow.getElementById("recall-meaning");
+  const recallAlts = shadow.getElementById("recall-alts");
   const recallExample = shadow.getElementById("recall-example");
   const recallLinks = shadow.getElementById("recall-links");
   const recallOrigin = shadow.getElementById("recall-origin");
   const recallEditBtn = shadow.getElementById("recall-edit-btn");
   const form = shadow.getElementById("note-form");
   const popupOriginBanner = shadow.getElementById("popup-origin-banner");
+  const vocabToolsRow = shadow.getElementById("vocab-tools-row");
+  const popupAutoTranslateBtn = shadow.getElementById("popup-auto-translate-btn");
+  const popupVocabCheckbox = shadow.getElementById("popup-vocab-checkbox");
   const meaningInput = form.elements.meaning;
   const exampleInput = form.elements.example;
   const categorySelect = form.elements.category;
@@ -2045,9 +2182,11 @@
     triggerDot,
     pillFeedback,
     hoverCard,
+    hoverVocabOnly,
     hoverOrigin,
     popupEl,
     paraBadge,
+    vocabBadge,
     recallBadge,
     recallView,
     popupOriginBanner,
@@ -2104,6 +2243,11 @@
   const PARA_MAX_CHARS = 4000;
   let paraEnabled = true;
   let crossPageEnabled = true;
+  let targetLang = "tr";
+  let vocabModeChecked = false;
+  let pendingTranslationMeta = null;
+  const VOCAB_MAX_CHARS = 64;
+  const VOCAB_MAX_WORDS = 5;
   const MAX_CROSS_PAGE_MARKS_PER_NOTE = 40;
   let isApplyingHighlights = false;
   let highlightMutationTimer = null;
@@ -2614,6 +2758,74 @@
     return (text || "").trim().replace(/\s+/g, " ").toLowerCase();
   }
 
+  function detectTextLanguage(text) {
+    const clean = String(text || "").trim();
+    if (!clean) return "unknown";
+    if (/[\u00e7\u011f\u0131\u00f6\u015f\u00fc\u00c7\u011e\u0130\u00d6\u015e\u00dc]/.test(clean)) return "tr";
+    if (/[a-zA-Z]/.test(clean)) return "en";
+    if (/\p{L}/u.test(clean)) return "other";
+    return "unknown";
+  }
+
+  function isVocabCandidate(text) {
+    const clean = String(text || "").trim().replace(/\s+/g, " ");
+    if (clean.length < 2 || clean.length > VOCAB_MAX_CHARS) return false;
+    if (/^(https?:\/\/|www\.)/i.test(clean)) return false;
+    const letters = clean.match(/\p{L}/gu) || [];
+    if (letters.length < 2) return false;
+    const words = clean.split(/\s+/);
+    return words.length <= VOCAB_MAX_WORDS;
+  }
+
+  function resolveTranslationTarget(text) {
+    const baseTarget = targetLang || "tr";
+    const detected = detectTextLanguage(text);
+    if (detected === baseTarget) {
+      return baseTarget === "en" ? "tr" : "en";
+    }
+    return baseTarget;
+  }
+
+  function speakText(text, langHint = "en") {
+    const clean = String(text || "").trim();
+    if (!clean) return false;
+    try {
+      const synth = window.speechSynthesis;
+      const Utterance = typeof SpeechSynthesisUtterance === "function" ? SpeechSynthesisUtterance : window.SpeechSynthesisUtterance;
+      if (!synth || typeof synth.speak !== "function" || typeof Utterance !== "function") {
+        return false;
+      }
+      const langMap = { en: "en-US", tr: "tr-TR", de: "de-DE", fr: "fr-FR", es: "es-ES" };
+      const u = new Utterance(clean);
+      u.lang = langMap[String(langHint || "").toLowerCase()] || "en-US";
+      if (typeof synth.cancel === "function") synth.cancel();
+      synth.speak(u);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function requestTranslation(text) {
+    const clean = String(text || "").trim();
+    if (!clean || !isContextValid() || !api.runtime?.sendMessage) {
+      return { ok: false, error: "unavailable" };
+    }
+    try {
+      const destLang = resolveTranslationTarget(clean);
+      const res = await api.runtime.sendMessage({
+        type: "translate-text",
+        text: clean,
+        targetLang: destLang,
+        sourceLang: "auto"
+      });
+      if (res && res.ok && res.translation) return res;
+      return { ok: false, error: res?.error || "translate_failed" };
+    } catch {
+      return { ok: false, error: "translate_failed" };
+    }
+  }
+
   function normalizeSourceUrl(url) {
     return typeof url === "string" ? url.split("#")[0].trim() : "";
   }
@@ -2739,17 +2951,24 @@
     });
   });
 
-  function createMarkElement(key, color, isCrossPage = false) {
+  function createMarkElement(key, color, isCrossPage = false, isVocab = false) {
     const cKey = COLORS[color] ? color : "blue";
     const c = COLORS[cKey];
     const mark = document.createElement("mark");
-    mark.className = isCrossPage ? "pn-highlight pn-cross-page" : "pn-highlight";
+    const cls = ["pn-highlight"];
+    if (isCrossPage) cls.push("pn-cross-page");
+    if (isVocab) cls.push("pn-vocab");
+    mark.className = cls.join(" ");
     mark.classList.add("pn-highlight");
     mark.dataset.pnKey = key;
     mark.dataset.pnColor = cKey;
     if (isCrossPage) {
       mark.classList.add("pn-cross-page");
       mark.dataset.pnCrossPage = "true";
+    }
+    if (isVocab) {
+      mark.classList.add("pn-vocab");
+      mark.dataset.pnVocab = "true";
     }
     mark.style.setProperty("background-color", c.bg, "important");
     mark.style.setProperty(
@@ -2758,8 +2977,8 @@
       "important"
     );
     mark.style.setProperty("color", "inherit", "important");
-    mark.style.setProperty("padding", "1px 2px", "important");
-    mark.style.setProperty("border-radius", "3px", "important");
+    mark.style.setProperty("padding", isVocab ? "1px 4px" : "1px 2px", "important");
+    mark.style.setProperty("border-radius", isVocab ? "5px" : "3px", "important");
     mark.style.setProperty("cursor", "pointer", "important");
     return mark;
   }
@@ -2856,7 +3075,7 @@
     return { pageNumber, rects: pctRects };
   }
 
-  function paintRangeDirectly(range, key, color, isCrossPage = false) {
+  function paintRangeDirectly(range, key, color, isCrossPage = false, isVocab = false) {
     if (!range) return false;
     try {
       const common = range.commonAncestorContainer;
@@ -2872,10 +3091,16 @@
           existingMark.dataset.pnKey = key;
           existingMark.dataset.pnColor = cKey;
           existingMark.classList.toggle("pn-cross-page", isCrossPage);
+          existingMark.classList.toggle("pn-vocab", isVocab);
           if (isCrossPage) {
             existingMark.dataset.pnCrossPage = "true";
           } else {
             delete existingMark.dataset.pnCrossPage;
+          }
+          if (isVocab) {
+            existingMark.dataset.pnVocab = "true";
+          } else {
+            delete existingMark.dataset.pnVocab;
           }
           existingMark.style.setProperty("background-color", c.bg, "important");
           existingMark.style.setProperty(
@@ -2887,7 +3112,7 @@
         }
         const matchNode = textNode.splitText(range.startOffset);
         matchNode.splitText(range.endOffset - range.startOffset);
-        const mark = createMarkElement(key, color, isCrossPage);
+        const mark = createMarkElement(key, color, isCrossPage, isVocab);
         matchNode.parentNode.insertBefore(mark, matchNode);
         mark.appendChild(matchNode);
         return true;
@@ -2936,10 +3161,16 @@
           existingMark.dataset.pnKey = key;
           existingMark.dataset.pnColor = cKey;
           existingMark.classList.toggle("pn-cross-page", isCrossPage);
+          existingMark.classList.toggle("pn-vocab", isVocab);
           if (isCrossPage) {
             existingMark.dataset.pnCrossPage = "true";
           } else {
             delete existingMark.dataset.pnCrossPage;
+          }
+          if (isVocab) {
+            existingMark.dataset.pnVocab = "true";
+          } else {
+            delete existingMark.dataset.pnVocab;
           }
           existingMark.style.setProperty("background-color", c.bg, "important");
           existingMark.style.setProperty(
@@ -2949,7 +3180,7 @@
           );
           wrappedAny = true;
         } else if (targetNode.parentNode) {
-          const mark = createMarkElement(key, color, isCrossPage);
+          const mark = createMarkElement(key, color, isCrossPage, isVocab);
           targetNode.parentNode.insertBefore(mark, targetNode);
           mark.appendChild(targetNode);
           wrappedAny = true;
@@ -2961,7 +3192,7 @@
     }
   }
 
-  function updateMarksForKey(key, color) {
+  function updateMarksForKey(key, color, isVocab) {
     const cKey = COLORS[color] ? color : "blue";
     const c = COLORS[cKey];
     const marks = document.querySelectorAll(`.pn-highlight[data-pn-key="${cssEscape(key)}"]`);
@@ -2969,6 +3200,14 @@
       const isCross =
         mark.classList.contains("pn-cross-page") || mark.dataset.pnCrossPage === "true";
       mark.dataset.pnColor = cKey;
+      if (typeof isVocab === "boolean") {
+        mark.classList.toggle("pn-vocab", isVocab);
+        if (isVocab) {
+          mark.dataset.pnVocab = "true";
+        } else {
+          delete mark.dataset.pnVocab;
+        }
+      }
       mark.style.setProperty("background-color", c.bg, "important");
       mark.style.setProperty(
         "border-bottom",
@@ -3037,6 +3276,9 @@
       }
       paraEnabled = all.pnParaBtn !== false;
       crossPageEnabled = all.pnCrossPageHighlight !== false;
+      if (typeof all.pnTargetLang === "string" && ["tr", "en", "de", "fr", "es"].includes(all.pnTargetLang)) {
+        targetLang = all.pnTargetLang;
+      }
       if (!paraEnabled) {
         hideParaBtn();
       }
@@ -3084,12 +3326,19 @@
         paintedCounts.set(key, (paintedCounts.get(key) || 0) + 1);
         const cKey = COLORS[note.color] ? note.color : "blue";
         const c = COLORS[cKey];
+        const isVocab = Boolean(note.isVocab);
         mark.dataset.pnColor = cKey;
         mark.classList.toggle("pn-cross-page", cross);
+        mark.classList.toggle("pn-vocab", isVocab);
         if (cross) {
           mark.dataset.pnCrossPage = "true";
         } else {
           delete mark.dataset.pnCrossPage;
+        }
+        if (isVocab) {
+          mark.dataset.pnVocab = "true";
+        } else {
+          delete mark.dataset.pnVocab;
         }
         mark.style.setProperty("background-color", c.bg, "important");
         mark.style.setProperty(
@@ -3220,6 +3469,7 @@
           }
 
           const color = COLORS[note.color] ? note.color : "blue";
+          const isVocab = Boolean(note.isVocab);
           let matched = false;
 
           for (let i = 0; i < textNodes.length; i++) {
@@ -3237,7 +3487,7 @@
             try {
               const matchNode = node.splitText(match.index);
               const afterNode = matchNode.splitText(match[0].length);
-              const mark = createMarkElement(key, color, crossPage);
+              const mark = createMarkElement(key, color, crossPage, isVocab);
               matchNode.parentNode.insertBefore(mark, matchNode);
               mark.appendChild(matchNode);
 
@@ -3278,7 +3528,7 @@
                   const range = document.createRange();
                   range.setStart(startSeg.node, matchStart - startSeg.start);
                   range.setEnd(endSeg.node, matchEnd - endSeg.start);
-                  paintRangeDirectly(range, key, color, crossPage);
+                  paintRangeDirectly(range, key, color, crossPage, isVocab);
                 } catch {
                   // Range hatalarını atla
                 }
@@ -3714,6 +3964,8 @@
     hideParaBtn(false);
     if (paraBadge) paraBadge.hidden = true;
     if (recallBadge) recallBadge.hidden = true;
+    if (vocabBadge) vocabBadge.hidden = true;
+    pendingTranslationMeta = null;
     setPopupViewMode("edit");
     statusEl.textContent = "";
     statusEl.classList.remove("error", "info");
@@ -3831,6 +4083,21 @@
       pillNoteBtn.title = T(isRecall ? "cs.recall_pill_title" : "cs.pill_note_title");
       pillNoteBtn.classList.toggle("is-recall", isRecall);
     }
+    if (pillVocabBtn) {
+      const showVocab = Boolean(
+        currentPhrase &&
+          isVocabCandidate(currentPhrase) &&
+          (!existingKey || !existingNote?.meaning)
+      );
+      pillVocabBtn.hidden = !showVocab;
+      if (showVocab) {
+        const destUpper = resolveTranslationTarget(currentPhrase).toUpperCase();
+        if (pillVocabLabel) {
+          pillVocabLabel.textContent = T("cs.pill_vocab", { lang: destUpper });
+        }
+        pillVocabBtn.title = T("cs.pill_vocab_title", { lang: destUpper });
+      }
+    }
     const activeColor = existingNote?.color || selectedColor;
     for (const dot of pillColorDots) {
       dot.classList.toggle("active", Boolean(existingKey) && dot.dataset.pillColor === activeColor);
@@ -3938,7 +4205,7 @@
         window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
       }
 
-      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.removeAllRanges?.();
       currentSelectionRange = null;
       currentPdfSelectionMeta = null;
 
@@ -3951,6 +4218,118 @@
       }, 1500);
     } catch {
       // Hata durumunda sessizce geç
+    }
+  }
+
+  async function quickVocabTranslateFromSelection(overridePhrase = null) {
+    const phrase = String(overridePhrase || currentPhrase || "").trim();
+    if (!phrase || !isContextValid()) return false;
+
+    if (pillVocabBtn) {
+      pillVocabBtn.disabled = true;
+      if (pillVocabLabel) pillVocabLabel.textContent = T("cs.vocab_loading");
+    }
+
+    const tr = await requestTranslation(phrase);
+
+    if (pillVocabBtn) {
+      pillVocabBtn.disabled = false;
+    }
+
+    if (!tr || !tr.ok || !tr.translation) {
+      currentPhrase = phrase;
+      if (!currentAnchorRect) {
+        currentAnchorRect = {
+          left: Math.max(16, (window.innerWidth - 380) / 2),
+          top: 90,
+          bottom: 110,
+          right: Math.max(16, (window.innerWidth + 380) / 2)
+        };
+      }
+      await openPopupFromSelection("meaning", { mode: "edit", presetVocab: true });
+      statusEl.classList.add("info");
+      statusEl.textContent = T("cs.vocab_failed");
+      syncPillActiveState();
+      return false;
+    }
+
+    await refreshNotesCache();
+    const match = findExistingNoteInCache(phrase);
+    if (match) {
+      existingKey = match.key;
+      existingNote = match.note;
+    }
+
+    const currentDocTitle = getActiveDocumentTitle();
+    const effectiveProfile =
+      existingNote?.profileId ||
+      (activeProfileId && activeProfileId !== "all" ? activeProfileId : "default");
+    const chosenColor = existingNote?.color || "yellow";
+    const key = existingKey || "note:" + crypto.randomUUID();
+    const noteData = {
+      phrase: existingNote?.phrase ?? phrase,
+      source:
+        existingNote?.source ||
+        (isDashboardPage ? "pdf://" + (currentDocTitle || "dokuman.pdf") : location.href),
+      pageTitle: existingNote?.pageTitle || currentDocTitle || document.title || location.hostname,
+      meaning: tr.translation,
+      example: existingNote?.example ?? "",
+      links: sanitizeLinksArray(existingNote?.links),
+      profileId: effectiveProfile,
+      color: chosenColor,
+      category: "Kelime / İfade",
+      isVocab: true,
+      sourceLang: tr.detectedLang || detectTextLanguage(phrase),
+      targetLang: tr.targetLang || resolveTranslationTarget(phrase),
+      alternatives: Array.isArray(tr.alternatives) ? tr.alternatives.slice(0, 3) : [],
+      pdfPage: existingNote?.pdfPage || currentPdfSelectionMeta?.pageNumber || null,
+      pdfRects: existingNote?.pdfRects || currentPdfSelectionMeta?.rects || null,
+      createdAt: existingNote?.createdAt || Date.now(),
+      updatedAt: Date.now()
+    };
+
+    try {
+      await api.storage.local.set({ [key]: noteData });
+      notesCache[key] = noteData;
+      existingKey = key;
+      existingNote = noteData;
+      selectedColor = chosenColor;
+
+      const updatedExisting = updateMarksForKey(key, chosenColor, true);
+      let paintedDirectly = false;
+      if (!updatedExisting && currentSelectionRange) {
+        paintedDirectly = paintRangeDirectly(currentSelectionRange, key, chosenColor, false, true);
+      }
+      if (!paintedDirectly && !updatedExisting) {
+        applyDOMHighlights();
+      } else {
+        updateMiniDockUI();
+        updateParaBtnState();
+      }
+
+      if (isDashboardPage) {
+        window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
+      }
+
+      window.getSelection()?.removeAllRanges?.();
+      currentSelectionRange = null;
+      currentPdfSelectionMeta = null;
+
+      syncPillActiveState();
+      if (triggerBtn.hidden && currentAnchorRect) {
+        triggerBtn.hidden = false;
+      }
+      pillFeedback.textContent = T("cs.vocab_saved", { translation: tr.translation });
+      pillFeedback.hidden = false;
+      if (currentAnchorRect) positionTrigger(currentAnchorRect);
+      clearTimeout(pillFeedbackTimer);
+      pillFeedbackTimer = setTimeout(() => {
+        pillFeedback.hidden = true;
+        pillFeedback.textContent = T("cs.highlighted");
+      }, 2200);
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -4025,8 +4404,36 @@
     }
 
     const crossPage = Boolean(key && note && isCrossPageNote(note));
+    const isVocab = Boolean(note?.isVocab || options.presetVocab);
+    vocabModeChecked = isVocab;
+    pendingTranslationMeta = note?.isVocab
+      ? {
+          sourceLang: note.sourceLang || detectTextLanguage(currentPhrase),
+          targetLang: note.targetLang || resolveTranslationTarget(currentPhrase),
+          alternatives: Array.isArray(note.alternatives) ? note.alternatives : []
+        }
+      : null;
+
     if (recallBadge) {
       recallBadge.hidden = !crossPage;
+    }
+    if (vocabBadge) {
+      vocabBadge.hidden = !Boolean(note?.isVocab);
+    }
+    if (speakPhraseBtn) {
+      speakPhraseBtn.hidden = !(isVocab || isVocabCandidate(currentPhrase));
+    }
+    if (popupVocabCheckbox) {
+      popupVocabCheckbox.checked = isVocab;
+    }
+    if (popupAutoTranslateBtn) {
+      const canAutoTranslate = isVocabCandidate(currentPhrase);
+      popupAutoTranslateBtn.hidden = !canAutoTranslate;
+      if (canAutoTranslate) {
+        popupAutoTranslateBtn.textContent = T("cs.auto_translate", {
+          lang: resolveTranslationTarget(currentPhrase).toUpperCase()
+        });
+      }
     }
 
     if (recallView) {
@@ -4053,6 +4460,15 @@
         const hasText = Boolean(note?.meaning && note.meaning.trim());
         recallMeaning.textContent = hasText ? note.meaning : T("cs.recall_empty");
         recallMeaning.classList.toggle("is-empty", !hasText);
+      }
+      if (recallAlts) {
+        const alts = Array.isArray(note?.alternatives) ? note.alternatives.filter(Boolean) : [];
+        if (alts.length > 0) {
+          recallAlts.textContent = T("cs.vocab_alts", { alts: alts.join(", ") });
+          recallAlts.hidden = false;
+        } else {
+          recallAlts.hidden = true;
+        }
       }
       if (recallExample) {
         if (note?.example) {
@@ -4165,6 +4581,21 @@
     clearTimeout(hoverHideTimer);
     hoveredKey = key;
     currentAnchorRect = markEl.getBoundingClientRect();
+
+    const isCompactVocab = Boolean(note.isVocab && note.meaning && note.meaning.trim());
+    hoverCard.classList.toggle("is-vocab-compact", isCompactVocab);
+    if (isCompactVocab && hoverVocabOnly) {
+      hoverCard.classList.remove("is-cross-page");
+      if (hoverOrigin) hoverOrigin.hidden = true;
+      hoverVocabOnly.textContent = note.meaning.trim();
+      hoverVocabOnly.hidden = false;
+      hoverCard.hidden = false;
+      positionFloatingBox(hoverCard, currentAnchorRect, 36, 5);
+      return;
+    }
+    if (hoverVocabOnly) {
+      hoverVocabOnly.hidden = true;
+    }
 
     const crossPage = isCrossPageNote(note);
     hoverCard.classList.toggle("is-cross-page", crossPage);
@@ -4311,7 +4742,7 @@
       if (note) {
         event.preventDefault();
         event.stopPropagation();
-        const clickMode = isCrossPageNote(note) ? "recall" : "edit";
+        const clickMode = isCrossPageNote(note) || Boolean(note.isVocab) ? "recall" : "edit";
         openPopupForNote(key, note, mark.getBoundingClientRect(), "meaning", { mode: clickMode });
         return;
       }
@@ -4330,6 +4761,21 @@
   };
 
   const onKeyDown = (event) => {
+    if (event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey && (event.key === "t" || event.key === "T")) {
+      const info = getSelectionInfo();
+      const cand = info?.text || (!triggerBtn.hidden ? currentPhrase : "");
+      if (cand && isVocabCandidate(cand)) {
+        event.preventDefault();
+        if (info) {
+          currentPhrase = info.text;
+          currentAnchorRect = info.rect;
+          currentSelectionRange = info.range;
+          currentPdfSelectionMeta = info.pdfMeta;
+        }
+        quickVocabTranslateFromSelection(cand);
+        return;
+      }
+    }
     if (event.altKey && event.shiftKey && (event.key === "n" || event.key === "N")) {
       const activePara = paraTargetEl || findParagraphTarget(document.activeElement);
       if (paraEnabled && activePara) {
@@ -4464,6 +4910,26 @@
       sendResponse({ ok: true });
       return true;
     }
+    if (message?.type === "quick-vocab-translate") {
+      const info = getSelectionInfo();
+      if (info) {
+        currentPhrase = info.text;
+        currentAnchorRect = info.rect;
+        currentSelectionRange = info.range;
+        currentPdfSelectionMeta = info.pdfMeta;
+      } else if (message.phrase) {
+        currentPhrase = message.phrase.trim();
+        currentAnchorRect = {
+          left: Math.max(16, (window.innerWidth - 380) / 2),
+          top: 90,
+          bottom: 110,
+          right: Math.max(16, (window.innerWidth + 380) / 2)
+        };
+      }
+      quickVocabTranslateFromSelection(currentPhrase);
+      sendResponse({ ok: true });
+      return true;
+    }
   };
 
   if (isContextValid() && api.runtime?.onMessage) {
@@ -4533,6 +4999,59 @@
     event.stopPropagation();
     openPopupFromSelection("meaning", { mode: "auto" });
   });
+
+  if (pillVocabBtn) {
+    pillVocabBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      quickVocabTranslateFromSelection();
+    });
+  }
+
+  if (speakPhraseBtn) {
+    speakPhraseBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const langHint = existingNote?.sourceLang || detectTextLanguage(currentPhrase);
+      speakText(currentPhrase, langHint);
+    });
+  }
+
+  if (popupVocabCheckbox) {
+    popupVocabCheckbox.addEventListener("change", () => {
+      vocabModeChecked = Boolean(popupVocabCheckbox.checked);
+    });
+  }
+
+  if (popupAutoTranslateBtn) {
+    popupAutoTranslateBtn.addEventListener("click", async () => {
+      if (!currentPhrase) return;
+      const origLabel = popupAutoTranslateBtn.textContent;
+      popupAutoTranslateBtn.disabled = true;
+      popupAutoTranslateBtn.textContent = T("cs.vocab_loading");
+      const tr = await requestTranslation(currentPhrase);
+      popupAutoTranslateBtn.disabled = false;
+      popupAutoTranslateBtn.textContent = origLabel;
+      if (!tr || !tr.ok || !tr.translation) {
+        statusEl.classList.add("info");
+        statusEl.textContent = T("cs.vocab_failed");
+        return;
+      }
+      meaningInput.value = tr.translation;
+      autoResizeMeaningInput();
+      setSelectedCategory("Kelime / İfade");
+      if (popupVocabCheckbox) {
+        popupVocabCheckbox.checked = true;
+        vocabModeChecked = true;
+      }
+      pendingTranslationMeta = {
+        sourceLang: tr.detectedLang || detectTextLanguage(currentPhrase),
+        targetLang: tr.targetLang || resolveTranslationTarget(currentPhrase),
+        alternatives: Array.isArray(tr.alternatives) ? tr.alternatives.slice(0, 3) : []
+      };
+      meaningInput.focus();
+    });
+  }
 
   if (recallEditBtn) {
     recallEditBtn.addEventListener("click", () => {
@@ -4612,6 +5131,7 @@
         currentPdfSelectionMeta?.pageNumber ||
         resolvePdfPageFromNode(popupParagraphEl || paraTargetEl) ||
         null;
+      const isVocabSave = Boolean(popupVocabCheckbox ? popupVocabCheckbox.checked : existingNote?.isVocab);
       const key = existingKey || "note:" + crypto.randomUUID();
       const noteData = {
         phrase: existingNote?.phrase ?? currentPhrase,
@@ -4625,6 +5145,10 @@
         profileId: effectiveProfile,
         color: selectedColor,
         category: categorySelect.value || "Ders Notu",
+        isVocab: isVocabSave,
+        sourceLang: pendingTranslationMeta?.sourceLang || existingNote?.sourceLang || (isVocabSave ? detectTextLanguage(existingNote?.phrase ?? currentPhrase) : undefined),
+        targetLang: pendingTranslationMeta?.targetLang || existingNote?.targetLang || (isVocabSave ? resolveTranslationTarget(existingNote?.phrase ?? currentPhrase) : undefined),
+        alternatives: pendingTranslationMeta?.alternatives || existingNote?.alternatives || undefined,
         pdfPage: detectedPdfPage,
         pdfRects: existingNote?.pdfRects || currentPdfSelectionMeta?.rects || null,
         createdAt: existingNote?.createdAt || Date.now(),
@@ -4638,11 +5162,12 @@
       savedBadge.hidden = false;
       deleteBtn.hidden = false;
       triggerDot.hidden = false;
+      if (vocabBadge) vocabBadge.hidden = !isVocabSave;
 
-      const updatedExisting = updateMarksForKey(key, selectedColor);
+      const updatedExisting = updateMarksForKey(key, selectedColor, isVocabSave);
       let paintedDirectly = false;
       if (!updatedExisting && currentSelectionRange) {
-        paintedDirectly = paintRangeDirectly(currentSelectionRange, key, selectedColor);
+        paintedDirectly = paintRangeDirectly(currentSelectionRange, key, selectedColor, false, isVocabSave);
       }
       if (!paintedDirectly && !updatedExisting) {
         applyDOMHighlights();
@@ -4655,7 +5180,7 @@
         window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
       }
 
-      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.removeAllRanges?.();
       currentSelectionRange = null;
       currentPdfSelectionMeta = null;
       statusEl.textContent = noteData.meaning || noteData.links.length ? T("popup.saved") : T("popup.only_highlight");
@@ -4729,6 +5254,12 @@
       }
       if (changes.pnCrossPageHighlight) {
         crossPageEnabled = changes.pnCrossPageHighlight.newValue !== false;
+      }
+      if (changes.pnTargetLang && typeof changes.pnTargetLang.newValue === "string") {
+        if (["tr", "en", "de", "fr", "es"].includes(changes.pnTargetLang.newValue)) {
+          targetLang = changes.pnTargetLang.newValue;
+          syncPillActiveState();
+        }
       }
       if (changes.pnSearchEngines) {
         searchEnginesList = sanitizeSearchEnginesList(changes.pnSearchEngines.newValue);
@@ -4875,19 +5406,31 @@
     buildSearchEngineUrl,
     buildQuickResearchLink,
     hoverCard,
+    hoverVocabOnly,
     hoverOrigin,
     hoverMeaning,
     recallView,
     recallMeaning,
     recallEditBtn,
     recallBadge,
+    vocabBadge,
+    speakPhraseBtn,
     popupOriginBanner,
+    popupAutoTranslateBtn,
+    popupVocabCheckbox,
     pillNoteBtn,
     pillNoteLabel,
+    pillVocabBtn,
+    pillVocabLabel,
     getSearchEngines: () => searchEnginesList,
     getParaEnabled: () => paraEnabled,
     getCrossPageEnabled: () => crossPageEnabled,
+    getTargetLang: () => targetLang,
     isCrossPageNote,
+    detectTextLanguage,
+    isVocabCandidate,
+    resolveTranslationTarget,
+    quickVocabTranslateFromSelection,
     buildPhraseRegex,
     applyDOMHighlights,
     findExistingNoteInCache,

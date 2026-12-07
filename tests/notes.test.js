@@ -410,3 +410,45 @@ test("pnCrossPageHighlight ayar anahtarı: #cross-page-toggle varsayılan true, 
   await settle();
   assert.equal(toggle.checked, true);
 });
+
+test("pnTargetLang ayar anahtarı ve import vocab meta alanları (isVocab/sourceLang/targetLang/alternatives) korunur", async () => {
+  const chrome = makeChrome();
+  const ctx = loadScript("notes.js", { chrome });
+  await settle(30);
+
+  const sel = ctx.document.querySelector("#target-lang-select");
+  assert.equal(sel.value, "tr");
+
+  sel.value = "en";
+  await sel.fire("change");
+  await settle();
+  assert.equal(chrome.__data.pnTargetLang, "en");
+
+  for (const listener of chrome.storage.onChanged.listeners) {
+    listener({ pnTargetLang: { newValue: "de" } }, "local");
+  }
+  await settle();
+  assert.equal(sel.value, "de");
+
+  await importFile(ctx, {
+    notes: [
+      {
+        key: "note:voc1",
+        phrase: "accelerometer",
+        meaning: "ivmeölçer",
+        category: "Kelime / İfade",
+        color: "yellow",
+        isVocab: true,
+        sourceLang: "en",
+        targetLang: "tr",
+        alternatives: ["akselerometre", "ivme ölçer"]
+      }
+    ]
+  });
+  const imported = chrome.__data["note:voc1"];
+  assert.ok(imported);
+  assert.equal(imported.isVocab, true);
+  assert.equal(imported.sourceLang, "en");
+  assert.equal(imported.targetLang, "tr");
+  assert.deepEqual(imported.alternatives, ["akselerometre", "ivme ölçer"]);
+});

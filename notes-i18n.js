@@ -225,7 +225,13 @@
   "nt.se_invalid_url": "Enter a valid http:// or https:// search URL.",
   "nt.se_saved": "Quick research sites updated ✓",
   "nt.cross_page_label": "Auto-highlight saved notes on other pages",
-  "nt.a_cross_page": "Automatically highlight previously saved words and phrases when they appear on other pages"
+  "nt.a_cross_page": "Automatically highlight previously saved words and phrases when they appear on other pages",
+  "nt.target_lang_title": "TRANSLATION LANGUAGE",
+  "nt.a_target_lang": "Target language for quick vocabulary translation",
+  "nt.cat_vocab": "🌐 Vocabulary",
+  "nt.vocab_badge": "🌐 Vocab",
+  "nt.speak_title": "Listen to pronunciation",
+  "nt.vocab_review_hint": "Tip: Filter by 🌐 Vocabulary in the sidebar to practice your saved words."
 };
   const tr = {
   "nt.title": "Phrase Notes — Okuma & Not Panosu",
@@ -452,7 +458,13 @@
   "nt.se_invalid_url": "Geçerli bir http:// veya https:// arama URL'si girin.",
   "nt.se_saved": "Hızlı araştırma siteleri güncellendi ✓",
   "nt.cross_page_label": "Kayıtlı ifadeleri başka sayfalarda vurgula",
-  "nt.a_cross_page": "Daha önce not aldığın kelime ve ifadeler başka sayfalarda geçtiğinde otomatik vurgula"
+  "nt.a_cross_page": "Daha önce not aldığın kelime ve ifadeler başka sayfalarda geçtiğinde otomatik vurgula",
+  "nt.target_lang_title": "ÇEVİRİ HEDEF DİLİ",
+  "nt.a_target_lang": "Hızlı kelime çevirisi için hedef dil",
+  "nt.cat_vocab": "🌐 Kelime Kartları",
+  "nt.vocab_badge": "🌐 Kelime",
+  "nt.speak_title": "Telaffuzu dinle",
+  "nt.vocab_review_hint": "İpucu: Sadece kaydettiğin kelimeleri çalışmak için sol menüden 🌐 Kelime Kartları filtresini seçebilirsin."
 };
   const tr0 = (typeof i18n !== "undefined" && i18n.translations) || null;
   if (tr0) {
