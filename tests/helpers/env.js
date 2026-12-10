@@ -209,10 +209,10 @@ function loadScript(name, { chrome = makeChrome(), extra = {}, location } = {}) 
     NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 },
     Intl, JSON, Date, Math, Promise,
     __blobs: blobs,
+    addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, scrollTo() {}, open() {}, alert() {}, confirm: () => true, prompt: () => null,
     ...extra,
   };
   for (const k of Object.keys(window)) if (!(k in sandbox)) sandbox[k] = window[k];
-  Object.assign(sandbox, { addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, scrollTo() {}, open() {}, alert() {}, confirm: () => true, prompt: () => null });
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   sandbox.self = sandbox;

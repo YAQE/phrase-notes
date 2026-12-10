@@ -699,3 +699,86 @@ test("profil yeniden adlandırma/silme ve özel kategori ekleme/sıralama/silme 
   await ctx.handleResetCategories();
   assert.equal(chrome.__data.pnCategories.length, 5);
 });
+
+test("reader-doc-notes: phrase-notes:render-pdf-highlights ve storage.onChanged ile dinamik güncellenir", async () => {
+  const { makeEl, makeDocument } = require("./helpers/env");
+  const doc = makeDocument();
+  const baseQS = doc.querySelector;
+  const makeCardEl = () => {
+    const c = makeEl("article");
+    c.cloneNode = () => makeCardEl();
+    return c;
+  };
+  const tmpl = makeEl("template");
+  tmpl.content = { firstElementChild: makeCardEl(), querySelectorAll: () => [], querySelector: () => null };
+  doc.__store["#card"] = tmpl;
+  doc.querySelector = (sel) => (sel === "#card" ? tmpl : baseQS(sel));
+  doc.querySelectorAll = () => [];
+
+  const listeners = new Map();
+  const chrome = makeChrome();
+  const ctx = loadScript("notes.js", {
+    chrome,
+    extra: {
+      document: doc,
+      addEventListener: (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      dispatchEvent: (evt) => {
+        const ls = listeners.get(evt?.type) || [];
+        for (const fn of ls) fn(evt);
+        return true;
+      }
+    }
+  });
+  await settle(30);
+
+  ctx.renderStudyPaper("I2C Study Guide", "I2C bus allows multi-master communication.");
+  ctx.applyReaderMode("notes");
+
+  assert.equal(ctx.document.querySelector("#reader-doc-notes-count").textContent, "0");
+
+  chrome.__data["note:doc-live-1"] = {
+    phrase: "I2C bus",
+    meaning: "Two-wire bus",
+    source: "pdf://i2c study guide",
+    pageTitle: "I2C Study Guide",
+    color: "blue",
+    category: "Ders Notu",
+    profileId: "default",
+    createdAt: Date.now()
+  };
+
+  ctx.dispatchEvent(new ctx.CustomEvent("phrase-notes:render-pdf-highlights"));
+  await settle(30);
+
+  assert.equal(ctx.document.querySelector("#reader-doc-notes-count").textContent, "1");
+  const listEl = ctx.document.querySelector("#reader-doc-notes-list");
+  assert.equal(listEl.children.length, 1);
+  assert.ok(listEl.children[0].querySelector(".reader-doc-note-phrase").textContent.includes("I2C bus"));
+  assert.ok(listEl.children[0].querySelector(".reader-doc-note-meaning").textContent.includes("Two-wire bus"));
+  assert.ok(ctx.document.querySelector("#paper-meta-notes").textContent.includes("1"));
+
+  const oldVal = { ...chrome.__data["note:doc-live-1"] };
+  const newVal = { ...oldVal, meaning: "Updated meaning", updatedAt: Date.now() };
+  chrome.__data["note:doc-live-1"] = newVal;
+  for (const fn of chrome.storage.onChanged.listeners) {
+    fn({ "note:doc-live-1": { oldValue: oldVal, newValue: newVal } }, "local");
+  }
+  await settle(30);
+
+  assert.equal(ctx.document.querySelector("#reader-doc-notes-count").textContent, "1");
+  assert.ok(
+    ctx.document
+      .querySelector("#reader-doc-notes-list")
+      .children[0].querySelector(".reader-doc-note-meaning")
+      .textContent.includes("Updated meaning")
+  );
+
+  delete chrome.__data["note:doc-live-1"];
+  ctx.dispatchEvent(new ctx.CustomEvent("phrase-notes:render-pdf-highlights"));
+  await settle(30);
+
+  assert.equal(ctx.document.querySelector("#reader-doc-notes-count").textContent, "0");
+});

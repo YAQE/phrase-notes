@@ -6325,6 +6325,9 @@
     try {
       await api.storage.local.set({ [noteKey]: updated });
       updateMiniDockUI();
+      if (isDashboardPage) {
+        window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
+      }
       if (statusTargetEl) {
         statusTargetEl.textContent = T("cs.sticky_saved");
         setTimeout(() => {
@@ -6349,6 +6352,9 @@
     try {
       await api.storage.local.set({ [noteKey]: updated });
       updateMiniDockUI();
+      if (isDashboardPage) {
+        window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
+      }
       if (statusTargetEl) {
         statusTargetEl.textContent = T("cs.sticky_saved");
         setTimeout(() => {

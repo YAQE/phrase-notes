@@ -2052,6 +2052,8 @@ async function refreshAllStatsAndFilters() {
   updateStats(entries);
   renderSourceFilters(entries);
   updateView();
+  updatePaperSummaryBadges();
+  renderReaderDocNotes();
 }
 
 let loadChain = Promise.resolve();
@@ -2073,6 +2075,8 @@ async function loadNotesNow() {
   updateStats(entries);
   renderSourceFilters(entries);
   updateView();
+  updatePaperSummaryBadges();
+  renderReaderDocNotes();
 
   const selectedId = decodeURIComponent(location.hash.slice(1));
   if (selectedId && selectedId !== "reader" && selectedId.startsWith("note:")) {
@@ -2091,6 +2095,8 @@ function setActiveView(viewName, focusNoteKey = null) {
   if (activeView === "reader") {
     notesView.hidden = true;
     readerView.hidden = false;
+    updatePaperSummaryBadges();
+    renderReaderDocNotes();
     setTimeout(() => {
       window.dispatchEvent(new CustomEvent("phrase-notes:refresh-highlights"));
     }, 30);
@@ -2119,6 +2125,15 @@ window.addEventListener("phrase-notes:switch-view", (event) => {
   const targetView = event.detail?.view || "dashboard";
   const targetKey = event.detail?.key || null;
   setActiveView(targetView, targetKey);
+});
+
+window.addEventListener("phrase-notes:render-pdf-highlights", () => {
+  getAllNotesEntries()
+    .then(() => {
+      updatePaperSummaryBadges();
+      renderReaderDocNotes();
+    })
+    .catch(() => {});
 });
 
 // Color Filter Buttons
@@ -3124,15 +3139,29 @@ function renderStudyPaper(title, text, extra = null) {
 
 function getNotesForCurrentDocument() {
   const docTitle = (paperTitle?.textContent || docTitleInput?.value || "").trim();
-  const pdfName = (pdfFilenameEl?.textContent || "").replace(/^📕\s*/, "").trim();
-  const targets = new Set([docTitle, pdfName].filter(Boolean).map((s) => s.toLocaleLowerCase("tr")));
+  const pdfName = hasActivePdfPreview
+    ? (pdfFilenameEl?.textContent || "").replace(/^📕\s*/, "").trim()
+    : "";
+  const targets = new Set(
+    [docTitle, pdfName].filter(Boolean).map((s) => normalizeSearchText(s))
+  );
   if (!targets.size) return [];
   return allNotesCache.filter(([, note]) => {
-    const label = getSourceLabel(note).toLocaleLowerCase("tr");
-    const pt = String(note.pageTitle || "").trim().toLocaleLowerCase("tr");
-    const src = String(note.source || "").toLocaleLowerCase("tr");
+    const label = normalizeSearchText(getSourceLabel(note));
+    const pt = normalizeSearchText(String(note.pageTitle || "").trim());
+    const srcRaw = String(note.source || "").trim();
+    const src = normalizeSearchText(srcRaw);
+    const srcStripped = normalizeSearchText(srcRaw.replace(/^pdf:\/\//i, ""));
     for (const tName of targets) {
-      if (label === tName || pt === tName || src.endsWith(tName)) return true;
+      if (
+        label === tName ||
+        pt === tName ||
+        srcStripped === tName ||
+        src === "pdf://" + tName ||
+        src.endsWith("/" + tName)
+      ) {
+        return true;
+      }
     }
     return false;
   });
@@ -3295,6 +3324,7 @@ function renderReaderDocNotes() {
     empty.className = "empty-sub";
     empty.textContent = T("doc_notes_empty");
     readerDocNotesList.append(empty);
+    wireMockTreeQueries(readerDocNotes);
     return;
   }
 
@@ -3350,6 +3380,7 @@ function renderReaderDocNotes() {
 
     readerDocNotesList.append(item);
   }
+  wireMockTreeQueries(readerDocNotesList);
   wireMockTreeQueries(readerDocNotes);
 }
 
@@ -4260,18 +4291,22 @@ api.storage.onChanged.addListener((changes, area) => {
   const hasNoteChange = Object.keys(changes).some(
     (k) => k.startsWith("note:") || k === "activeProfileId" || k === "profiles"
   );
-  if (!hasNoteChange || Date.now() < ignoreChangesUntil) return;
+  if (!hasNoteChange) return;
 
   const activeForm = document.activeElement?.closest(".edit-form");
-  if (!activeForm) {
-    initProfiles()
-      .then(() => loadNotes())
+  if (Date.now() < ignoreChangesUntil || activeForm) {
+    getAllNotesEntries()
       .then(() => {
         updatePaperSummaryBadges();
         renderReaderDocNotes();
       })
       .catch(() => {});
+    return;
   }
+
+  initProfiles()
+    .then(() => loadNotes())
+    .catch(() => {});
 });
 
 search.addEventListener("input", updateView);

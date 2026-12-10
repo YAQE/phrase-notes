@@ -6,10 +6,10 @@
 
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](manifest.json)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-22c55e)](#mimari-ve-gizlilik)
-[![Tests](https://img.shields.io/badge/Tests-88%20Passing-16a34a)](#testler)
+[![Tests](https://img.shields.io/badge/Tests-96%20Passing-16a34a)](#testler)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308.svg)](LICENSE)
 
-[Özellikler](#-öne-çıkan-özellikler) · [Ekran Görüntüleri & Demolar](#-canlı-akış-ve-ekran-görüntüleri) · [Klavye Kısayolları](#-klavye-kısayolları) · [Kurulum](#-kurulum-geliştirici-modu) · [Yayınlama Rehberi](docs/PUBLISHING_GUIDE.md)
+[Özellikler](#-öne-çıkan-özellikler) · [Ekran Görüntüleri & Demolar](#-canlı-akış-ve-ekran-görüntüleri) · [Klavye Kısayolları](#-klavye-kısayolları) · [Kurulum](#-kurulum-geliştirici-modu)
 
 </div>
 
@@ -116,7 +116,7 @@ Tüm kısayolların tam ve detaylı listesi için **[docs/SHORTCUTS.md](docs/SHO
 
 1. Bu depoyu indirin veya klonlayın:
    ```bash
-   git clone https://github.com/<kullanici-adin>/phrase-notes.git
+   git clone https://github.com/YAQE/phrase-notes.git
    ```
 2. Chrome'da `chrome://extensions` adresine gidin.
 3. Sağ üstteki **Geliştirici modu** (*Developer mode*) anahtarını açın.
@@ -134,12 +134,12 @@ Tüm kısayolların tam ve detaylı listesi için **[docs/SHORTCUTS.md](docs/SHO
 ├── i18n.js                  # EN / TR çoklu dil sözlüğü ve canlı dil senkronizasyonu
 ├── notes.html / .css / .js  # Çalışma panosu, Tekrar modu & PDF/Metin Tahtası
 ├── notes-i18n.js            # Pano için HTML i18n bağlayıcı
+├── popup.html / .css / .js  # Araç çubuğu Genel/Site ON-OFF hızlı penceresi
 ├── lib/                     # Yerel paketli pdf.js (harici CDN yok)
 ├── icons/                   # 16, 32, 48, 128 PNG ikonlar ve üreteci
 ├── docs/
 │   ├── assets/              # README ekran görüntüleri ve animasyonlu GIF'ler
-│   ├── SHORTCUTS.md         # Kapsamlı klavye kısayolları rehberi
-│   └── PUBLISHING_GUIDE.md  # GitHub & Chrome Web Mağazası yayınlama kılavuzu
+│   └── SHORTCUTS.md         # Kapsamlı klavye kısayolları rehberi
 └── tests/                   # Bağımlılıksız Node.js (node:test) birim testleri
 ```
 
@@ -158,6 +158,7 @@ node --check background.js
 node --check content.js
 node --check notes.js
 node --check i18n.js
+node --check popup.js
 ```
 
 ---
@@ -179,12 +180,6 @@ node --check i18n.js
   Normal notlar ve vurgular yalnızca alındıkları sayfada görünür. Sadece anlam/örnek içeren kelime ve kavram kartları (*Kelime / İfade*) hatırlatma amacıyla diğer sayfalarda ince kesikli alt çizgiyle vurgulanır; dilerseniz Ayarlar'dan kapatabilirsiniz.
 - **İngilizce / Türkçe dışında çeviri hedef dili seçebilir miyim?**  
   Evet, *Ayarlar & Araçlar → Çeviri Hedef Dili* menüsünden `TR`, `EN`, `DE`, `FR`, `ES` dillerinden birini seçebilirsiniz.
-
----
-
-## 🚀 GitHub & Chrome Web Mağazası Yayınlama
-
-Projeyi GitHub'a yüklerken dikkat edilmesi gereken güvenlik/temizlik adımları ve eklentiyi **Chrome Web Store**'da yayınlamak için adım adım kılavuz **[docs/PUBLISHING_GUIDE.md](docs/PUBLISHING_GUIDE.md)** içinde hazırlanmıştır.
 
 ---
 

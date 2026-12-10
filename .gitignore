@@ -5,3 +5,8 @@ node_modules/
 Thumbs.db
 .vscode/
 .idea/
+CHECKPOINT.md
+docs/PUBLISHING_GUIDE.md
+docs/store-listing.md
+tests/MANUAL_TEST.md
+phrase-notes-*.json
