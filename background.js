@@ -21,7 +21,68 @@ function normalizeTargetLang(lang) {
   return "tr";
 }
 
-function parseGoogleTranslateResponse(data) {
+function normalizePosTag(rawPos) {
+  if (typeof rawPos !== "string") return "";
+  const clean = rawPos.trim().toLowerCase();
+  const map = {
+    noun: "noun",
+    isim: "noun",
+    ad: "noun",
+    verb: "verb",
+    fiil: "verb",
+    eylem: "verb",
+    adjective: "adjective",
+    "s\u0131fat": "adjective",
+    adverb: "adverb",
+    zarf: "adverb",
+    "belirte\u00e7": "adverb",
+    pronoun: "pronoun",
+    zamir: "pronoun",
+    "ad\u0131l": "pronoun",
+    preposition: "preposition",
+    edat: "preposition",
+    "ilge\u00e7": "preposition",
+    conjunction: "conjunction",
+    "ba\u011fla\u00e7": "conjunction",
+    interjection: "interjection",
+    "\u00fcnlem": "interjection"
+  };
+  return map[clean] || "";
+}
+
+function cleanExampleHtml(raw) {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/<\/?[^>]+>/g, "")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractBestExample(data, sourceWord = "") {
+  const rawList = Array.isArray(data?.[13]?.[0]) ? data[13][0] : [];
+  if (!rawList.length) return "";
+  const wordLower = String(sourceWord || "").trim().toLowerCase();
+  const candidates = [];
+  for (const item of rawList) {
+    const clean = cleanExampleHtml(Array.isArray(item) ? item[0] : "");
+    if (clean.length >= 12 && clean.length <= 140) {
+      candidates.push(clean);
+    }
+  }
+  if (!candidates.length) return "";
+  const matching = wordLower
+    ? candidates.filter((c) => c.toLowerCase().includes(wordLower))
+    : [];
+  const pool = matching.length ? matching : candidates;
+  return pool.slice().sort((a, b) => a.length - b.length)[0] || "";
+}
+
+function parseGoogleTranslateResponse(data, sourceWord = "") {
   const segments = Array.isArray(data?.[0]) ? data[0] : [];
   const translation = segments
     .map((s) => (Array.isArray(s) && typeof s[0] === "string" ? s[0] : ""))
@@ -31,6 +92,7 @@ function parseGoogleTranslateResponse(data) {
   const alternatives = [];
   const primaryLower = translation.toLowerCase();
   const dictEntries = Array.isArray(data?.[1]) ? data[1] : [];
+  const pos = normalizePosTag(Array.isArray(dictEntries[0]) ? dictEntries[0][0] : "");
   for (const entry of dictEntries) {
     const terms = Array.isArray(entry?.[1]) ? entry[1] : [];
     for (const term of terms) {
@@ -44,12 +106,13 @@ function parseGoogleTranslateResponse(data) {
     }
     if (alternatives.length >= 3) break;
   }
-  return { translation, detectedLang, alternatives };
+  const example = extractBestExample(data, sourceWord);
+  return { translation, detectedLang, alternatives, pos, example };
 }
 
 async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "auto") {
   const text = String(rawText || "").trim().replace(/\s+/g, " ");
-  if (!text || text.length > 300) {
+  if (!text || text.length > 2000) {
     return { ok: false, error: "empty_or_too_long" };
   }
   const targetLang = normalizeTargetLang(rawTargetLang);
@@ -69,17 +132,20 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
   let translation = "";
   let detectedLang = "";
   let alternatives = [];
+  let pos = "";
+  let example = "";
 
   async function fetchGoogleTranslate(sl, tl) {
+    const dtParams = text.length <= 100 ? "dt=t&dt=bd&dt=ex" : "dt=t";
     const gUrl =
       "https://translate.googleapis.com/translate_a/single?client=gtx" +
       `&sl=${encodeURIComponent(sl)}` +
       `&tl=${encodeURIComponent(tl)}` +
-      `&dt=t&dt=bd&q=${encodeURIComponent(text)}`;
+      `&${dtParams}&q=${encodeURIComponent(text)}`;
     const res = await fetch(gUrl);
     if (!res || !res.ok) return null;
     const data = await res.json();
-    return parseGoogleTranslateResponse(data);
+    return parseGoogleTranslateResponse(data, text);
   }
 
   try {
@@ -88,6 +154,8 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
       translation = first.translation;
       detectedLang = first.detectedLang;
       alternatives = first.alternatives;
+      pos = first.pos || "";
+      example = first.example || "";
 
       if (sourceLang === "auto" && detectedLang && detectedLang === effectiveTargetLang) {
         const swapTarget = effectiveTargetLang === "en" ? "tr" : "en";
@@ -95,6 +163,8 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
         if (swapped && swapped.translation) {
           translation = swapped.translation;
           alternatives = swapped.alternatives;
+          pos = swapped.pos || pos;
+          example = swapped.example || example;
           effectiveTargetLang = swapTarget;
         }
       }
@@ -103,7 +173,7 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
     // Fall back to MyMemory below
   }
 
-  if (!translation) {
+  if (!translation && text.length <= 500) {
     try {
       const mmSource = sourceLang === "auto" ? "en" : sourceLang;
       const fetchMyMemory = async (sl, tl) => {
@@ -147,6 +217,8 @@ async function translateText(rawText, rawTargetLang = "tr", rawSourceLang = "aut
     ok: true,
     translation,
     alternatives,
+    pos,
+    example,
     detectedLang: detectedLang || (sourceLang === "auto" ? "en" : sourceLang),
     targetLang: effectiveTargetLang
   };
@@ -163,6 +235,64 @@ function getI18nText(key, fallback) {
     return i18n.t(key);
   }
   return fallback;
+}
+
+function normalizeHostname(rawHost) {
+  return String(rawHost || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./, "");
+}
+
+function extractHostFromUrl(url) {
+  if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return "";
+  try {
+    return normalizeHostname(new URL(url).hostname);
+  } catch {
+    return "";
+  }
+}
+
+function isDisabledForUrl(url, pnEnabled = true, pnDisabledSites = []) {
+  if (pnEnabled === false) return true;
+  const host = extractHostFromUrl(url);
+  if (!host || !Array.isArray(pnDisabledSites)) return false;
+  return pnDisabledSites.map(normalizeHostname).includes(host);
+}
+
+async function updateBadgeForTab(tabId, url, pnEnabled, pnDisabledSites) {
+  if (tabId == null || !api.action?.setBadgeText) return;
+  try {
+    const disabled = isDisabledForUrl(url, pnEnabled, pnDisabledSites);
+    if (disabled) {
+      await api.action.setBadgeText({ tabId, text: "OFF" });
+      await api.action.setBadgeBackgroundColor?.({ tabId, color: "#64748b" });
+      await api.action.setBadgeTextColor?.({ tabId, color: "#ffffff" });
+    } else {
+      await api.action.setBadgeText({ tabId, text: "" });
+    }
+  } catch {
+    // Ignore badge update errors on restricted tabs
+  }
+}
+
+async function refreshAllTabBadges() {
+  if (!api.action?.setBadgeText) return;
+  try {
+    const [stored, tabs] = await Promise.all([
+      api.storage.local.get(["pnEnabled", "pnDisabledSites"]),
+      api.tabs.query({})
+    ]);
+    const pnEnabled = stored?.pnEnabled !== false;
+    const pnDisabledSites = Array.isArray(stored?.pnDisabledSites) ? stored.pnDisabledSites : [];
+    for (const tab of tabs || []) {
+      if (tab?.id != null) {
+        await updateBadgeForTab(tab.id, tab.url || "", pnEnabled, pnDisabledSites);
+      }
+    }
+  } catch {
+    // Ignore tab/badge query errors
+  }
 }
 
 function setupContextMenus() {
@@ -211,14 +341,63 @@ api.runtime.onInstalled.addListener(async () => {
   } catch {
     // Ignore tab access errors
   }
+  await refreshAllTabBadges();
 });
 
+if (api.runtime?.onStartup?.addListener) {
+  api.runtime.onStartup.addListener(() => {
+    refreshAllTabBadges();
+  });
+}
+
+if (api.tabs?.onActivated?.addListener) {
+  api.tabs.onActivated.addListener(async ({ tabId }) => {
+    if (tabId == null) return;
+    try {
+      const [stored, tabs] = await Promise.all([
+        api.storage.local.get(["pnEnabled", "pnDisabledSites"]),
+        api.tabs.query({ active: true, currentWindow: true })
+      ]);
+      const tab = (tabs || []).find((t) => t.id === tabId) || tabs?.[0];
+      await updateBadgeForTab(
+        tabId,
+        tab?.url || "",
+        stored?.pnEnabled !== false,
+        stored?.pnDisabledSites || []
+      );
+    } catch {
+      // Ignore badge update errors
+    }
+  });
+}
+
+if (api.tabs?.onUpdated?.addListener) {
+  api.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+    if (!changeInfo?.url && changeInfo?.status !== "complete") return;
+    try {
+      const stored = await api.storage.local.get(["pnEnabled", "pnDisabledSites"]);
+      await updateBadgeForTab(
+        tabId,
+        changeInfo?.url || tab?.url || "",
+        stored?.pnEnabled !== false,
+        stored?.pnDisabledSites || []
+      );
+    } catch {
+      // Ignore badge update errors
+    }
+  });
+}
+
 api.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes && changes.pnLang) {
+  if (area !== "local" || !changes) return;
+  if (changes.pnLang) {
     if (typeof i18n !== "undefined" && typeof i18n.setLanguage === "function") {
       i18n.setLanguage(changes.pnLang.newValue, false);
     }
     setupContextMenus();
+  }
+  if (changes.pnEnabled || changes.pnDisabledSites) {
+    refreshAllTabBadges();
   }
 });
 
@@ -259,6 +438,14 @@ api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const pdfParam = message.pdfUrl ? "?pdf=" + encodeURIComponent(message.pdfUrl) : "";
     api.tabs.create({ url: api.runtime.getURL("notes.html") + pdfParam + "#reader" });
     sendResponse({ ok: true });
+  } else if (message?.type === "toggle-mini-dock-tab") {
+    if (message.tabId != null) {
+      sendToTabOrInject(message.tabId, { type: "toggle-mini-dock" })
+        .then((res) => sendResponse({ ok: Boolean(res?.ok), disabled: Boolean(res?.disabled) }))
+        .catch(() => sendResponse({ ok: false }));
+      return true;
+    }
+    sendResponse({ ok: false });
   } else if (message?.type === "translate-text") {
     translateText(message.text, message.targetLang, message.sourceLang)
       .then((result) => sendResponse(result))
@@ -305,7 +492,7 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
         source,
         pageTitle: tab?.title || "",
         meaning: trRes?.ok ? trRes.translation : "",
-        example: "",
+        example: trRes?.ok && trRes.example ? trRes.example : "",
         links: [],
         profileId,
         color: "yellow",
@@ -314,6 +501,7 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
         sourceLang: trRes?.ok ? trRes.detectedLang : "en",
         targetLang: trRes?.ok ? trRes.targetLang : targetLang,
         alternatives: trRes?.ok && Array.isArray(trRes.alternatives) ? trRes.alternatives : [],
+        ...(trRes?.ok && trRes.pos ? { pos: trRes.pos } : {}),
         pdfPage: null,
         pdfRects: null,
         createdAt: Date.now(),

@@ -66,8 +66,10 @@ test("proje: notes.html'in referans verdiği yerel dosyalar var", () => {
   for (const r of refs) assert.ok(exists(r), `notes.html -> ${r} yok`);
 });
 
-test("proje: notes.html inline script/handler içermez (MV3 CSP)", () => {
-  const html = fs.readFileSync(path.join(ROOT, "notes.html"), "utf8");
-  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>\s*\S/i.test(html), "inline <script> var");
-  assert.ok(!/\son(click|change|input|load|submit)=/i.test(html), "inline event handler var");
+test("proje: notes.html ve popup.html inline script/handler içermez (MV3 CSP)", () => {
+  for (const h of ["notes.html", "popup.html"]) {
+    const html = fs.readFileSync(path.join(ROOT, h), "utf8");
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>\s*\S/i.test(html), h + " inline <script> var");
+    assert.ok(!/\son(click|change|input|load|submit)=/i.test(html), h + " inline event handler var");
+  }
 });

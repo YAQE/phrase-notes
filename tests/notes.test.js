@@ -472,3 +472,230 @@ test("pnAutoTranslatePreview ayar anahtarı: #auto-translate-toggle varsayılan 
   await settle();
   assert.equal(toggle.checked, true);
 });
+
+test("updateView, renk/kategori/arama filtreleri, Türkçe I/i normalizasyonu ve tekrar modu hatasız çalışır", async () => {
+  const { makeEl, makeDocument } = require("./helpers/env");
+  const doc = makeDocument();
+  const baseQuerySelector = doc.querySelector;
+  const qStore = doc.__store;
+
+  const makeCardEl = () => {
+    const c = makeEl("article");
+    c.cloneNode = () => makeCardEl();
+    return c;
+  };
+  const tmpl = makeEl("template");
+  tmpl.content = { firstElementChild: makeCardEl(), querySelectorAll: () => [], querySelector: () => null };
+  qStore["#card"] = tmpl;
+
+  const colorBtns = ["all", "blue", "yellow", "green", "pink"].map((col) => {
+    const b = makeEl("button");
+    b.dataset.color = col;
+    if (col === "all") b.classList.add("active");
+    return b;
+  });
+  const catBtns = ["all", "Ders Notu", "__vocab__", "Önemli Tanım"].map((cat) => {
+    const b = makeEl("button");
+    b.dataset.category = cat;
+    if (cat === "all") b.classList.add("active");
+    return b;
+  });
+  const navBtns = ["dashboard", "reader", "review"].map((v) => {
+    const b = makeEl("button");
+    b.dataset.view = v;
+    if (v === "dashboard") b.classList.add("active");
+    return b;
+  });
+  const rpBox = makeEl("div");
+  rpBox.id = "review-progress";
+  qStore["#review-progress"] = rpBox;
+
+  doc.querySelector = (sel) => {
+    if (sel === "#card") return tmpl;
+    return baseQuerySelector(sel);
+  };
+  doc.querySelectorAll = (sel) => {
+    if (sel === "#color-filters .color-filter") return colorBtns;
+    if (sel === "#category-filters .filter-chip") return catBtns;
+    if (sel === ".nav-btn") return navBtns;
+    return [];
+  };
+
+  const chrome = makeChrome({
+    activeProfileId: "default",
+    "note:blue1": {
+      phrase: "I2C Protocol",
+      title: "Bus Note",
+      meaning: "Mavi teknik not",
+      color: "blue",
+      category: "Ders Notu",
+      profileId: "default",
+      source: "https://site-a.example.com/i2c",
+      createdAt: 3000
+    },
+    "note:yellow1": {
+      phrase: "resilient",
+      meaning: "dayanıklı",
+      color: "yellow",
+      category: "Kelime / İfade",
+      isVocab: true,
+      profileId: "default",
+      source: "https://site-b.example.com/words",
+      createdAt: 2000
+    },
+    "note:green1": {
+      phrase: "Mutex",
+      meaning: "Yeşil kilit notu",
+      color: "green",
+      category: "Önemli Tanım",
+      profileId: "default",
+      reviewLast: "unknown",
+      source: "https://site-c.example.com/os",
+      createdAt: 1000
+    },
+    "note:work1": {
+      phrase: "Sprint Note",
+      meaning: "Diğer profil notu",
+      color: "blue",
+      category: "Ders Notu",
+      profileId: "work",
+      reviewLast: "unknown",
+      source: "https://work.example.com",
+      createdAt: 500
+    }
+  });
+
+  const ctx = loadScript("notes.js", { chrome, extra: { document: doc } });
+  await settle(30);
+
+  const listEl = qStore["#list"];
+  const visibleIds = () => listEl.children.filter((c) => !c.hidden).map((c) => c.id);
+
+  assert.equal(listEl.children.length, 4);
+  assert.deepEqual(visibleIds(), ["note:blue1", "note:yellow1", "note:green1"]);
+
+  // Renk filtresi: mavi seçilince sarı/yeşil gizlenir
+  await colorBtns[1].fire("click");
+  assert.deepEqual(visibleIds(), ["note:blue1"]);
+
+  // Tümü'ne dön + Türkçe I/i normalizasyonu: "i2c" -> "I2C Protocol"
+  await colorBtns[0].fire("click");
+  const searchEl = qStore["#search"];
+  searchEl.value = "i2c";
+  await searchEl.fire("input");
+  assert.deepEqual(visibleIds(), ["note:blue1"]);
+
+  // Özel sticker başlığına göre arama ("Bus Note")
+  searchEl.value = "bus note";
+  await searchEl.fire("input");
+  assert.deepEqual(visibleIds(), ["note:blue1"]);
+  searchEl.value = "";
+  await searchEl.fire("input");
+
+  // Dinamik renderCategoryFilters çipleri üzerinden __vocab__ kategori filtresi
+  const catChildren = qStore["#category-filters"].children;
+  const vocabChip = catChildren.find((b) => b.dataset.category === "__vocab__");
+  const allCatChip = catChildren.find((b) => b.dataset.category === "all");
+  assert.ok(vocabChip && allCatChip);
+  await vocabChip.fire("click");
+  assert.deepEqual(visibleIds(), ["note:yellow1"]);
+  await allCatChip.fire("click");
+
+  // Aktif filtre çubuğu (#active-filters-bar): filtre aktifken görünür, temizleyince kapanır
+  await colorBtns[1].fire("click");
+  assert.equal(qStore["#active-filters-bar"].hidden, false);
+  await qStore["#active-filters-bar"].children[1].fire("click");
+  assert.equal(qStore["#active-filters-bar"].hidden, true);
+  assert.deepEqual(visibleIds(), ["note:blue1", "note:yellow1", "note:green1"]);
+
+  // Tekrar modu + bilinmeyen sayısı yalnızca aktif profil/filtredekileri sayar ("1")
+  await navBtns[2].fire("click");
+  assert.match(rpBox.querySelector(".rp-unknown").textContent, /\(1\)/);
+  assert.equal(listEl.children[0].querySelector(".note-content").hidden, true);
+  assert.equal(listEl.children[0].querySelector(".answer").hidden, false);
+
+  // Okuyucu modundan kaynak filtresine tıklayınca dashboard'a döner
+  await navBtns[1].fire("click");
+  const sourceBtn = qStore["#source-filters"].children[1];
+  await sourceBtn.fire("click");
+  assert.equal(qStore["#notes-view"].hidden, false);
+});
+
+test("profil yeniden adlandırma/silme ve özel kategori ekleme/sıralama/silme güvenli göç yapar", async () => {
+  const { makeEl, makeDocument } = require("./helpers/env");
+  const doc = makeDocument();
+  const qStore = doc.__store;
+  const baseQS = doc.querySelector;
+  const makeCardEl = () => {
+    const c = makeEl("article");
+    c.cloneNode = () => makeCardEl();
+    return c;
+  };
+  const tmpl = makeEl("template");
+  tmpl.content = { firstElementChild: makeCardEl(), querySelectorAll: () => [], querySelector: () => null };
+  qStore["#card"] = tmpl;
+  doc.querySelector = (sel) => (sel === "#card" ? tmpl : baseQS(sel));
+  doc.querySelectorAll = () => [];
+
+  const chrome = makeChrome({
+    activeProfileId: "academic",
+    profiles: [
+      { id: "default", name: "👤 Personal / General" },
+      { id: "academic", name: "💼 Work & Projects" }
+    ],
+    "note:migr1": {
+      phrase: "RTOS Task",
+      meaning: "Silinen profildeki not",
+      category: "Ders Notu",
+      color: "blue",
+      profileId: "academic",
+      createdAt: 1000
+    }
+  });
+
+  const ctx = loadScript("notes.js", { chrome, extra: { document: doc } });
+  await settle(30);
+
+  // 1) Profil yeniden adlandırma
+  qStore["#rename-profile-input"].value = "🚀 Gömülü Sistemler";
+  assert.equal(await ctx.handleRenameProfile(), true);
+  assert.equal(chrome.__data.profiles.find((p) => p.id === "academic").name, "🚀 Gömülü Sistemler");
+
+  // 2) Varsayılan profil silinemez
+  assert.equal(await ctx.handleDeleteProfile("default"), false);
+
+  // 3) Özel/ikincil profil silinince notlar 'default'a taşınır ve initProfiles'ta geri gelmez
+  assert.equal(await ctx.handleDeleteProfile("academic"), true);
+  assert.equal(chrome.__data["note:migr1"].profileId, "default");
+  assert.equal(chrome.__data.activeProfileId, "default");
+  assert.equal(chrome.__data.profiles.some((p) => p.id === "academic"), false);
+  await ctx.initProfiles();
+  assert.equal(ctx.eval("profilesList").some((p) => p.id === "academic"), false);
+
+  // 4) Özel kategori ekleme + üste taşıma + not göçü ile silme + sıfırlama
+  qStore["#cat-icon-input"].value = "⚡";
+  qStore["#cat-name-input"].value = "Algorithms";
+  await ctx.handleAddCategory();
+  assert.equal(chrome.__data.pnCategories[chrome.__data.pnCategories.length - 1].id, "Algorithms");
+
+  const idxAlg = chrome.__data.pnCategories.findIndex((c) => c.id === "Algorithms");
+  await ctx.moveCategory(idxAlg, -idxAlg);
+  assert.equal(chrome.__data.pnCategories[0].id, "Algorithms");
+  assert.equal(qStore["#category-filters"].children[1].dataset.category, "Algorithms");
+
+  chrome.__data["note:catmigr"] = {
+    phrase: "Dijkstra",
+    meaning: "En kısa yol",
+    category: "Algorithms",
+    color: "green",
+    profileId: "default",
+    createdAt: 2000
+  };
+  await ctx.loadNotes();
+  await ctx.handleDeleteCategory("Algorithms");
+  assert.equal(chrome.__data.pnCategories.some((c) => c.id === "Algorithms"), false);
+  assert.equal(chrome.__data["note:catmigr"].category, chrome.__data.pnCategories[0].id);
+
+  await ctx.handleResetCategories();
+  assert.equal(chrome.__data.pnCategories.length, 5);
+});

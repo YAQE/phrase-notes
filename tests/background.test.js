@@ -249,3 +249,181 @@ test("background: translate-text aksansız Türkçe kelimede (bilgisayar) detect
   assert.equal(calls.length, 2);
 });
 
+test("background: translate-text kelime türü (pos) ve örnek cümle (dt=ex) HTML temizliği ile döner", async () => {
+  const calls = [];
+  const mockFetch = async (url) => {
+    calls.push(String(url));
+    return {
+      ok: true,
+      async json() {
+        const arr = [];
+        arr[0] = [["dayanıklı", "resilient"]];
+        arr[1] = [["sıfat", ["esnek", "sağlam"]]];
+        arr[2] = "en";
+        arr[13] = [[
+          ["A very long example sentence that exceeds the one hundred and forty character limit so it should be skipped by extractBestExample in favor of a shorter one."],
+          ["She is remarkably <b>resilient</b> under pressure."]
+        ]];
+        return arr;
+      }
+    };
+  };
+  const chrome = makeChrome({ pnTargetLang: "tr" });
+  chrome.tabs.sendMessage = async () => { throw new Error("no content script"); };
+  chrome.scripting.executeScript = async () => { throw new Error("cannot inject into pdf"); };
+  loadScript("background.js", { chrome, extra: { fetch: mockFetch } });
+
+  const resp = await new Promise((resolve) => {
+    chrome.runtime.onMessage.listeners[0](
+      { type: "translate-text", text: "resilient", targetLang: "tr", sourceLang: "auto" },
+      {},
+      resolve
+    );
+  });
+  assert.equal(resp.ok, true);
+  assert.equal(resp.translation, "dayanıklı");
+  assert.equal(resp.pos, "adjective");
+  assert.equal(resp.example, "She is remarkably resilient under pressure.");
+  assert.ok(calls[0].includes("dt=ex"));
+
+  await chrome.contextMenus.onClicked.listeners[0](
+    { menuItemId: "save-vocab-translation", selectionText: "resilient", pageUrl: "https://example.com/p.pdf" },
+    { id: 4, url: "https://example.com/p.pdf", title: "Paper" }
+  );
+  const key = Object.keys(chrome.__data).find((k) => k.startsWith("note:"));
+  assert.ok(key);
+  assert.equal(chrome.__data[key].example, "She is remarkably resilient under pressure.");
+  assert.equal(chrome.__data[key].pos, "adjective");
+});
+
+test("background: translate-text >350 karakterlik çok cümleli paragrafı tam çevirir ve dt=t kullanır", async () => {
+  const calls = [];
+  const longPara =
+    "First sentence explains the ESP-NOW wireless protocol in detail for embedded engineers. " +
+    "Second sentence describes low-power peer-to-peer communication without a router or handshake. " +
+    "Third sentence shows how packets are acknowledged reliably across sensors and microcontrollers in industrial telemetry setups.";
+  assert.ok(longPara.length > 300);
+
+  const mockFetch = async (url) => {
+    calls.push(String(url));
+    return {
+      ok: true,
+      async json() {
+        return [
+          [
+            ["İlk cümle ESP-NOW protokolünü açıklar. ", "First sentence..."],
+            ["İkinci cümle düşük güçlü iletişimi anlatır. ", "Second sentence..."],
+            ["Üçüncü cümle paket onayını gösterir.", "Third sentence..."]
+          ],
+          null,
+          "en"
+        ];
+      }
+    };
+  };
+  const chrome = makeChrome({ pnTargetLang: "tr" });
+  loadScript("background.js", { chrome, extra: { fetch: mockFetch } });
+
+  const resp = await new Promise((resolve) => {
+    chrome.runtime.onMessage.listeners[0](
+      { type: "translate-text", text: longPara, targetLang: "tr", sourceLang: "auto" },
+      {},
+      resolve
+    );
+  });
+  assert.equal(resp.ok, true);
+  assert.ok(resp.translation.includes("İlk cümle"));
+  assert.ok(resp.translation.includes("Üçüncü cümle"));
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].includes("&dt=t&"));
+  assert.equal(calls[0].includes("dt=bd"), false);
+});
+
+test("background: ON/OFF badge ('OFF' / '') ve toggle-mini-dock-tab mesajı çalışır", async () => {
+  const { chrome } = boot({
+    pnEnabled: true,
+    pnDisabledSites: ["muted.example.com"]
+  });
+  chrome.tabs.query = async () => [
+    { id: 10, url: "https://muted.example.com/page" },
+    { id: 11, url: "https://active.example.org/docs" }
+  ];
+
+  // storage onChanged ile badge güncellemesi
+  for (const l of chrome.storage.onChanged.listeners) {
+    l({ pnDisabledSites: { newValue: ["muted.example.com"] } }, "local");
+  }
+  await settle(15);
+  assert.ok(chrome.__calls.badge.some(([k, o]) => k === "text" && o.tabId === 10 && o.text === "OFF"));
+  assert.ok(chrome.__calls.badge.some(([k, o]) => k === "text" && o.tabId === 11 && o.text === ""));
+
+  // Global kapatılınca aktif site de OFF rozeti alır
+  chrome.__calls.badge.length = 0;
+  chrome.__data.pnEnabled = false;
+  for (const l of chrome.storage.onChanged.listeners) {
+    l({ pnEnabled: { newValue: false } }, "local");
+  }
+  await settle(15);
+  assert.ok(chrome.__calls.badge.some(([k, o]) => k === "text" && o.tabId === 11 && o.text === "OFF"));
+
+  // toggle-mini-dock-tab mesajı ilgili sekmeye toggle-mini-dock yollar
+  const dockResp = await new Promise((resolve) => {
+    chrome.runtime.onMessage.listeners[0]({ type: "toggle-mini-dock-tab", tabId: 11 }, {}, resolve);
+  });
+  assert.equal(dockResp.ok, true);
+  assert.equal(JSON.stringify(chrome.__calls.sendMessage[0]), '[11,{"type":"toggle-mini-dock"}]');
+});
+
+test("popup.js: genel ON/OFF ve site bazlı ON/OFF anahtarları storage'ı günceller ve sayıları hesaplar", async () => {
+  const { makeEl, makeDocument } = require("./helpers/env");
+  const doc = makeDocument();
+  const ids = [
+    "status-pill", "lang-toggle-btn", "global-toggle", "global-sub",
+    "site-card", "site-host", "site-sub", "site-toggle",
+    "non-web-note", "stat-site", "stat-total", "open-dock-btn", "open-panel-btn"
+  ];
+  const elMap = Object.fromEntries(ids.map((id) => [id, makeEl("div")]));
+  elMap["global-toggle"] = makeEl("input");
+  elMap["site-toggle"] = makeEl("input");
+  elMap["open-dock-btn"] = makeEl("button");
+  elMap["open-panel-btn"] = makeEl("button");
+  elMap["lang-toggle-btn"] = makeEl("button");
+  doc.getElementById = (id) => elMap[id] || null;
+  doc.querySelectorAll = () => [];
+
+  const chrome = makeChrome({
+    pnEnabled: true,
+    pnDisabledSites: [],
+    pnLang: "tr",
+    "note:1": { phrase: "a", source: "https://www.docs.example.com/1", createdAt: 1000 },
+    "note:2": { phrase: "b", source: "https://other.example.org/x", createdAt: 1100 }
+  });
+  chrome.tabs.query = async () => [{ id: 5, url: "https://docs.example.com/2" }];
+
+  const ctx = loadScript("popup.js", { chrome, extra: { document: doc } });
+  await settle(20);
+  const pop = ctx.__phraseNotesPopup;
+  assert.ok(pop);
+  assert.equal(pop.getState().currentHost, "docs.example.com");
+  assert.equal(pop.getState().siteNotesCount, 1);
+  assert.equal(pop.getState().totalNotesCount, 2);
+  assert.equal(elMap["global-toggle"].checked, true);
+  assert.equal(elMap["site-toggle"].checked, true);
+
+  // Site bazlı kapat
+  await pop.setSiteEnabled(false);
+  assert.deepEqual(chrome.__data.pnDisabledSites, ["docs.example.com"]);
+  assert.equal(elMap["open-dock-btn"].disabled, true);
+
+  // Tekrar aç
+  await pop.setSiteEnabled(true);
+  assert.deepEqual(chrome.__data.pnDisabledSites, []);
+  assert.equal(elMap["open-dock-btn"].disabled, false);
+
+  // Genel kapat
+  await pop.setGlobalEnabled(false);
+  assert.equal(chrome.__data.pnEnabled, false);
+  assert.equal(elMap["site-toggle"].disabled, true);
+  assert.equal(elMap["open-dock-btn"].disabled, true);
+});
+

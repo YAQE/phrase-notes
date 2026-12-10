@@ -107,7 +107,7 @@ function makeDocument() {
 // ---------- chrome.* mock'u ----------
 function makeChrome(initial = {}) {
   const data = { ...initial };
-  const calls = { tabsCreate: [], contextMenusCreate: [], executeScript: [], sendMessage: [] };
+  const calls = { tabsCreate: [], contextMenusCreate: [], executeScript: [], sendMessage: [], badge: [] };
   const ev = () => {
     const ls = [];
     return { listeners: ls, addListener: (f) => ls.push(f), removeListener() {}, hasListener: () => false };
@@ -125,6 +125,7 @@ function makeChrome(initial = {}) {
       id: "test-extension-id",
       lastError: null,
       onInstalled: ev(),
+      onStartup: ev(),
       onMessage: ev(),
       getURL: (p) => "chrome-extension://test-extension-id/" + p,
       sendMessage: async () => ({ ok: true }),
@@ -143,12 +144,19 @@ function makeChrome(initial = {}) {
       removeAll: (cb) => cb && cb(),
       create: (o) => { calls.contextMenusCreate.push(o); },
     },
-    action: { onClicked: ev() },
+    action: {
+      onClicked: ev(),
+      setBadgeText: async (o) => { calls.badge.push(["text", o]); },
+      setBadgeBackgroundColor: async (o) => { calls.badge.push(["bg", o]); },
+      setBadgeTextColor: async (o) => { calls.badge.push(["fg", o]); },
+    },
     commands: { onCommand: ev() },
     tabs: {
       query: async () => [],
       create: async (o) => { calls.tabsCreate.push(o); return { id: 1, ...o }; },
       sendMessage: async (id, msg) => { calls.sendMessage.push([id, msg]); return { ok: true }; },
+      onActivated: ev(),
+      onUpdated: ev(),
     },
     scripting: { executeScript: async (o) => { calls.executeScript.push(o); } },
   };
@@ -157,6 +165,9 @@ function makeChrome(initial = {}) {
 
 // Gerçek yükleme sırasını taklit eder: notes.html script sırası / manifest content_scripts sırası.
 function scriptsFor(name) {
+  if (name === "popup.js") {
+    return ["i18n.js", "popup.js"];
+  }
   if (name === "i18n.js" || name === "background.js" || name === "notes-i18n.js") {
     if (name === "background.js") {
       const bg = readSrc(name); const m = bg.match(/importScripts\(([^)]*)\)/);

@@ -109,17 +109,28 @@
       <div class="nav-group profile-group">
         <div class="nav-title-row">
           <span class="nav-title" data-i18n="nt.profile_title">PROFILE</span>
-          <button id="add-profile-btn" type="button" class="mini-sidebar-btn" title="Add new profile" data-i18n-title="nt.a_profile_add" data-i18n="nt.profile_new">+ New</button>
+          <div class="sidebar-btn-group">
+            <button id="add-profile-btn" type="button" class="mini-sidebar-btn" title="Add new profile" data-i18n-title="nt.a_profile_add" data-i18n="nt.profile_new">+ New</button>
+            <button id="rename-profile-btn" type="button" class="mini-sidebar-btn" title="Rename profile" data-i18n-title="nt.profile_rename" aria-label="Rename profile" data-i18n-aria="nt.profile_rename">✏️</button>
+            <button id="delete-profile-btn" type="button" class="mini-sidebar-btn danger" title="Delete profile" data-i18n-title="nt.profile_delete" aria-label="Delete profile" data-i18n-aria="nt.profile_delete" hidden>🗑️</button>
+          </div>
         </div>
         <select id="profile-select" class="profile-select" aria-label="Profile" data-i18n-aria="nt.a_profile"></select>
         <div id="new-profile-box" class="new-profile-box" hidden>
           <input id="new-profile-input" type="text" placeholder="Profile name (e.g. Thesis)" data-i18n-placeholder="nt.a_profile_ph">
           <button id="save-profile-btn" type="button" class="mini-sidebar-btn primary" data-i18n="nt.profile_add">Add</button>
         </div>
+        <div id="rename-profile-box" class="new-profile-box" hidden>
+          <input id="rename-profile-input" type="text" placeholder="New profile name..." data-i18n-placeholder="nt.profile_rename_ph">
+          <button id="save-rename-profile-btn" type="button" class="mini-sidebar-btn primary" data-i18n="nt.profile_save_name">Save</button>
+        </div>
       </div>
 
       <div class="nav-group">
-        <span class="nav-title" data-i18n="nt.cat_title">CATEGORIES</span>
+        <div class="nav-title-row">
+          <span class="nav-title" data-i18n="nt.cat_title">CATEGORIES</span>
+          <button id="manage-categories-btn" type="button" class="mini-sidebar-btn" title="Manage categories" data-i18n-title="nt.cat_manage" aria-label="Manage categories" data-i18n-aria="nt.cat_manage" aria-expanded="false">⚙️</button>
+        </div>
         <div id="category-filters" class="filter-list">
           <button type="button" class="filter-chip active" data-category="all" data-i18n="nt.all">All</button>
           <button type="button" class="filter-chip" data-category="Ders Notu" data-i18n="nt.cat_note">📌 Note</button>
@@ -128,6 +139,18 @@
           <button type="button" class="filter-chip" data-category="Kelime / İfade" data-i18n="nt.cat_concept">🔤 Concept</button>
           <button type="button" class="filter-chip" data-category="__vocab__" data-i18n="nt.cat_vocab">✦ Vocabulary</button>
           <button type="button" class="filter-chip" data-category="Soru / Araştır" data-i18n="nt.cat_question_short">❓ Question</button>
+        </div>
+        <div id="category-manager" class="cat-manager" hidden>
+          <div class="cat-manager-head">
+            <span class="cat-manager-hint" data-i18n="nt.cat_drag_hint">Drag or use arrows to reorder</span>
+            <button id="cat-reset-btn" type="button" class="mini-sidebar-btn" data-i18n="nt.cat_reset">↺ Reset</button>
+          </div>
+          <div id="cat-manager-list" class="cat-manager-list"></div>
+          <div class="cat-add-row">
+            <input id="cat-icon-input" type="text" class="cat-icon-input" maxlength="4" value="🏷️" placeholder="Icon" data-i18n-placeholder="nt.cat_icon_ph">
+            <input id="cat-name-input" type="text" class="cat-name-input" maxlength="40" placeholder="New category name..." data-i18n-placeholder="nt.cat_name_ph">
+            <button id="cat-add-btn" type="button" class="mini-sidebar-btn primary" data-i18n="nt.cat_add">+ Add</button>
+          </div>
         </div>
       </div>
 
@@ -259,6 +282,8 @@
           <p id="status" role="status"></p>
           <span id="review-banner" class="review-banner" hidden data-i18n="nt.review_banner">🧠 Review mode: try to recall first, then click "Show note &amp; links".</span>
         </div>
+
+        <div id="active-filters-bar" class="active-filters-bar" hidden></div>
 
         <section id="list" class="notes-grid" aria-label="Saved notes" data-i18n-aria="nt.a_list"></section>
       </section>

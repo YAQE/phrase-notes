@@ -410,8 +410,45 @@
     "Yorum": "cat.idea"
   };
 
+  const DEFAULT_CATEGORIES = [
+    { id: "Ders Notu", icon: "📌", label: "", builtin: true },
+    { id: "Yorum", icon: "💭", label: "", builtin: true },
+    { id: "Soru / Araştır", icon: "❓", label: "", builtin: true },
+    { id: "Önemli Tanım", icon: "⭐", label: "", builtin: true },
+    { id: "Kelime / İfade", icon: "🔤", label: "", builtin: true }
+  ];
+  let categoriesList = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+
+  function sanitizeCategoryItem(item) {
+    if (!item || typeof item !== "object") return null;
+    const id = String(item.id || "").trim().slice(0, 40);
+    if (!id || id === "all" || id === "__vocab__") return null;
+    const rawIcon = typeof item.icon === "string" ? item.icon.trim() : "";
+    const icon = rawIcon ? rawIcon.slice(0, 4) : "🏷️";
+    const label = typeof item.label === "string" ? item.label.trim().slice(0, 40) : "";
+    const builtin = Boolean(item.builtin || Object.prototype.hasOwnProperty.call(CATEGORY_KEYS, id));
+    return { id, icon, label, builtin };
+  }
+
+  function sanitizeCategoriesList(list) {
+    if (!Array.isArray(list)) return DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+    const seen = new Set();
+    const out = [];
+    for (const item of list) {
+      const clean = sanitizeCategoryItem(item);
+      if (!clean) continue;
+      const lower = clean.id.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push(clean);
+    }
+    return out.length ? out : DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+  }
+
   function categoryLabel(value) {
     const v = value || "Ders Notu";
+    const found = categoriesList.find((c) => c.id === v);
+    if (found && found.label) return found.label;
     return Object.prototype.hasOwnProperty.call(CATEGORY_KEYS, v) ? T(CATEGORY_KEYS[v]) : v;
   }
 
@@ -508,6 +545,7 @@
   shadow.innerHTML = `
     <style>
       :host {
+        color-scheme: light;
         --pn-bg: #ffffff;
         --pn-bg-sub: #f8fafc;
         --pn-bg-muted: #f1f5f9;
@@ -527,6 +565,7 @@
       }
 
       :host([data-theme="dark"]) {
+        color-scheme: dark;
         --pn-bg: #0f172a;
         --pn-bg-sub: #1e293b;
         --pn-bg-muted: #334155;
@@ -546,6 +585,7 @@
       }
 
       :host([data-theme="sepia"]) {
+        color-scheme: light;
         --pn-bg: #fbf7f0;
         --pn-bg-sub: #f3ece0;
         --pn-bg-muted: #e8decb;
@@ -565,6 +605,7 @@
       }
 
       :host([data-theme="nord"]) {
+        color-scheme: dark;
         --pn-bg: #2e3440;
         --pn-bg-sub: #3b4252;
         --pn-bg-muted: #434c5e;
@@ -584,6 +625,7 @@
       }
 
       :host([data-theme="sage"]) {
+        color-scheme: light;
         --pn-bg: #f4f7f4;
         --pn-bg-sub: #e9efe9;
         --pn-bg-muted: #dce6dc;
@@ -630,6 +672,7 @@
         position: fixed;
         top: 16px;
         right: 24px;
+        z-index: 35;
         pointer-events: auto;
         display: flex;
         align-items: center;
@@ -652,6 +695,7 @@
       /* 1. FLOATING SELECTION PILL TOOLBAR (.selection-pill) */
       .selection-pill {
         position: fixed;
+        z-index: 45;
         pointer-events: auto;
         display: inline-flex;
         flex-direction: column;
@@ -735,16 +779,29 @@
         background: var(--pn-accent);
         color: var(--pn-btn-text);
       }
+      .pill-vocab-panel {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        border-top: 1px solid var(--pn-border);
+        background: var(--pn-bg-sub);
+      }
+      .pill-vocab-row {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-width: 0;
+      }
       .pill-vocab-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        width: 100%;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-width: 0;
         padding: 6px 10px;
         border: none;
-        border-top: 1px solid var(--pn-border);
-        background: var(--pn-bg-sub);
+        background: transparent;
         color: var(--pn-text);
         cursor: pointer;
         text-align: left;
@@ -783,7 +840,16 @@
         font-size: 12.5px;
         font-weight: 600;
         color: var(--pn-text);
-        max-width: 240px;
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pill-vocab-meta {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--pn-text-muted);
+        max-width: 165px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -803,6 +869,50 @@
         background: var(--pn-accent);
         color: var(--pn-btn-text);
         border-color: var(--pn-accent);
+      }
+      .pill-speak-btn {
+        background: transparent;
+        border: none;
+        border-left: 1px solid var(--pn-border);
+        color: var(--pn-text-sub);
+        padding: 6px 8px;
+        font-size: 12.5px;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.12s ease, color 0.12s ease;
+      }
+      .pill-speak-btn:hover {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+      }
+      .pill-vocab-example {
+        padding: 5px 10px 6px;
+        border-top: 1px dashed var(--pn-border);
+        font-size: 11.5px;
+        line-height: 1.38;
+        color: var(--pn-text-sub);
+        max-width: 340px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+      }
+      .pill-vocab-example:hover {
+        background: var(--pn-bg-muted);
+      }
+      .pill-vocab-example strong {
+        color: var(--pn-text);
+        font-weight: 700;
+      }
+      .pill-more-btn {
+        padding: 4px 6px;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        color: var(--pn-text-muted);
       }
       .pill-scholar-btn {
         padding: 4px 7px;
@@ -829,14 +939,18 @@
       /* HOVER CARD */
       .hover-card {
         position: fixed;
+        z-index: 40;
         pointer-events: auto;
-        width: 335px;
+        width: 312px;
         max-width: calc(100vw - 24px);
+        box-sizing: border-box;
+        overflow: hidden;
         background: var(--pn-bg);
         color: var(--pn-text);
         border: 1px solid var(--pn-border-strong);
+        border-top: 3px solid var(--pn-hover-accent, var(--pn-accent));
         border-radius: 12px;
-        padding: 11px 13px;
+        padding: 10px 12px;
         box-shadow: var(--pn-shadow);
         animation: pn-pop 0.14s cubic-bezier(0.16, 1, 0.3, 1);
       }
@@ -896,8 +1010,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        margin-bottom: 7px;
+        gap: 8px;
+        min-width: 0;
+        margin-bottom: 8px;
       }
       .hover-tag {
         display: inline-flex;
@@ -910,17 +1025,23 @@
         border-radius: 999px;
         background: var(--pn-accent-soft);
         color: var(--pn-accent-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
       }
       .hover-tag-dot {
         width: 7px;
         height: 7px;
         border-radius: 50%;
         background: var(--pn-accent);
+        flex-shrink: 0;
       }
       .hover-actions {
-        display: flex;
+        display: inline-flex;
         align-items: center;
         gap: 4px;
+        flex-shrink: 0;
       }
       .hover-btn {
         background: var(--pn-bg-muted);
@@ -930,12 +1051,24 @@
         padding: 3px 7px;
         font-size: 11px;
         font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
         gap: 3px;
-        transition: background-color 0.12s ease, color 0.12s ease;
+        transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      }
+      .hover-btn-icon {
+        padding: 3px 6px;
+        font-size: 12px;
+      }
+      .hover-btn.is-pinned {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        border-color: var(--pn-accent-border);
       }
       .hover-btn:hover {
         background: var(--pn-accent-soft);
@@ -945,6 +1078,27 @@
         background: rgba(239, 68, 68, 0.15);
         color: #dc2626;
         border-color: rgba(239, 68, 68, 0.3);
+      }
+      .hover-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 8px;
+        padding-top: 7px;
+        border-top: 1px solid var(--pn-border);
+      }
+      .hover-research-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+      }
+      .hover-research-link {
+        padding: 3px 7px;
+        font-size: 12px;
+        border-radius: 7px;
+        white-space: nowrap;
       }
       .hover-meaning {
         font-size: 13px;
@@ -1000,6 +1154,7 @@
       /* 2. ULTRA-KOMPAKT NOT & ARAŞTIRMA KARTI (.popup) */
       .popup {
         position: fixed;
+        z-index: 50;
         pointer-events: auto;
         width: 380px;
         max-width: calc(100vw - 24px);
@@ -1346,7 +1501,8 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .links-drawer-toggle {
+      .links-drawer-toggle,
+      .example-drawer-toggle {
         justify-self: start;
         background: var(--pn-bg-sub);
         color: var(--pn-text-sub);
@@ -1358,16 +1514,513 @@
         cursor: pointer;
         transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
       }
-      .links-drawer-toggle:hover {
+      .links-drawer-toggle:hover,
+      .example-drawer-toggle:hover {
         background: var(--pn-accent-soft);
         color: var(--pn-accent-text);
         border-color: var(--pn-accent-border);
       }
-      .pill-research-group,
-      .hover-research-group {
+      .popup-drawers-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .popup-alts-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .popup-pos-badge {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--pn-bg-muted);
+        color: var(--pn-text-sub);
+      }
+      .vocab-alt-chip {
+        background: var(--pn-bg-sub);
+        color: var(--pn-text-sub);
+        border: 1px solid var(--pn-border-strong);
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      }
+      .vocab-alt-chip:hover,
+      .vocab-alt-chip.active {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+        border-color: var(--pn-accent-border);
+      }
+      .popup-example-wrap {
+        display: grid;
+        gap: 4px;
+      }
+      .popup-example-input {
+        min-height: 34px;
+        max-height: 84px;
+        font-size: 12px;
+        padding: 5px 8px;
+        font-style: italic;
+      }
+      .popup-example-suggest-btn {
+        justify-self: start;
+        background: transparent;
+        color: var(--pn-accent-text);
+        border: 1px dashed var(--pn-accent-border);
+        border-radius: 6px;
+        padding: 2px 7px;
+        font-size: 10.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+      }
+      .popup-example-suggest-btn:hover {
+        background: var(--pn-accent-soft);
+      }
+      .quick-research-more-btn {
+        background: var(--pn-bg-sub);
+        color: var(--pn-text-muted);
+        border: 1px solid var(--pn-border);
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease;
+      }
+      .quick-research-more-btn:hover {
+        background: var(--pn-accent-soft);
+        color: var(--pn-accent-text);
+      }
+      .pill-research-group {
         display: inline-flex;
         align-items: center;
         gap: 2px;
+      }
+
+      /* STICKY NOTES (YAPIŞKAN NOTLAR) */
+      .sticky-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .sticky-note {
+        position: fixed;
+        pointer-events: auto;
+        width: 268px;
+        min-width: 200px;
+        max-width: calc(100vw - 20px);
+        max-height: calc(100vh - 24px);
+        box-sizing: border-box;
+        border-radius: 12px;
+        border: 1px solid var(--pn-border-strong);
+        background: var(--pn-bg);
+        color: var(--pn-text);
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        animation: pn-pop 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .sticky-note[data-color="yellow"] {
+        background: #fefce8;
+        border-color: #fde047;
+      }
+      .sticky-note[data-color="yellow"] .sticky-header {
+        background: #fef08a;
+        border-bottom-color: rgba(202, 138, 4, 0.22);
+      }
+      .sticky-note[data-color="blue"] {
+        background: #eff6ff;
+        border-color: #93c5fd;
+      }
+      .sticky-note[data-color="blue"] .sticky-header {
+        background: #dbeafe;
+        border-bottom-color: rgba(37, 99, 235, 0.2);
+      }
+      .sticky-note[data-color="green"] {
+        background: #f0fdf4;
+        border-color: #86efac;
+      }
+      .sticky-note[data-color="green"] .sticky-header {
+        background: #dcfce7;
+        border-bottom-color: rgba(22, 163, 74, 0.2);
+      }
+      .sticky-note[data-color="pink"] {
+        background: #fdf2f8;
+        border-color: #f9a8d4;
+      }
+      .sticky-note[data-color="pink"] .sticky-header {
+        background: #fce7f3;
+        border-bottom-color: rgba(219, 39, 119, 0.2);
+      }
+      :host([data-theme="dark"]) .sticky-note,
+      :host([data-theme="nord"]) .sticky-note,
+      :host([data-theme="sage"]) .sticky-note {
+        background: var(--pn-bg);
+        border-color: var(--pn-border-strong);
+      }
+      :host([data-theme="dark"]) .sticky-note[data-color="yellow"] .sticky-header,
+      :host([data-theme="nord"]) .sticky-note[data-color="yellow"] .sticky-header,
+      :host([data-theme="sage"]) .sticky-note[data-color="yellow"] .sticky-header {
+        background: rgba(234, 179, 8, 0.18);
+        border-bottom-color: rgba(234, 179, 8, 0.28);
+      }
+      :host([data-theme="dark"]) .sticky-note[data-color="blue"] .sticky-header,
+      :host([data-theme="nord"]) .sticky-note[data-color="blue"] .sticky-header,
+      :host([data-theme="sage"]) .sticky-note[data-color="blue"] .sticky-header {
+        background: rgba(59, 130, 246, 0.18);
+        border-bottom-color: rgba(59, 130, 246, 0.28);
+      }
+      :host([data-theme="dark"]) .sticky-note[data-color="green"] .sticky-header,
+      :host([data-theme="nord"]) .sticky-note[data-color="green"] .sticky-header,
+      :host([data-theme="sage"]) .sticky-note[data-color="green"] .sticky-header {
+        background: rgba(34, 197, 94, 0.18);
+        border-bottom-color: rgba(34, 197, 94, 0.28);
+      }
+      :host([data-theme="dark"]) .sticky-note[data-color="pink"] .sticky-header,
+      :host([data-theme="nord"]) .sticky-note[data-color="pink"] .sticky-header,
+      :host([data-theme="sage"]) .sticky-note[data-color="pink"] .sticky-header {
+        background: rgba(236, 72, 153, 0.18);
+        border-bottom-color: rgba(236, 72, 153, 0.28);
+      }
+      .sticky-note.is-dragging,
+      .sticky-note.is-resizing {
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(15, 23, 42, 0.12);
+        user-select: none;
+      }
+      .sticky-note.is-collapsed {
+        height: auto !important;
+      }
+      .sticky-note.is-collapsed .sticky-body {
+        display: none;
+      }
+      .sticky-note.is-collapsed .sticky-header {
+        border-bottom: none;
+      }
+      .sticky-note.is-pulse {
+        box-shadow: 0 0 0 3px var(--pn-accent), 0 12px 30px rgba(15, 23, 42, 0.2);
+      }
+      .sticky-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 7px 9px;
+        border-bottom: 1px solid var(--pn-border);
+        cursor: grab;
+        user-select: none;
+      }
+      .sticky-note.is-dragging .sticky-header {
+        cursor: grabbing;
+      }
+      .sticky-header-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--pn-text);
+      }
+      .sticky-drag-grip {
+        font-size: 11px;
+        color: var(--pn-text-muted);
+        letter-spacing: -1px;
+        flex-shrink: 0;
+        line-height: 1;
+        opacity: 0.7;
+      }
+      .sticky-title-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        padding: 1px 4px;
+        font: 700 11.5px/1.3 system-ui, -apple-system, sans-serif;
+        color: var(--pn-text);
+        text-overflow: ellipsis;
+        cursor: text;
+      }
+      .sticky-title-input::placeholder {
+        color: var(--pn-text);
+        opacity: 0.86;
+        font-weight: 700;
+      }
+      .sticky-title-input:hover {
+        border-color: var(--pn-border-strong);
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .sticky-title-input:focus {
+        outline: none;
+        border-color: var(--pn-accent);
+        background: var(--pn-bg);
+      }
+      .sticky-title-input:focus::placeholder {
+        opacity: 0.45;
+        font-weight: 500;
+      }
+      .sticky-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+      .sticky-icon-btn {
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 11.5px;
+        color: var(--pn-text-sub);
+        transition: background-color 0.12s ease, color 0.12s ease;
+      }
+      .sticky-icon-btn:hover {
+        background: rgba(128, 128, 128, 0.16);
+        color: var(--pn-text);
+      }
+      .sticky-body {
+        padding: 8px 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+      .sticky-quote {
+        font-size: 11px;
+        line-height: 1.38;
+        color: var(--pn-text-sub);
+        border-left: 2.5px solid var(--pn-accent);
+        padding: 3px 7px;
+        border-radius: 4px;
+        background: rgba(128, 128, 128, 0.08);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .sticky-meaning-input {
+        width: 100%;
+        box-sizing: border-box;
+        font: 12.5px/1.45 system-ui, -apple-system, sans-serif;
+        color: var(--pn-text);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        padding: 4px 6px;
+        resize: none;
+        overflow: hidden;
+        min-height: 36px;
+        height: auto;
+        flex: 0 0 auto;
+      }
+      .sticky-meaning-input:hover,
+      .sticky-meaning-input:focus {
+        border-color: var(--pn-border-strong);
+        background: var(--pn-bg);
+      }
+      .sticky-resize-handle {
+        position: absolute;
+        right: 2px;
+        bottom: 2px;
+        width: 16px;
+        height: 16px;
+        cursor: nwse-resize;
+        opacity: 0.45;
+        transition: opacity 0.12s ease;
+        background:
+          linear-gradient(135deg, transparent 45%, var(--pn-text-muted) 45%, var(--pn-text-muted) 55%, transparent 55%, transparent 72%, var(--pn-text-muted) 72%, var(--pn-text-muted) 82%, transparent 82%);
+        border-bottom-right-radius: 10px;
+      }
+      .sticky-note:hover .sticky-resize-handle,
+      .sticky-note.is-resizing .sticky-resize-handle {
+        opacity: 0.85;
+      }
+      .sticky-note.is-collapsed .sticky-resize-handle {
+        display: none;
+      }
+      .corner-dock-stack {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 30;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        max-width: calc(100vw - 36px);
+        max-height: calc(100vh - 36px);
+      }
+      .sticky-park-btn {
+        position: static;
+        flex-shrink: 0;
+        pointer-events: auto;
+        appearance: none;
+        -webkit-appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 0;
+        white-space: nowrap;
+        line-height: 1.25;
+        background-color: var(--pn-bg);
+        color: var(--pn-text);
+        border: 1px solid var(--pn-border-strong);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 11.5px;
+        font-weight: 600;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+        opacity: 1;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+      }
+      .sticky-park-btn:hover {
+        background-color: var(--pn-bg-sub);
+        color: var(--pn-accent-text);
+        border-color: var(--pn-accent);
+        transform: translateY(-1px);
+      }
+      .sticky-dock-tray {
+        position: static;
+        flex-shrink: 1;
+        min-height: 0;
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+        width: 224px;
+        max-width: calc(100vw - 36px);
+        max-height: calc(100vh - 110px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+      .sticky-dock-restore-btn {
+        appearance: none;
+        -webkit-appearance: none;
+        margin: 0;
+        white-space: nowrap;
+        line-height: 1.25;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--pn-accent-border);
+        background-color: var(--pn-bg);
+        background-image: linear-gradient(var(--pn-accent-soft), var(--pn-accent-soft));
+        color: var(--pn-accent-text);
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: var(--pn-pill-shadow);
+        transition: background-color 0.14s ease, color 0.14s ease;
+      }
+      .sticky-dock-restore-btn:hover {
+        background-color: var(--pn-accent);
+        background-image: none;
+        color: var(--pn-btn-text);
+      }
+      .sticky-dock-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .sticky-dock-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        border-radius: 9px;
+        border: 1px solid var(--pn-border-strong);
+        border-left: 3.5px solid var(--pn-accent);
+        background: var(--pn-bg);
+        color: var(--pn-text);
+        font-size: 11.5px;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+        cursor: pointer;
+        transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+      }
+      .sticky-dock-item:hover {
+        transform: translateX(-2px);
+        background: var(--pn-bg-sub);
+      }
+      .sticky-dock-item[data-color="yellow"] { border-left-color: #eab308; }
+      .sticky-dock-item[data-color="blue"] { border-left-color: #3b82f6; }
+      .sticky-dock-item[data-color="green"] { border-left-color: #22c55e; }
+      .sticky-dock-item[data-color="pink"] { border-left-color: #ec4899; }
+      .sticky-dock-item-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: left;
+      }
+      .sticky-dock-item-close {
+        appearance: none;
+        -webkit-appearance: none;
+        background: transparent;
+        border: none;
+        color: var(--pn-text-muted);
+        cursor: pointer;
+        padding: 0 3px;
+        font-size: 13px;
+        line-height: 1;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+      .sticky-dock-item-close:hover {
+        color: #dc2626;
+        background: rgba(239, 68, 68, 0.12);
+      }
+      .sticky-example {
+        margin: 0;
+        font-size: 11.5px;
+        line-height: 1.38;
+        color: var(--pn-text-muted);
+        font-style: italic;
+        padding-left: 7px;
+        border-left: 2px solid var(--pn-border-strong);
+      }
+      .sticky-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .sticky-status {
+        font-size: 10px;
+        font-weight: 600;
+        color: #16a34a;
+        min-height: 13px;
+        text-align: right;
       }
 
       form {
@@ -1602,9 +2255,8 @@
 
       /* SAYFA İÇİ YÜZEN ROZET & NOT ÇEKMECESİ (MINI DOCK) */
       .dock-badge {
-        position: fixed;
-        right: 18px;
-        bottom: 18px;
+        position: static;
+        flex-shrink: 0;
         pointer-events: auto;
         display: inline-flex;
         align-items: center;
@@ -1638,6 +2290,7 @@
         position: fixed;
         right: 16px;
         bottom: 16px;
+        z-index: 35;
         pointer-events: auto;
         width: 350px;
         max-width: calc(100vw - 24px);
@@ -1868,6 +2521,7 @@
       }
       .para-highlight-box {
         position: fixed;
+        z-index: 5;
         pointer-events: none;
         border-radius: 8px;
         background: rgba(59, 130, 246, 0.14);
@@ -1885,6 +2539,7 @@
       }
       .para-note-btn {
         position: fixed;
+        z-index: 25;
         pointer-events: auto;
         width: 36px;
         height: 36px;
@@ -1977,19 +2632,27 @@
             <span>🎓</span>
           </button>
         </span>
+        <button id="pill-research-more-btn" type="button" class="pill-action-btn pill-more-btn" title="More search sites" data-i18n-title="cs.pill_more_research" data-i18n-aria="cs.pill_more_research" hidden>⋯</button>
         <span id="pill-feedback" class="pill-feedback" hidden data-i18n="cs.highlighted">✓ Highlighted</span>
       </div>
-      <button id="pill-vocab-btn" type="button" class="pill-vocab-bar" hidden>
-        <span class="pill-vocab-left">
-          <svg class="vocab-svg-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M3 5h8M7 3v2m0 0c-.6 2.8-2.1 5.1-4 6.5m2.3-4.2c.8 1.5 2 2.8 3.4 3.7"/>
-            <path d="M11 16l2.6-7h.8L17 16m-5-2h4"/>
-          </svg>
-          <span id="pill-vocab-lang" class="pill-vocab-lang">TR</span>
-          <span id="pill-vocab-label" class="pill-vocab-text">Translate</span>
-        </span>
-        <span id="pill-vocab-action" class="pill-vocab-action" data-i18n="cs.pill_vocab_cta">+ Save</span>
-      </button>
+      <div id="pill-vocab-panel" class="pill-vocab-panel" hidden>
+        <div class="pill-vocab-row">
+          <button id="pill-vocab-btn" type="button" class="pill-vocab-bar" hidden>
+            <span class="pill-vocab-left">
+              <svg class="vocab-svg-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 5h8M7 3v2m0 0c-.6 2.8-2.1 5.1-4 6.5m2.3-4.2c.8 1.5 2 2.8 3.4 3.7"/>
+                <path d="M11 16l2.6-7h.8L17 16m-5-2h4"/>
+              </svg>
+              <span id="pill-vocab-lang" class="pill-vocab-lang">TR</span>
+              <span id="pill-vocab-label" class="pill-vocab-text">Translate</span>
+              <span id="pill-vocab-meta" class="pill-vocab-meta" hidden></span>
+            </span>
+            <span id="pill-vocab-action" class="pill-vocab-action" data-i18n="cs.pill_vocab_cta">+ Save</span>
+          </button>
+          <button id="pill-speak-btn" type="button" class="pill-speak-btn" title="Listen to pronunciation" aria-label="Listen to pronunciation" data-i18n-title="cs.speak_title" data-i18n-aria="cs.speak_title">🔊</button>
+        </div>
+        <div id="pill-vocab-example" class="pill-vocab-example" hidden></div>
+      </div>
     </div>
 
     <!-- HOVER CARD -->
@@ -2002,20 +2665,26 @@
           <span id="hover-category">Note</span>
         </span>
         <div class="hover-actions">
-          <span id="hover-research-group" class="hover-research-group">
-            <a id="hover-scholar" class="hover-btn hover-research-link" data-engine="scholar" target="_blank" rel="noopener noreferrer" title="Search selected text on Google Scholar" data-i18n-title="cs.scholar_sel_title">🎓 Scholar</a>
-          </span>
+          <button id="hover-pin" class="hover-btn hover-btn-icon" type="button" title="Pin as sticky note" aria-label="Pin as sticky note" data-i18n-title="cs.pin_sticky" data-i18n-aria="cs.pin_sticky">📌</button>
           <button id="hover-edit" class="hover-btn" type="button" data-i18n="common.edit">Edit</button>
-          <button id="hover-delete" class="hover-btn hover-btn-danger" type="button" title="Delete note and highlight" data-i18n-title="cs.hover_delete_title" data-i18n="common.delete">Delete</button>
+          <button id="hover-delete" class="hover-btn hover-btn-icon hover-btn-danger" type="button" title="Delete note and highlight" aria-label="Delete note and highlight" data-i18n-title="cs.hover_delete_title" data-i18n-aria="cs.hover_delete_title">🗑️</button>
         </div>
       </div>
       <p id="hover-meaning" class="hover-meaning"></p>
       <p id="hover-example" class="hover-example" hidden></p>
       <div id="hover-links" class="hover-links" hidden></div>
+      <div id="hover-footer" class="hover-footer">
+        <span id="hover-research-group" class="hover-research-group">
+          <a id="hover-scholar" class="hover-btn hover-research-link" data-engine="scholar" target="_blank" rel="noopener noreferrer" title="Search selected text on Google Scholar" data-i18n-title="cs.scholar_sel_title">🎓</a>
+        </span>
+      </div>
     </div>
 
+    <!-- STICKY NOTES LAYER -->
+    <div id="sticky-layer" class="sticky-layer" aria-live="polite"></div>
+
     <!-- 2. ULTRA-KOMPAKT NOT & ARAŞTIRMA LİNKİ KARTI (.popup) -->
-    <section id="popup" class="popup" role="dialog" aria-modal="false" aria-label="Phrase Notes" hidden>
+    <section id="popup" class="popup" role="dialog" aria-modal="false" aria-label="Phrase Notes" tabindex="-1" hidden>
       <header id="popup-top-bar" class="popup-top-bar" title="Drag to move popup" data-i18n-title="cs.drag_popup">
         <div class="color-picker" role="radiogroup" aria-label="Highlight color" data-i18n-aria="popup.color_label">
           <button type="button" class="color-swatch active" data-color="blue" title="Highlight color" style="background:#3b82f6"></button>
@@ -2031,6 +2700,7 @@
           <button type="button" class="cat-chip" data-cat="Kelime / İfade" title="Concept" data-i18n-title="cat.concept" data-i18n="cs.chip_concept">🔤 Concept</button>
         </div>
         <div class="header-actions">
+          <button id="popup-pin-btn" class="icon-btn" type="button" title="Pin as sticky note" aria-label="Pin as sticky note" data-i18n-title="cs.pin_sticky" data-i18n-aria="cs.pin_sticky" hidden>📌</button>
           <button id="open-all" class="icon-btn" type="button" title="Open full panel" aria-label="Open full panel" data-i18n-title="cs.open_full" data-i18n-aria="cs.open_full">↗</button>
           <button id="close" class="icon-btn close-btn" type="button" title="Close" aria-label="Close" data-i18n-title="common.close" data-i18n-aria="common.close">×</button>
         </div>
@@ -2059,6 +2729,7 @@
               <span id="recall-dot" class="hover-tag-dot"></span>
               <span id="recall-category">Note</span>
             </span>
+            <span id="recall-pos" class="badge phrase-meta-badge" hidden></span>
             <span id="recall-date" class="recall-date" hidden></span>
           </div>
           <div id="recall-meaning" class="recall-meaning"></div>
@@ -2072,7 +2743,6 @@
         </div>
         <form id="note-form">
           <input type="hidden" name="category" value="Ders Notu">
-          <input type="hidden" name="example" value="">
           <input id="popup-link-title" type="hidden" value="">
 
           <div id="popup-origin-banner" class="popup-origin-banner" hidden></div>
@@ -2083,7 +2753,12 @@
               <span data-i18n="cs.vocab_toggle">Vocab mode (translation-only hover)</span>
             </label>
           </div>
+          <div id="popup-alts-row" class="popup-alts-row" hidden></div>
           <textarea name="meaning" rows="2" aria-label="Note" placeholder="Your note... (Ctrl+Enter to save · Esc to close)" data-i18n-aria="cs.note_aria" data-i18n-placeholder="cs.note_placeholder"></textarea>
+          <div id="popup-example-wrap" class="popup-example-wrap" hidden>
+            <textarea id="popup-example-input" name="example" rows="1" class="popup-example-input" aria-label="Example sentence or context" placeholder="Example sentence or context..." data-i18n-aria="cs.example_aria" data-i18n-placeholder="cs.example_placeholder"></textarea>
+            <button id="popup-example-suggest-btn" type="button" class="popup-example-suggest-btn" hidden></button>
+          </div>
 
           <div id="quick-research-row" class="quick-research-row" aria-label="Quick search" data-i18n-aria="cs.quick_aria">
             <span class="quick-research-pill" data-engine="scholar">
@@ -2108,7 +2783,10 @@
             </span>
           </div>
 
-          <button id="toggle-links-section" type="button" class="links-drawer-toggle" aria-expanded="false" data-i18n="cs.toggle_links_show">🔗 Add Source Link ▾</button>
+          <div class="popup-drawers-bar">
+            <button id="toggle-example-section" type="button" class="example-drawer-toggle" aria-expanded="false" data-i18n="cs.toggle_example_show">💬 Add Example ▾</button>
+            <button id="toggle-links-section" type="button" class="links-drawer-toggle" aria-expanded="false" data-i18n="cs.toggle_links_show">🔗 Add Source Link ▾</button>
+          </div>
 
           <div id="links-drawer" class="links-section" hidden>
             <div id="popup-links-list" class="links-chip-list" hidden></div>
@@ -2121,18 +2799,25 @@
           <div class="footer">
             <span id="status" class="status" role="status"></span>
             <div class="buttons">
-              <button id="delete-btn" class="danger" type="button" hidden data-i18n="common.delete">Delete</button>
-              <button id="save-btn" class="primary" type="submit" data-i18n="cs.save_enter">Save ↵</button>
+              <button id="delete-btn" class="danger" type="button" title="Delete note (Del / Alt+Del)" data-i18n-title="cs.shortcut_delete" hidden data-i18n="common.delete">Delete</button>
+              <button id="save-btn" class="primary" type="submit" title="Save (Alt+Enter / Ctrl+Enter)" data-i18n-title="cs.shortcut_save" data-i18n="cs.save_enter">Save ↵</button>
             </div>
           </div>
         </form>
       </div>
     </section>
 
-    <button id="dock-badge" class="dock-badge" type="button" title="View notes on this page (Alt+N)" data-i18n-title="cs.badge_title" hidden>
-      <span data-i18n="cs.badge_text">📚 Page Notes</span>
-      <span id="dock-badge-count" class="dock-badge-count">0</span>
-    </button>
+    <div id="corner-dock-stack" class="corner-dock-stack">
+      <button id="sticky-park-btn" type="button" class="sticky-park-btn" hidden data-i18n="cs.sticky_park_all">📌 Park stickers (Alt+S)</button>
+      <div id="sticky-dock-tray" class="sticky-dock-tray" hidden>
+        <button id="sticky-dock-restore-btn" type="button" class="sticky-dock-restore-btn"></button>
+        <div id="sticky-dock-list" class="sticky-dock-list"></div>
+      </div>
+      <button id="dock-badge" class="dock-badge" type="button" title="View notes on this page (Alt+N)" data-i18n-title="cs.badge_title" hidden>
+        <span data-i18n="cs.badge_text">📚 Page Notes</span>
+        <span id="dock-badge-count" class="dock-badge-count">0</span>
+      </button>
+    </div>
 
     <aside id="mini-dock" class="mini-dock" aria-label="In-page notes drawer" data-i18n-aria="cs.dock_aria" hidden>
       <header class="dock-header">
@@ -2187,12 +2872,17 @@
   const pillColorDots = Array.from(shadow.querySelectorAll(".pill-color-dot"));
   const pillNoteBtn = shadow.getElementById("pill-note-btn");
   const pillNoteLabel = shadow.getElementById("pill-note-label");
+  const pillVocabPanel = shadow.getElementById("pill-vocab-panel");
   const pillVocabBtn = shadow.getElementById("pill-vocab-btn");
   const pillVocabLang = shadow.getElementById("pill-vocab-lang");
   const pillVocabLabel = shadow.getElementById("pill-vocab-label");
+  const pillVocabMeta = shadow.getElementById("pill-vocab-meta");
   const pillVocabAction = shadow.getElementById("pill-vocab-action");
+  const pillSpeakBtn = shadow.getElementById("pill-speak-btn");
+  const pillVocabExample = shadow.getElementById("pill-vocab-example");
   const pillLinkBtn = shadow.getElementById("pill-link-btn");
   const pillResearchGroup = shadow.getElementById("pill-research-group");
+  const pillResearchMoreBtn = shadow.getElementById("pill-research-more-btn");
   let pillScholarBtn = shadow.getElementById("pill-scholar-btn");
   const pillFeedback = shadow.getElementById("pill-feedback");
 
@@ -2206,8 +2896,15 @@
   const hoverLinksEl = shadow.getElementById("hover-links");
   const hoverResearchGroup = shadow.getElementById("hover-research-group");
   let hoverScholarLink = shadow.getElementById("hover-scholar");
+  const hoverPinBtn = shadow.getElementById("hover-pin");
   const hoverEditBtn = shadow.getElementById("hover-edit");
   const hoverDeleteBtn = shadow.getElementById("hover-delete");
+  const cornerDockStack = shadow.getElementById("corner-dock-stack");
+  const stickyLayer = shadow.getElementById("sticky-layer");
+  const stickyParkBtn = shadow.getElementById("sticky-park-btn");
+  const stickyDockTray = shadow.getElementById("sticky-dock-tray");
+  const stickyDockRestoreBtn = shadow.getElementById("sticky-dock-restore-btn");
+  const stickyDockList = shadow.getElementById("sticky-dock-list");
 
   const popupEl = shadow.getElementById("popup");
   const popupTopBar = shadow.getElementById("popup-top-bar");
@@ -2216,6 +2913,7 @@
   const vocabBadge = shadow.getElementById("vocab-badge");
   const recallBadge = shadow.getElementById("recall-badge");
   const savedBadge = shadow.getElementById("saved-badge");
+  const popupPinBtn = shadow.getElementById("popup-pin-btn");
   const openDockBtn = shadow.getElementById("open-dock-btn");
   const openAllBtn = shadow.getElementById("open-all");
   const closeBtn = shadow.getElementById("close");
@@ -2227,6 +2925,7 @@
   const recallView = shadow.getElementById("recall-view");
   const recallDot = shadow.getElementById("recall-dot");
   const recallCategory = shadow.getElementById("recall-category");
+  const recallPos = shadow.getElementById("recall-pos");
   const recallDate = shadow.getElementById("recall-date");
   const recallMeaning = shadow.getElementById("recall-meaning");
   const recallAlts = shadow.getElementById("recall-alts");
@@ -2239,10 +2938,14 @@
   const vocabToolsRow = shadow.getElementById("vocab-tools-row");
   const popupAutoTranslateBtn = shadow.getElementById("popup-auto-translate-btn");
   const popupVocabCheckbox = shadow.getElementById("popup-vocab-checkbox");
+  const popupAltsRow = shadow.getElementById("popup-alts-row");
   const meaningInput = form.elements.meaning;
-  const exampleInput = form.elements.example;
+  const popupExampleWrap = shadow.getElementById("popup-example-wrap");
+  const exampleInput = shadow.getElementById("popup-example-input") || form.elements.example;
+  const popupExampleSuggestBtn = shadow.getElementById("popup-example-suggest-btn");
+  const toggleExampleSectionBtn = shadow.getElementById("toggle-example-section");
   const categorySelect = form.elements.category;
-  const categoryChipBtns = Array.from(shadow.querySelectorAll(".cat-chip"));
+  let categoryChipBtns = Array.from(shadow.querySelectorAll(".cat-chip"));
   const quickResearchRow = shadow.getElementById("quick-research-row");
   const toggleLinksSectionBtn = shadow.getElementById("toggle-links-section");
   const linksDrawer = shadow.getElementById("links-drawer");
@@ -2275,6 +2978,10 @@
     pdfOpenBanner,
     triggerBtn,
     triggerDot,
+    pillVocabPanel,
+    pillVocabMeta,
+    pillVocabExample,
+    pillResearchMoreBtn,
     pillFeedback,
     hoverCard,
     hoverVocabOnly,
@@ -2283,13 +2990,21 @@
     paraBadge,
     vocabBadge,
     recallBadge,
+    recallPos,
     recallView,
     popupOriginBanner,
+    popupAltsRow,
+    popupExampleWrap,
+    popupExampleSuggestBtn,
+    popupPinBtn,
+    stickyParkBtn,
+    stickyDockTray,
     savedBadge,
     phraseToggleBtn,
     linksDrawer,
     popupLinksList,
     deleteBtn,
+    cornerDockStack,
     dockBadge,
     miniDock,
     paraHighlightBox,
@@ -2338,6 +3053,8 @@
   const PARA_MAX_CHARS = 4000;
   let paraEnabled = true;
   let crossPageEnabled = true;
+  let extensionEnabled = true;
+  let disabledSitesSet = new Set();
   let autoTranslatePreviewEnabled = true;
   let autoTranslateTimer = null;
   let autoTranslateSeq = 0;
@@ -2345,8 +3062,14 @@
   let targetLang = "tr";
   let vocabModeChecked = false;
   let pendingTranslationMeta = null;
+  let currentContextSentence = "";
+  let pillResearchExpanded = false;
+  let popupResearchExpanded = false;
+  let exampleDrawerOpen = false;
   const VOCAB_MAX_CHARS = 64;
   const VOCAB_MAX_WORDS = 5;
+  const VOCAB_PRIMARY_ENGINE_IDS = new Set(["tureng", "context"]);
+  const NOTE_PRIMARY_ENGINE_IDS = new Set(["scholar", "wiki", "web"]);
   const MAX_CROSS_PAGE_MARKS_PER_NOTE = 40;
   let isApplyingHighlights = false;
   let highlightMutationTimer = null;
@@ -2365,6 +3088,15 @@
   let linksDrawerOpen = false;
   let popupDragged = false;
   let dragState = null;
+  const MAX_STICKERS_PER_PAGE = 8;
+  const MAX_STICKER_PAGES = 30;
+  let pinnedStickersAll = {};
+  let stickersDockedAll = {};
+  const stickyElements = new Map();
+  let stickyDragState = null;
+  let stickyResizeState = null;
+  let stickyTopZ = 10;
+  let pinAfterPopupSave = false;
 
   const DEFAULT_SEARCH_ENGINES = [
     { id: "scholar", icon: "🎓", label: "Scholar", url: "https://scholar.google.com/scholar?q={q}" },
@@ -2397,7 +3129,9 @@
         "se_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_")
       ).slice(0, 40);
       const fullText = Boolean(
-        item.fullText || id === "translate" || /translate\.google\./i.test(withProtocol)
+        item.fullText ||
+          id === "translate" ||
+          /(translate\.google\.|deepl\.com|reverso\.net\/text-translation|translate\.yandex\.|chatgpt\.com|claude\.ai|perplexity\.ai)/i.test(withProtocol)
       );
       return {
         id,
@@ -2448,19 +3182,17 @@
       eng?.fullText ||
         eng?.id === "translate" ||
         engineOrId === "translate" ||
-        /translate\.google\./i.test(eng?.url || "")
+        eng?.id === "context" ||
+        /(translate\.google\.|deepl\.com|reverso\.net\/text-translation|translate\.yandex\.|chatgpt\.com|claude\.ai|perplexity\.ai)/i.test(eng?.url || "")
     );
     if (isFullText) {
       return full.slice(0, 1800);
     }
-    if (full.length <= 140) {
+    const maxLen = eng?.id === "tureng" ? 300 : 1000;
+    if (full.length <= maxLen) {
       return full;
     }
-    const firstSentence = full.match(/^([^.!?]{15,140}[.!?])(?:\s|$)/);
-    if (firstSentence) {
-      return firstSentence[1].trim();
-    }
-    const slice = full.slice(0, 140);
+    const slice = full.slice(0, maxLen);
     const lastSpace = slice.lastIndexOf(" ");
     return (lastSpace > 40 ? slice.slice(0, lastSpace) : slice)
       .replace(/[,;:\-–—]+$/, "")
@@ -2470,6 +3202,14 @@
   function buildSearchEngineUrl(engineOrId, phraseText) {
     const eng = resolveSearchEngine(engineOrId);
     const smartQ = buildSmartSearchQuery(phraseText, eng);
+    if (
+      eng.id === "context" &&
+      /^https:\/\/context\.reverso\.net\/translation\/[a-z]+-[a-z]+\/\{q\}$/i.test(eng.url) &&
+      smartQ.length > 120
+    ) {
+      const destLang = resolveTranslationTarget(smartQ);
+      return `https://translate.google.com/?sl=auto&tl=${encodeURIComponent(destLang)}&text=${encodeURIComponent(smartQ.slice(0, 1800))}`;
+    }
     const encoded = encodeURIComponent(smartQ);
     let template = eng.url;
     const lang = getLang() === "tr" ? "tr" : "en";
@@ -2544,6 +3284,50 @@
     };
   }
 
+  let popupResearchMoreBtn = null;
+
+  function applyContextAwareResearchUI(isVocabContext) {
+    const primarySet = isVocabContext ? VOCAB_PRIMARY_ENGINE_IDS : NOTE_PRIMARY_ENGINE_IDS;
+    const isPrimary = (engId) => {
+      if (primarySet.has(engId)) return true;
+      return !VOCAB_PRIMARY_ENGINE_IDS.has(engId) && !NOTE_PRIMARY_ENGINE_IDS.has(engId);
+    };
+
+    if (pillResearchGroup) {
+      let hiddenCount = 0;
+      const btns = Array.from(pillResearchGroup.children || []);
+      for (const btn of btns) {
+        const engId = btn.dataset?.engine || "";
+        const show = pillResearchExpanded || isPrimary(engId) || btns.length <= 3;
+        btn.hidden = !show;
+        if (!show) hiddenCount += 1;
+      }
+      if (pillResearchMoreBtn) {
+        pillResearchMoreBtn.hidden = pillResearchExpanded || hiddenCount === 0;
+        pillResearchMoreBtn.title = T("cs.pill_more_research");
+        pillResearchMoreBtn.setAttribute("aria-label", T("cs.pill_more_research"));
+      }
+    }
+
+    if (quickResearchRow) {
+      let hiddenCount = 0;
+      const pills = Array.from(quickResearchRow.children || []).filter(
+        (el) => el !== popupResearchMoreBtn
+      );
+      for (const pill of pills) {
+        const engId = pill.dataset?.engine || "";
+        const show = popupResearchExpanded || isPrimary(engId) || pills.length <= 3;
+        pill.hidden = !show;
+        if (!show) hiddenCount += 1;
+      }
+      if (popupResearchMoreBtn) {
+        popupResearchMoreBtn.hidden = popupResearchExpanded || hiddenCount === 0;
+        popupResearchMoreBtn.title = T("cs.pill_more_research");
+        popupResearchMoreBtn.setAttribute("aria-label", T("cs.pill_more_research"));
+      }
+    }
+  }
+
   function renderQuickResearchButtons() {
     if (pillResearchGroup) {
       pillResearchGroup.replaceChildren();
@@ -2611,8 +3395,26 @@
         pill.append(openBtn, attachBtn);
         quickResearchRow.append(pill);
       }
-      quickResearchOpenBtns = Array.from(quickResearchRow.children).map((p) => p.children[0]).filter(Boolean);
-      quickResearchAttachBtns = Array.from(quickResearchRow.children).map((p) => p.children[1]).filter(Boolean);
+      popupResearchMoreBtn = document.createElement("button");
+      popupResearchMoreBtn.type = "button";
+      popupResearchMoreBtn.id = "popup-research-more-btn";
+      popupResearchMoreBtn.className = "quick-research-more-btn";
+      popupResearchMoreBtn.textContent = "⋯";
+      popupResearchMoreBtn.hidden = true;
+      popupResearchMoreBtn.addEventListener("click", () => {
+        popupResearchExpanded = true;
+        applyContextAwareResearchUI(Boolean(vocabModeChecked || isVocabCandidate(currentPhrase)));
+      });
+      quickResearchRow.append(popupResearchMoreBtn);
+
+      quickResearchOpenBtns = Array.from(quickResearchRow.children)
+        .filter((p) => p !== popupResearchMoreBtn)
+        .map((p) => p.children[0])
+        .filter(Boolean);
+      quickResearchAttachBtns = Array.from(quickResearchRow.children)
+        .filter((p) => p !== popupResearchMoreBtn)
+        .map((p) => p.children[1])
+        .filter(Boolean);
     }
 
     if (hoverResearchGroup) {
@@ -2626,11 +3428,14 @@
         a.rel = "noopener noreferrer";
         const disp = getEngineDisplayLabel(eng);
         a.title = T("cs.q_open_site", { site: disp });
-        a.textContent = eng.id === "scholar" ? `${eng.icon} ${disp}` : eng.icon;
+        a.setAttribute("aria-label", a.title);
+        a.textContent = eng.icon;
         hoverResearchGroup.append(a);
         if (eng.id === "scholar") hoverScholarLink = a;
       }
     }
+
+    applyContextAwareResearchUI(Boolean(vocabModeChecked || isVocabCandidate(currentPhrase)));
   }
 
   function applyStaticI18n() {
@@ -2655,11 +3460,15 @@
       btn.setAttribute("aria-label", btn.title);
     }
     renderQuickResearchButtons();
+    renderCategoryChips();
     if (phraseToggleBtn) {
       phraseToggleBtn.textContent = T(phraseExpanded ? "cs.phrase_collapse" : "cs.phrase_expand");
     }
     if (toggleLinksSectionBtn) {
       toggleLinksSectionBtn.textContent = T(linksDrawerOpen ? "cs.toggle_links_hide" : "cs.toggle_links_show");
+    }
+    if (toggleExampleSectionBtn) {
+      toggleExampleSectionBtn.textContent = T(exampleDrawerOpen ? "cs.toggle_example_hide" : "cs.toggle_example_show");
     }
     if (phraseMeta && currentPhrase) {
       phraseMeta.textContent = formatPhraseMeta(currentPhrase);
@@ -2708,7 +3517,7 @@
   });
 
   function setSelectedCategory(catValue) {
-    const val = catValue || "Ders Notu";
+    const val = catValue || categoriesList[0]?.id || "Ders Notu";
     categorySelect.value = val;
     let matchedAny = false;
     for (const chip of categoryChipBtns) {
@@ -2723,11 +3532,39 @@
     }
   }
 
-  categoryChipBtns.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      setSelectedCategory(chip.dataset.cat);
-    });
-  });
+  function renderCategoryChips() {
+    if (!categoryChipsEl || typeof categoryChipsEl.replaceChildren !== "function") {
+      categoryChipBtns.forEach((chip) => {
+        if (!chip.__pnCatWired) {
+          chip.__pnCatWired = true;
+          chip.addEventListener("click", () => {
+            setSelectedCategory(chip.dataset.cat);
+          });
+        }
+      });
+      return;
+    }
+    const prevSelected = categorySelect.value || categoriesList[0]?.id || "Ders Notu";
+    const builtChips = [];
+    for (const cat of categoriesList) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-chip";
+      btn.dataset.cat = cat.id;
+      const plain = categoryLabel(cat.id);
+      btn.title = plain;
+      btn.textContent = `${cat.icon} ${plain}`;
+      btn.setAttribute("role", "radio");
+      btn.addEventListener("click", () => {
+        setSelectedCategory(cat.id);
+      });
+      builtChips.push(btn);
+    }
+    categoryChipsEl.replaceChildren(...builtChips);
+    categoryChipBtns = Array.from(categoryChipsEl.children || builtChips);
+    setSelectedCategory(prevSelected);
+  }
+  renderCategoryChips();
 
   function setLinksDrawerOpen(isOpen) {
     linksDrawerOpen = Boolean(isOpen);
@@ -2747,6 +3584,47 @@
       setLinksDrawerOpen(!linksDrawerOpen);
       if (linksDrawerOpen && popupLinkUrlInput) {
         popupLinkUrlInput.focus();
+      }
+    });
+  }
+
+  function autoResizeExampleInput() {
+    if (!exampleInput) return;
+    exampleInput.style.height = "auto";
+    const sc = Number(exampleInput.scrollHeight) || 0;
+    if (sc > 0) {
+      exampleInput.style.height = `${Math.min(84, Math.max(34, sc))}px`;
+    }
+  }
+
+  if (exampleInput) {
+    exampleInput.addEventListener("input", () => {
+      autoResizeExampleInput();
+      updatePopupExampleSuggestBtn();
+    });
+  }
+
+  function setExampleDrawerOpen(isOpen) {
+    exampleDrawerOpen = Boolean(isOpen);
+    if (popupExampleWrap) {
+      popupExampleWrap.hidden = !exampleDrawerOpen;
+    }
+    if (toggleExampleSectionBtn) {
+      toggleExampleSectionBtn.setAttribute("aria-expanded", String(exampleDrawerOpen));
+      toggleExampleSectionBtn.textContent = T(
+        exampleDrawerOpen ? "cs.toggle_example_hide" : "cs.toggle_example_show"
+      );
+    }
+    if (exampleDrawerOpen) {
+      autoResizeExampleInput();
+    }
+  }
+
+  if (toggleExampleSectionBtn) {
+    toggleExampleSectionBtn.addEventListener("click", () => {
+      setExampleDrawerOpen(!exampleDrawerOpen);
+      if (exampleDrawerOpen && exampleInput) {
+        exampleInput.focus();
       }
     });
   }
@@ -2854,23 +3732,87 @@
   }
 
   const onWindowDragMove = (event) => {
-    if (!dragState || popupEl.hidden) return;
-    const dx = (Number(event.clientX) || 0) - dragState.startX;
-    const dy = (Number(event.clientY) || 0) - dragState.startY;
+    const cx = Number(event.clientX) || 0;
+    const cy = Number(event.clientY) || 0;
     const pad = 8;
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 800;
-    const nextLeft = Math.min(Math.max(pad, dragState.startLeft + dx), Math.max(pad, vw - dragState.width - pad));
-    const nextTop = Math.min(Math.max(pad, dragState.startTop + dy), Math.max(pad, vh - dragState.height - pad));
-    popupEl.style.left = `${Math.round(nextLeft)}px`;
-    popupEl.style.top = `${Math.round(nextTop)}px`;
-    popupDragged = true;
+
+    if (dragState && !popupEl.hidden) {
+      const dx = cx - dragState.startX;
+      const dy = cy - dragState.startY;
+      const nextLeft = Math.min(Math.max(pad, dragState.startLeft + dx), Math.max(pad, vw - dragState.width - pad));
+      const nextTop = Math.min(Math.max(pad, dragState.startTop + dy), Math.max(pad, vh - dragState.height - pad));
+      popupEl.style.left = `${Math.round(nextLeft)}px`;
+      popupEl.style.top = `${Math.round(nextTop)}px`;
+      popupDragged = true;
+    }
+
+    if (stickyDragState && stickyDragState.el) {
+      const dx = cx - stickyDragState.startX;
+      const dy = cy - stickyDragState.startY;
+      const nextLeft = Math.min(
+        Math.max(pad, stickyDragState.startLeft + dx),
+        Math.max(pad, vw - stickyDragState.width - pad)
+      );
+      const nextTop = Math.min(
+        Math.max(pad, stickyDragState.startTop + dy),
+        Math.max(pad, vh - stickyDragState.height - pad)
+      );
+      stickyDragState.el.style.left = `${Math.round(nextLeft)}px`;
+      stickyDragState.el.style.top = `${Math.round(nextTop)}px`;
+      stickyDragState.currentLeft = Math.round(nextLeft);
+      stickyDragState.currentTop = Math.round(nextTop);
+      stickyDragState.moved = true;
+    }
+
+    if (stickyResizeState && stickyResizeState.el) {
+      const dx = cx - stickyResizeState.startX;
+      const dy = cy - stickyResizeState.startY;
+      const maxWidth = Math.max(200, Math.min(640, vw - stickyResizeState.left - pad));
+      const maxHeight = Math.max(110, vh - stickyResizeState.top - pad);
+      const nextWidth = Math.min(Math.max(200, stickyResizeState.startWidth + dx), maxWidth);
+      const nextHeight = Math.min(Math.max(110, stickyResizeState.startHeight + dy), maxHeight);
+      stickyResizeState.el.style.width = `${Math.round(nextWidth)}px`;
+      stickyResizeState.el.style.height = `${Math.round(nextHeight)}px`;
+      stickyResizeState.currentWidth = Math.round(nextWidth);
+      stickyResizeState.currentHeight = Math.round(nextHeight);
+      stickyResizeState.resized = true;
+      autoResizeStickyTextarea(stickyResizeState.el._refs?.textarea);
+    }
   };
 
   const onWindowDragEnd = () => {
-    if (!dragState) return;
-    dragState = null;
-    popupTopBar?.classList.remove("dragging");
+    if (dragState) {
+      dragState = null;
+      popupTopBar?.classList.remove("dragging");
+    }
+    if (stickyDragState) {
+      const { el, key, moved, currentLeft, currentTop } = stickyDragState;
+      stickyDragState = null;
+      el?.classList?.remove("is-dragging");
+      if (moved && key) {
+        const pageKey = getCurrentPageSourceKey();
+        if (pageKey && pinnedStickersAll[pageKey]?.[key]) {
+          pinnedStickersAll[pageKey][key].left = currentLeft;
+          pinnedStickersAll[pageKey][key].top = currentTop;
+          persistPinnedStickers();
+        }
+      }
+    }
+    if (stickyResizeState) {
+      const { el, key, resized, currentWidth, currentHeight } = stickyResizeState;
+      stickyResizeState = null;
+      el?.classList?.remove("is-resizing");
+      if (resized && key) {
+        const pageKey = getCurrentPageSourceKey();
+        if (pageKey && pinnedStickersAll[pageKey]?.[key]) {
+          pinnedStickersAll[pageKey][key].width = currentWidth;
+          pinnedStickersAll[pageKey][key].height = currentHeight;
+          persistPinnedStickers();
+        }
+      }
+    }
   };
 
   window.addEventListener("mousemove", onWindowDragMove, { passive: true });
@@ -2891,6 +3833,224 @@
     if (/[a-zA-Z]/.test(clean)) return "en";
     if (/\p{L}/u.test(clean)) return "other";
     return "unknown";
+  }
+
+  function formatPosLabel(pos) {
+    const clean = typeof pos === "string" ? pos.trim().toLowerCase() : "";
+    if (!clean) return "";
+    const key = "cs.pos_" + clean;
+    const translated = T(key);
+    return translated === key ? "" : translated;
+  }
+
+  function extractSelectionContextSentence(range, phrase) {
+    const cleanPhrase = String(phrase || "").trim().replace(/\s+/g, " ");
+    if (!range || !cleanPhrase) return "";
+    try {
+      let node = range.commonAncestorContainer;
+      if (!node) return "";
+      if (!isElementNode(node)) node = node.parentElement;
+      let blockEl = null;
+      let cur = node;
+      for (let depth = 0; cur && depth < 6; depth += 1) {
+        if (
+          isElementNode(cur) &&
+          typeof cur.matches === "function" &&
+          cur.matches("p, li, blockquote, dd, td, th, div, article, section, h1, h2, h3, h4, h5, h6")
+        ) {
+          blockEl = cur;
+          if ((cur.textContent || "").trim().length >= cleanPhrase.length + 12) break;
+        }
+        cur = cur.parentElement;
+      }
+      if (!blockEl) blockEl = node;
+      const rawBlock = String(blockEl?.textContent || "").replace(/\s+/g, " ").trim();
+      if (!rawBlock || rawBlock.length > 2000 || rawBlock.length < cleanPhrase.length + 10) {
+        return "";
+      }
+      const lowerBlock = rawBlock.toLowerCase();
+      const idx = lowerBlock.indexOf(cleanPhrase.toLowerCase());
+      if (idx < 0) return "";
+
+      let start = 0;
+      for (let i = idx - 1; i >= 0; i -= 1) {
+        const ch = rawBlock[i];
+        if ((ch === "." || ch === "!" || ch === "?" || ch === ";") && (i + 1 >= rawBlock.length || /\s/.test(rawBlock[i + 1]))) {
+          start = i + 1;
+          break;
+        }
+      }
+      let end = rawBlock.length;
+      for (let i = idx + cleanPhrase.length; i < rawBlock.length; i += 1) {
+        const ch = rawBlock[i];
+        if ((ch === "." || ch === "!" || ch === "?" || ch === ";") && (i + 1 >= rawBlock.length || /\s/.test(rawBlock[i + 1]))) {
+          end = i + 1;
+          break;
+        }
+      }
+      let sentence = rawBlock.slice(start, end).trim();
+      if (sentence.length < cleanPhrase.length + 10) return "";
+      if (/^(https?:\/\/|www\.)/i.test(sentence)) return "";
+      if (sentence.length > 160) {
+        const relIdx = sentence.toLowerCase().indexOf(cleanPhrase.toLowerCase());
+        const center = relIdx >= 0 ? relIdx + Math.floor(cleanPhrase.length / 2) : 80;
+        let winStart = Math.max(0, center - 75);
+        let winEnd = Math.min(sentence.length, winStart + 150);
+        if (winStart > 0) {
+          const sp = sentence.indexOf(" ", winStart);
+          if (sp > 0 && sp < center) winStart = sp + 1;
+        }
+        if (winEnd < sentence.length) {
+          const sp = sentence.lastIndexOf(" ", winEnd);
+          if (sp > center) winEnd = sp;
+        }
+        sentence =
+          (winStart > 0 ? "…" : "") +
+          sentence.slice(winStart, winEnd).trim() +
+          (winEnd < sentence.length ? "…" : "");
+      }
+      return sentence;
+    } catch {
+      return "";
+    }
+  }
+
+  function renderHighlightedExample(containerEl, sentence, phrase, iconPrefix = "") {
+    if (!containerEl) return;
+    const text = String(sentence || "").trim();
+    containerEl.replaceChildren();
+    if (!text) return;
+    if (iconPrefix) {
+      containerEl.append(document.createTextNode(iconPrefix));
+    }
+    const cleanPhrase = String(phrase || "").trim();
+    if (cleanPhrase) {
+      let match = null;
+      try {
+        const re = buildPhraseRegex(cleanPhrase, false);
+        match = re.exec(text);
+      } catch {
+        match = null;
+      }
+      if (!match) {
+        const idx = text.toLowerCase().indexOf(cleanPhrase.toLowerCase());
+        if (idx >= 0) {
+          match = { index: idx, 0: text.slice(idx, idx + cleanPhrase.length) };
+        }
+      }
+      if (match && typeof match.index === "number") {
+        const before = text.slice(0, match.index);
+        const hit = match[0];
+        const after = text.slice(match.index + hit.length);
+        if (before) containerEl.append(document.createTextNode(before));
+        const strong = document.createElement("strong");
+        strong.textContent = hit;
+        containerEl.append(strong);
+        if (after) containerEl.append(document.createTextNode(after));
+        return;
+      }
+    }
+    containerEl.append(document.createTextNode(text));
+  }
+
+  function getEffectiveExampleSuggestion() {
+    const prefEx =
+      prefetchedTranslation &&
+      prefetchedTranslation.phrase === currentPhrase &&
+      prefetchedTranslation.example
+        ? prefetchedTranslation.example.trim()
+        : "";
+    const metaEx = pendingTranslationMeta?.example ? pendingTranslationMeta.example.trim() : "";
+    const dictEx = prefEx || metaEx;
+    const ctxEx = currentContextSentence ? currentContextSentence.trim() : "";
+    const currentVal = exampleInput ? exampleInput.value.trim() : "";
+    if (dictEx && dictEx !== currentVal) {
+      return { text: dictEx, source: "dict" };
+    }
+    if (ctxEx && ctxEx !== currentVal) {
+      return { text: ctxEx, source: "context" };
+    }
+    return null;
+  }
+
+  function updatePopupExampleSuggestBtn() {
+    if (!popupExampleSuggestBtn) return;
+    const sug = getEffectiveExampleSuggestion();
+    if (!sug) {
+      popupExampleSuggestBtn.hidden = true;
+      popupExampleSuggestBtn.dataset.suggestText = "";
+      return;
+    }
+    popupExampleSuggestBtn.dataset.suggestText = sug.text;
+    popupExampleSuggestBtn.textContent = T(
+      sug.source === "dict" ? "cs.use_dict_example" : "cs.use_page_context"
+    );
+    popupExampleSuggestBtn.title = sug.text;
+    popupExampleSuggestBtn.hidden = false;
+  }
+
+  function renderPopupAlternatives(alts = [], pos = "", activeMeaning = "") {
+    if (!popupAltsRow) return;
+    popupAltsRow.replaceChildren();
+    const cleanPos = formatPosLabel(pos);
+    const items = [];
+    const seen = new Set();
+    const pushItem = (val) => {
+      const clean = String(val || "").trim();
+      if (!clean) return;
+      const lower = clean.toLowerCase();
+      if (seen.has(lower)) return;
+      seen.add(lower);
+      items.push(clean);
+    };
+    if (
+      prefetchedTranslation &&
+      prefetchedTranslation.phrase === currentPhrase &&
+      prefetchedTranslation.translation
+    ) {
+      pushItem(prefetchedTranslation.translation);
+    }
+    if (pendingTranslationMeta?.primaryTranslation) {
+      pushItem(pendingTranslationMeta.primaryTranslation);
+    }
+    for (const a of Array.isArray(alts) ? alts : []) {
+      pushItem(a);
+    }
+
+    if (!cleanPos && items.length === 0) {
+      popupAltsRow.hidden = true;
+      return;
+    }
+    if (cleanPos) {
+      const badge = document.createElement("span");
+      badge.className = "popup-pos-badge";
+      badge.textContent = cleanPos;
+      popupAltsRow.append(badge);
+    }
+    const activeLower = String(activeMeaning || meaningInput?.value || "").trim().toLowerCase();
+    for (const alt of items) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "vocab-alt-chip";
+      if (alt.toLowerCase() === activeLower) {
+        chip.classList.add("active");
+      }
+      chip.textContent = alt;
+      chip.title = T("cs.alt_pick_title", { alt });
+      chip.addEventListener("click", () => {
+        if (!meaningInput) return;
+        meaningInput.value = alt;
+        autoResizeMeaningInput();
+        for (const c of Array.from(popupAltsRow.children)) {
+          if (c.classList?.contains("vocab-alt-chip")) {
+            c.classList.toggle("active", c === chip);
+          }
+        }
+        meaningInput.focus();
+      });
+      popupAltsRow.append(chip);
+    }
+    popupAltsRow.hidden = false;
   }
 
   function isVocabCandidate(text) {
@@ -2952,8 +4112,83 @@
     }
   }
 
+  function normalizeHostname(rawHost) {
+    return String(rawHost || "")
+      .trim()
+      .toLowerCase()
+      .replace(/^www\./, "");
+  }
+
+  function getCurrentHostname() {
+    try {
+      if (location.hostname) return normalizeHostname(location.hostname);
+      if (location.href && /^https?:\/\//i.test(location.href)) {
+        return normalizeHostname(new URL(location.href).hostname);
+      }
+    } catch {
+      // Ignore URL parse error
+    }
+    return "";
+  }
+
+  function isExtensionActiveOnPage() {
+    if (isDashboardPage) return true;
+    if (!extensionEnabled) return false;
+    const curHost = getCurrentHostname();
+    if (curHost && disabledSitesSet.has(curHost)) return false;
+    return true;
+  }
+
+  function unwrapAllHighlights(scopeRoot = document) {
+    const marks = scopeRoot.querySelectorAll("mark.pn-highlight");
+    marks.forEach((mark) => {
+      const parent = mark.parentNode;
+      if (!parent) return;
+      while (mark.firstChild) {
+        parent.insertBefore(mark.firstChild, mark);
+      }
+      parent.removeChild(mark);
+      if (typeof parent.normalize === "function") parent.normalize();
+    });
+  }
+
+  function deactivateExtensionOnPage() {
+    clearTimeout(highlightMutationTimer);
+    hideAll();
+    if (miniDock) miniDock.hidden = true;
+    if (dockBadge) dockBadge.hidden = true;
+    if (stickyLayer) {
+      stickyLayer.replaceChildren();
+      stickyLayer.hidden = true;
+    }
+    stickyElements.clear();
+    if (stickyParkBtn) stickyParkBtn.hidden = true;
+    if (stickyDockTray) stickyDockTray.hidden = true;
+    if (cornerDockStack) cornerDockStack.hidden = true;
+    if (pdfOpenBanner) pdfOpenBanner.hidden = true;
+    unwrapAllHighlights(document);
+  }
+
   function normalizeSourceUrl(url) {
-    return typeof url === "string" ? url.split("#")[0].trim() : "";
+    if (typeof url !== "string") return "";
+    const trimmed = url.split("#")[0].trim();
+    if (!trimmed) return "";
+    if (!/^https?:\/\//i.test(trimmed)) return trimmed;
+    try {
+      const u = new URL(trimmed);
+      u.hash = "";
+      for (const key of Array.from(u.searchParams.keys())) {
+        if (/^(utm_|fbclid$|gclid$|mc_cid$|mc_eid$)/i.test(key)) {
+          u.searchParams.delete(key);
+        }
+      }
+      if (u.pathname.length > 1 && u.pathname.endsWith("/")) {
+        u.pathname = u.pathname.replace(/\/+$/, "");
+      }
+      return u.toString();
+    } catch {
+      return trimmed;
+    }
   }
 
   function getCurrentPageSourceKey() {
@@ -2971,6 +4206,25 @@
     if (!currentSrc) return false;
     if (!noteSrc) return !isDashboardPage;
     return noteSrc !== currentSrc;
+  }
+
+  function isEligibleCrossPageNote(note) {
+    if (!note || !note.phrase) return false;
+    const phrase = String(note.phrase).trim().replace(/\s+/g, " ");
+    if (!phrase) return false;
+    const isTerm = Boolean(note.isVocab || note.category === "Kelime / İfade");
+    if (!isTerm) return false;
+    const hasBody = Boolean(
+      (note.meaning && note.meaning.trim()) ||
+        (note.example && note.example.trim()) ||
+        (Array.isArray(note.links) && note.links.length > 0)
+    );
+    if (!hasBody) return false;
+    const wordCount = phrase.split(/\s+/).length;
+    return (
+      (phrase.length >= 3 && phrase.length <= 48 && wordCount <= 4) ||
+      /^[A-Z0-9]{2}$/.test(phrase)
+    );
   }
 
   function formatNoteOrigin(note) {
@@ -3400,8 +4654,28 @@
         searchEnginesList = sanitizeSearchEnginesList(all.pnSearchEngines);
         renderQuickResearchButtons();
       }
+      if (Array.isArray(all.pnCategories)) {
+        categoriesList = sanitizeCategoriesList(all.pnCategories);
+        renderCategoryChips();
+      }
+      if (all.pnPinnedStickers && typeof all.pnPinnedStickers === "object" && !Array.isArray(all.pnPinnedStickers)) {
+        pinnedStickersAll = all.pnPinnedStickers;
+      } else {
+        pinnedStickersAll = {};
+      }
+      if (all.pnStickersDocked && typeof all.pnStickersDocked === "object" && !Array.isArray(all.pnStickersDocked)) {
+        stickersDockedAll = all.pnStickersDocked;
+      } else {
+        stickersDockedAll = {};
+      }
       paraEnabled = all.pnParaBtn !== false;
       crossPageEnabled = all.pnCrossPageHighlight !== false;
+      extensionEnabled = all.pnEnabled !== false;
+      disabledSitesSet = new Set(
+        Array.isArray(all.pnDisabledSites)
+          ? all.pnDisabledSites.map(normalizeHostname).filter(Boolean)
+          : []
+      );
       autoTranslatePreviewEnabled = all.pnAutoTranslatePreview !== false;
       if (typeof all.pnTargetLang === "string" && ["tr", "en", "de", "fr", "es"].includes(all.pnTargetLang)) {
         targetLang = all.pnTargetLang;
@@ -3414,23 +4688,41 @@
           notesCache[k] = v;
         }
       }
+      if (!isExtensionActiveOnPage()) {
+        deactivateExtensionOnPage();
+        return;
+      }
+      if (isNativePdfViewer && pdfOpenBanner) {
+        pdfOpenBanner.hidden = false;
+      }
+      renderPinnedStickers();
     } catch {
       // Bağlam geçersizse önbelleği koru
     }
   }
 
-  function findExistingNoteInCache(phrase) {
+  function findExistingNoteInCache(phrase, options = {}) {
     const targetTr = normalizePhrase(phrase);
     const targetAscii = normalizePhraseAscii(phrase);
     if (!targetTr && !targetAscii) return null;
-    const matches = Object.entries(notesCache)
-      .filter(([, val]) => {
-        const valTr = normalizePhrase(val.phrase);
-        const valAscii = normalizePhraseAscii(val.phrase);
-        return valTr === targetTr || valAscii === targetAscii;
-      })
+    const matches = Object.entries(notesCache).filter(([, val]) => {
+      const valTr = normalizePhrase(val.phrase);
+      const valAscii = normalizePhraseAscii(val.phrase);
+      return valTr === targetTr || valAscii === targetAscii;
+    });
+    const samePage = matches
+      .filter(([, val]) => !isCrossPageNote(val))
       .sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
-    return matches.length ? { key: matches[0][0], note: matches[0][1] } : null;
+    if (samePage.length) {
+      return { key: samePage[0][0], note: samePage[0][1] };
+    }
+    if (options?.samePageOnly || !crossPageEnabled) {
+      return null;
+    }
+    const crossPage = matches
+      .filter(([, val]) => isCrossPageNote(val) && isEligibleCrossPageNote(val))
+      .sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
+    return crossPage.length ? { key: crossPage[0][0], note: crossPage[0][1] } : null;
   }
 
   function syncExistingDOMMarks(scopeRoot = document) {
@@ -3440,7 +4732,7 @@
       const key = mark.dataset.pnKey;
       const note = key ? notesCache[key] : null;
       const cross = note ? isCrossPageNote(note) : false;
-      if (!note || (!crossPageEnabled && cross)) {
+      if (!note || (cross && (!crossPageEnabled || !isEligibleCrossPageNote(note)))) {
         const parent = mark.parentNode;
         if (parent) {
           while (mark.firstChild) {
@@ -3509,6 +4801,10 @@
   }
 
   function applyDOMHighlights() {
+    if (!isExtensionActiveOnPage()) {
+      deactivateExtensionOnPage();
+      return;
+    }
     if (isApplyingHighlights) return;
     isApplyingHighlights = true;
     try {
@@ -3529,7 +4825,9 @@
       const entries = Object.entries(notesCache)
         .filter(([, note]) => {
           if (!note.phrase || note.phrase.trim().length < 2) return false;
-          if (!crossPageEnabled && isCrossPageNote(note)) return false;
+          if (isCrossPageNote(note) && (!crossPageEnabled || !isEligibleCrossPageNote(note))) {
+            return false;
+          }
           return true;
         })
         .sort(([, a], [, b]) => b.phrase.length - a.phrase.length);
@@ -3604,7 +4902,8 @@
             if (
               !node.parentNode ||
               (typeof node.parentElement?.closest === "function" &&
-                node.parentElement.closest("mark.pn-highlight"))
+                (node.parentElement.closest("mark.pn-highlight") ||
+                  (crossPage && node.parentElement.closest("nav, header, footer, aside, code, pre, kbd, samp"))))
             ) {
               continue;
             }
@@ -3627,7 +4926,7 @@
             }
           }
 
-          if (!matched && existingCount === 0 && typeof document.createRange === "function") {
+          if (!crossPage && !matched && existingCount === 0 && typeof document.createRange === "function") {
             let fullText = "";
             const segments = [];
             for (const node of textNodes) {
@@ -3674,21 +4973,44 @@
 
   function getPageNotesEntries() {
     const paintedKeys = new Set();
-    document.querySelectorAll(".pn-highlight[data-pn-key]").forEach((el) => {
+    document.querySelectorAll(".pn-highlight[data-pn-key]:not(.pn-cross-page)").forEach((el) => {
       if (el.dataset.pnKey) paintedKeys.add(el.dataset.pnKey);
     });
 
-    const currentUrlNoHash = location.href.split("#")[0];
     return Object.entries(notesCache)
       .filter(([key, note]) => {
+        if (isCrossPageNote(note)) return false;
         if (paintedKeys.has(key)) return true;
-        if (note.source && note.source.split("#")[0] === currentUrlNoHash) return true;
-        return false;
+        return Boolean(note.source && normalizeSourceUrl(note.source) === getCurrentPageSourceKey());
       })
       .sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
   }
 
+  function syncCornerDockVisibility() {
+    if (!cornerDockStack) return;
+    const anyVisible = Boolean(
+      (stickyParkBtn && !stickyParkBtn.hidden) ||
+        (stickyDockTray && !stickyDockTray.hidden) ||
+        (dockBadge && !dockBadge.hidden)
+    );
+    cornerDockStack.hidden = !anyVisible || !miniDock.hidden;
+  }
+
+  function normalizeSearchText(str) {
+    return String(str || "")
+      .replace(/\u0130/g, "i")
+      .replace(/I/g, "i")
+      .replace(/\u0131/g, "i")
+      .toLocaleLowerCase("tr");
+  }
+
   function updateMiniDockUI() {
+    if (!isExtensionActiveOnPage()) {
+      dockBadge.hidden = true;
+      miniDock.hidden = true;
+      syncCornerDockVisibility();
+      return;
+    }
     const allEntries = Object.entries(notesCache).sort(
       ([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0)
     );
@@ -3703,19 +5025,20 @@
     } else {
       dockBadge.hidden = true;
     }
+    syncCornerDockVisibility();
 
     if (miniDock.hidden) return;
 
-    const query = dockSearch.value.trim().toLocaleLowerCase("tr");
+    const query = normalizeSearchText(dockSearch.value.trim());
     const sourceList = activeDockTab === "page" ? pageEntries : allEntries;
     const filtered = sourceList.filter(([, note]) => {
       if (!query) return true;
       const linksText = sanitizeLinksArray(note.links)
         .map((l) => `${l.title} ${l.url}`)
         .join(" ");
-      const haystack = [note.phrase, note.meaning, note.example, note.category, note.pageTitle, linksText]
-        .join(" ")
-        .toLocaleLowerCase("tr");
+      const haystack = normalizeSearchText(
+        [note.title, note.phrase, note.meaning, note.example, note.category, note.pageTitle, linksText].join(" ")
+      );
       return haystack.includes(query);
     });
 
@@ -3834,9 +5157,15 @@
   }
 
   function toggleMiniDock(forceOpen) {
+    if (!isExtensionActiveOnPage()) {
+      miniDock.hidden = true;
+      syncCornerDockVisibility();
+      return;
+    }
     const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : miniDock.hidden;
     miniDock.hidden = !shouldOpen;
     updateMiniDockUI();
+    renderPinnedStickers();
     if (shouldOpen) {
       dockSearch.focus();
     }
@@ -3909,7 +5238,7 @@
   function updateParaBtnState() {
     if (!paraBtn) return;
     const activeText = paraTargetText || (paraTargetEl ? extractParagraphText(paraTargetEl) : "");
-    const match = activeText ? findExistingNoteInCache(activeText) : null;
+    const match = activeText ? findExistingNoteInCache(activeText, { samePageOnly: true }) : null;
     const hasNote = Boolean(match);
     paraBtn.classList.toggle("has-note", hasNote);
     paraBtn.dataset.hasNote = hasNote ? "true" : "false";
@@ -4022,7 +5351,7 @@
   }
 
   function showParaBtnForElement(el) {
-    if (!paraEnabled || isNativePdfViewer || !popupEl.hidden || !triggerBtn.hidden) return false;
+    if (!isExtensionActiveOnPage() || !paraEnabled || isNativePdfViewer || !popupEl.hidden || !triggerBtn.hidden) return false;
     const sel = window.getSelection?.();
     if (sel && !sel.isCollapsed && sel.toString().trim()) return false;
     if (!isEligibleParagraph(el)) return false;
@@ -4077,7 +5406,7 @@
     }
     pendingParagraphEl = target;
     hideParaBtn(true);
-    await openPopupFromSelection("meaning");
+    await openPopupFromSelection("meaning", { samePageOnly: true });
     return true;
   }
 
@@ -4112,8 +5441,13 @@
   function positionTrigger(rect) {
     const pad = 10;
     const pillWidth = triggerBtn.offsetWidth || 268;
-    const pillHeight =
-      triggerBtn.offsetHeight || (triggerBtn.classList.contains("has-vocab-bar") ? 68 : 36);
+    const fallbackHeight =
+      pillVocabExample && !pillVocabExample.hidden
+        ? 104
+        : triggerBtn.classList.contains("has-vocab-bar")
+          ? 68
+          : 36;
+    const pillHeight = triggerBtn.offsetHeight || fallbackHeight;
 
     const anchorCenter = rect.left + (rect.width || 40) / 2;
     let left = anchorCenter - pillWidth / 2;
@@ -4200,6 +5534,7 @@
       text,
       rect,
       range: range.cloneRange(),
+      contextSentence: extractSelectionContextSentence(range, text),
       pdfMeta: computePdfSelectionMeta(range)
     };
   }
@@ -4214,16 +5549,25 @@
       pillNoteBtn.title = T(isRecall ? "cs.recall_pill_title" : "cs.pill_note_title");
       pillNoteBtn.classList.toggle("is-recall", isRecall);
     }
+
+    const isVocabCand = Boolean(currentPhrase && isVocabCandidate(currentPhrase));
+    applyContextAwareResearchUI(isVocabCand);
+
     if (pillVocabBtn) {
       const savedVocab = Boolean(existingKey && existingNote?.isVocab && existingNote?.meaning);
       const showVocab = Boolean(
         currentPhrase &&
-          isVocabCandidate(currentPhrase) &&
+          isVocabCand &&
           (savedVocab || !existingKey || !existingNote?.meaning)
       );
+      if (pillVocabPanel) pillVocabPanel.hidden = !showVocab;
       pillVocabBtn.hidden = !showVocab;
+      if (pillSpeakBtn) pillSpeakBtn.hidden = !showVocab;
       triggerBtn.classList.toggle("has-vocab-bar", showVocab);
       if (showVocab) {
+        let metaText = "";
+        let exampleText = "";
+        let examplePrefix = "";
         if (savedVocab) {
           const savedTr = existingNote.meaning.trim();
           const savedLang = (
@@ -4234,6 +5578,15 @@
           if (pillVocabAction) pillVocabAction.textContent = T("cs.pill_vocab_saved_cta");
           pillVocabBtn.title = T("cs.recall_pill_title");
           pillVocabBtn.classList.add("has-preview");
+          const savedPos = formatPosLabel(existingNote.pos);
+          const savedAlts = Array.isArray(existingNote.alternatives)
+            ? existingNote.alternatives.filter(Boolean).slice(0, 2)
+            : [];
+          metaText = [savedPos, ...savedAlts].filter(Boolean).join(" · ");
+          if (existingNote.example && existingNote.example.trim()) {
+            exampleText = existingNote.example.trim();
+            examplePrefix = "💬 ";
+          }
         } else if (
           prefetchedTranslation &&
           prefetchedTranslation.phrase === currentPhrase &&
@@ -4249,6 +5602,18 @@
             translation: prefetchedTranslation.translation
           });
           pillVocabBtn.classList.add("has-preview");
+          const prefPos = formatPosLabel(prefetchedTranslation.pos);
+          const prefAlts = Array.isArray(prefetchedTranslation.alternatives)
+            ? prefetchedTranslation.alternatives.filter(Boolean).slice(0, 2)
+            : [];
+          metaText = [prefPos, ...prefAlts].filter(Boolean).join(" · ");
+          if (prefetchedTranslation.example && prefetchedTranslation.example.trim()) {
+            exampleText = prefetchedTranslation.example.trim();
+            examplePrefix = "💬 ";
+          } else if (currentContextSentence) {
+            exampleText = currentContextSentence;
+            examplePrefix = "📄 ";
+          }
         } else {
           const destUpper = resolveTranslationTarget(currentPhrase).toUpperCase();
           if (pillVocabLang) pillVocabLang.textContent = destUpper;
@@ -4258,9 +5623,35 @@
           if (pillVocabAction) pillVocabAction.textContent = T("cs.pill_vocab_cta");
           pillVocabBtn.title = T("cs.pill_vocab_title", { lang: destUpper });
           pillVocabBtn.classList.remove("has-preview");
+          if (currentContextSentence) {
+            exampleText = currentContextSentence;
+            examplePrefix = "📄 ";
+          }
+        }
+        if (pillVocabMeta) {
+          pillVocabMeta.textContent = metaText;
+          pillVocabMeta.hidden = !metaText;
+        }
+        if (pillVocabExample) {
+          if (exampleText) {
+            renderHighlightedExample(pillVocabExample, exampleText, currentPhrase, examplePrefix);
+            pillVocabExample.title = exampleText;
+            pillVocabExample.hidden = false;
+          } else {
+            pillVocabExample.replaceChildren();
+            pillVocabExample.hidden = true;
+          }
         }
       } else {
         pillVocabBtn.classList.remove("has-preview");
+        if (pillVocabMeta) {
+          pillVocabMeta.textContent = "";
+          pillVocabMeta.hidden = true;
+        }
+        if (pillVocabExample) {
+          pillVocabExample.replaceChildren();
+          pillVocabExample.hidden = true;
+        }
       }
     }
     const activeColor = existingNote?.color || selectedColor;
@@ -4298,13 +5689,14 @@
   }
 
   function handleSelectionChange() {
-    if (!popupEl.hidden) return;
+    if (!isExtensionActiveOnPage() || !popupEl.hidden) return;
 
     const info = getSelectionInfo();
     if (!info) {
       clearTimeout(autoTranslateTimer);
       autoTranslateSeq += 1;
       prefetchedTranslation = null;
+      currentContextSentence = "";
       triggerBtn.hidden = true;
       pillFeedback.hidden = true;
       return;
@@ -4314,6 +5706,8 @@
     currentAnchorRect = info.rect;
     currentSelectionRange = info.range;
     currentPdfSelectionMeta = info.pdfMeta;
+    currentContextSentence = info.contextSentence || "";
+    pillResearchExpanded = false;
 
     const cachedMatch = findExistingNoteInCache(currentPhrase);
     existingKey = cachedMatch?.key ?? null;
@@ -4351,11 +5745,9 @@
     selectedColor = COLORS[color] ? color : "blue";
 
     await refreshNotesCache();
-    const match = findExistingNoteInCache(currentPhrase);
-    if (match) {
-      existingKey = match.key;
-      existingNote = match.note;
-    }
+    const match = findExistingNoteInCache(currentPhrase, { samePageOnly: true });
+    existingKey = match?.key ?? null;
+    existingNote = match?.note ?? null;
 
     const currentDocTitle = getActiveDocumentTitle();
     const effectiveProfile =
@@ -4375,6 +5767,7 @@
       profileId: effectiveProfile,
       color: selectedColor,
       category: existingNote?.category || "Ders Notu",
+      ...(existingNote?.title ? { title: existingNote.title } : {}),
       pdfPage: existingNote?.pdfPage || currentPdfSelectionMeta?.pageNumber || null,
       pdfRects: existingNote?.pdfRects || currentPdfSelectionMeta?.rects || null,
       createdAt: existingNote?.createdAt || Date.now(),
@@ -4401,6 +5794,9 @@
 
       if (isDashboardPage) {
         window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
+      }
+      if (isNotePinned(key)) {
+        renderPinnedStickers();
       }
 
       window.getSelection()?.removeAllRanges?.();
@@ -4459,17 +5855,21 @@
     }
 
     await refreshNotesCache();
-    const match = findExistingNoteInCache(phrase);
-    if (match) {
-      existingKey = match.key;
-      existingNote = match.note;
-    }
+    const match = findExistingNoteInCache(phrase, { samePageOnly: true });
+    existingKey = match?.key ?? null;
+    existingNote = match?.note ?? null;
 
     const currentDocTitle = getActiveDocumentTitle();
     const effectiveProfile =
       existingNote?.profileId ||
       (activeProfileId && activeProfileId !== "all" ? activeProfileId : "default");
     const chosenColor = existingNote?.color || "yellow";
+    const resolvedExample =
+      (existingNote?.example && existingNote.example.trim()) ||
+      (tr.example && tr.example.trim()) ||
+      currentContextSentence ||
+      "";
+    const resolvedPos = tr.pos || existingNote?.pos || "";
     const key = existingKey || "note:" + crypto.randomUUID();
     const noteData = {
       phrase: existingNote?.phrase ?? phrase,
@@ -4478,7 +5878,7 @@
         (isDashboardPage ? "pdf://" + (currentDocTitle || "dokuman.pdf") : location.href),
       pageTitle: existingNote?.pageTitle || currentDocTitle || document.title || location.hostname,
       meaning: tr.translation,
-      example: existingNote?.example ?? "",
+      example: resolvedExample,
       links: sanitizeLinksArray(existingNote?.links),
       profileId: effectiveProfile,
       color: chosenColor,
@@ -4487,6 +5887,8 @@
       sourceLang: tr.detectedLang || detectTextLanguage(phrase),
       targetLang: tr.targetLang || resolveTranslationTarget(phrase),
       alternatives: Array.isArray(tr.alternatives) ? tr.alternatives.slice(0, 3) : [],
+      ...(resolvedPos ? { pos: resolvedPos } : {}),
+      ...(existingNote?.title ? { title: existingNote.title } : {}),
       pdfPage: existingNote?.pdfPage || currentPdfSelectionMeta?.pageNumber || null,
       pdfRects: existingNote?.pdfRects || currentPdfSelectionMeta?.rects || null,
       createdAt: existingNote?.createdAt || Date.now(),
@@ -4514,6 +5916,9 @@
 
       if (isDashboardPage) {
         window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
+      }
+      if (isNotePinned(key)) {
+        renderPinnedStickers();
       }
 
       window.getSelection()?.removeAllRanges?.();
@@ -4611,19 +6016,48 @@
     const crossPage = Boolean(key && note && isCrossPageNote(note));
     const isVocab = Boolean(note?.isVocab || options.presetVocab);
     vocabModeChecked = isVocab;
+    popupResearchExpanded = false;
+    const prefMatch =
+      prefetchedTranslation && prefetchedTranslation.phrase === currentPhrase
+        ? prefetchedTranslation
+        : null;
     pendingTranslationMeta = note?.isVocab
       ? {
           sourceLang: note.sourceLang || detectTextLanguage(currentPhrase),
           targetLang: note.targetLang || resolveTranslationTarget(currentPhrase),
-          alternatives: Array.isArray(note.alternatives) ? note.alternatives : []
+          alternatives: Array.isArray(note.alternatives) ? note.alternatives : [],
+          pos: note.pos || prefMatch?.pos || "",
+          example: note.example || prefMatch?.example || "",
+          primaryTranslation: note.meaning || prefMatch?.translation || ""
         }
-      : null;
+      : prefMatch
+        ? {
+            sourceLang: prefMatch.detectedLang || detectTextLanguage(currentPhrase),
+            targetLang: prefMatch.targetLang || resolveTranslationTarget(currentPhrase),
+            alternatives: Array.isArray(prefMatch.alternatives) ? prefMatch.alternatives : [],
+            pos: prefMatch.pos || "",
+            example: prefMatch.example || "",
+            primaryTranslation: prefMatch.translation || ""
+          }
+        : null;
+
+    applyContextAwareResearchUI(Boolean(isVocab || isVocabCandidate(currentPhrase)));
 
     if (recallBadge) {
       recallBadge.hidden = !crossPage;
     }
     if (vocabBadge) {
       vocabBadge.hidden = !Boolean(note?.isVocab);
+    }
+    if (popupPinBtn) {
+      const canPin = Boolean(key && note);
+      popupPinBtn.hidden = !canPin;
+      if (canPin) {
+        const pinned = isNotePinned(key);
+        popupPinBtn.classList.toggle("active", pinned);
+        popupPinBtn.title = T(pinned ? "cs.unpin_sticky" : "cs.shortcut_pin");
+        popupPinBtn.setAttribute("aria-label", popupPinBtn.title);
+      }
     }
     if (speakPhraseBtn) {
       speakPhraseBtn.hidden = !(isVocab || isVocabCandidate(currentPhrase));
@@ -4632,7 +6066,8 @@
       popupVocabCheckbox.checked = isVocab;
     }
     if (popupAutoTranslateBtn) {
-      const canAutoTranslate = isVocabCandidate(currentPhrase);
+      const trimmedLen = String(currentPhrase || "").trim().length;
+      const canAutoTranslate = Boolean(trimmedLen >= 2 && trimmedLen <= 2000);
       popupAutoTranslateBtn.hidden = !canAutoTranslate;
       if (canAutoTranslate) {
         if (
@@ -4656,6 +6091,11 @@
         recallCategory.textContent =
           categoryLabel(note?.category) +
           (note?.pdfPage ? ` • ${T("cs.page_n", { n: note.pdfPage })}` : "");
+      }
+      if (recallPos) {
+        const posText = formatPosLabel(note?.pos);
+        recallPos.textContent = posText;
+        recallPos.hidden = !posText;
       }
       if (recallDate) {
         if (note?.createdAt) {
@@ -4685,9 +6125,10 @@
       }
       if (recallExample) {
         if (note?.example) {
-          recallExample.textContent = "💬 " + note.example;
+          renderHighlightedExample(recallExample, note.example, note.phrase, "💬 ");
           recallExample.hidden = false;
         } else {
+          recallExample.replaceChildren();
           recallExample.hidden = true;
         }
       }
@@ -4731,13 +6172,25 @@
 
     updatePhrasePreviewUI(currentPhrase);
     meaningInput.value = existingNote?.meaning ?? "";
-    exampleInput.value = existingNote?.example ?? "";
+    const initialExample =
+      existingNote?.example ??
+      (!existingKey && (isVocab || isVocabCandidate(currentPhrase))
+        ? prefMatch?.example || currentContextSentence || ""
+        : "");
+    exampleInput.value = initialExample;
     setSelectedCategory(existingNote?.category || "Ders Notu");
     currentLinks = sanitizeLinksArray(existingNote?.links);
     popupLinkTitleInput.value = "";
     popupLinkUrlInput.value = "";
     renderPopupLinks();
     setLinksDrawerOpen(focusMode === "link" || currentLinks.length > 0);
+    setExampleDrawerOpen(Boolean(initialExample || isVocab || isVocabCandidate(currentPhrase)));
+    updatePopupExampleSuggestBtn();
+    renderPopupAlternatives(
+      pendingTranslationMeta?.alternatives || [],
+      pendingTranslationMeta?.pos || "",
+      meaningInput.value
+    );
     setSelectedColor(existingNote?.color || selectedColor || "blue");
     autoResizeMeaningInput();
 
@@ -4781,12 +6234,707 @@
   async function openPopupFromSelection(focusMode = "meaning", options = {}) {
     if (!currentPhrase || !currentAnchorRect) return;
     await refreshNotesCache();
-    const match = findExistingNoteInCache(currentPhrase);
+    const match = findExistingNoteInCache(currentPhrase, { samePageOnly: Boolean(options?.samePageOnly) });
     openPopupForNote(match?.key ?? null, match?.note ?? null, currentAnchorRect, focusMode, options);
   }
 
+  function getPageStickersMap() {
+    const pageKey = getCurrentPageSourceKey();
+    if (!pageKey || !pinnedStickersAll || typeof pinnedStickersAll !== "object") return {};
+    const entry = pinnedStickersAll[pageKey];
+    return entry && typeof entry === "object" && !Array.isArray(entry) ? entry : {};
+  }
+
+  function isNotePinned(noteKey) {
+    if (!noteKey) return false;
+    return Boolean(getPageStickersMap()[noteKey]);
+  }
+
+  function persistPinnedStickers() {
+    if (!isContextValid()) return;
+    try {
+      const keys = Object.keys(pinnedStickersAll || {});
+      if (keys.length > MAX_STICKER_PAGES) {
+        for (const k of keys.slice(0, keys.length - MAX_STICKER_PAGES)) {
+          delete pinnedStickersAll[k];
+        }
+      }
+      api.storage.local.set({ pnPinnedStickers: pinnedStickersAll }).catch(() => {});
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function computeInitialStickerPos(anchorRect) {
+    const pad = 14;
+    const width = 268;
+    const height = 210;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const count = stickyElements.size;
+    const cascade = (count % 5) * 22;
+
+    let left = Math.max(pad, vw - width - 24 - cascade);
+    let top = Math.max(pad, 78 + cascade);
+    if (anchorRect && typeof anchorRect.top === "number") {
+      top = Math.min(Math.max(pad, anchorRect.top + cascade), Math.max(pad, vh - height - pad));
+      if (typeof anchorRect.right === "number" && anchorRect.right + width + 24 < vw) {
+        left = Math.min(vw - width - pad, anchorRect.right + 16);
+      }
+    }
+    return { left: Math.round(left), top: Math.round(top) };
+  }
+
+  function jumpToNoteHighlight(noteKey) {
+    if (!noteKey) return;
+    const marks = document.querySelectorAll("mark.pn-highlight");
+    for (const mark of marks) {
+      if (mark.dataset?.pnKey === noteKey) {
+        if (typeof mark.scrollIntoView === "function") {
+          mark.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        break;
+      }
+    }
+  }
+
+  function formatStickyFallbackTitle(note) {
+    const clean = String(note?.phrase || "").trim().replace(/\s+/g, " ");
+    if (!clean) return categoryLabel(note?.category);
+    if (clean.length <= 30) return clean;
+    const cut = clean.slice(0, 28);
+    const lastSpace = cut.lastIndexOf(" ");
+    const trimmed = lastSpace >= 12 ? cut.slice(0, lastSpace) : cut;
+    return `${trimmed.trim()}…`;
+  }
+
+  async function saveStickyTitle(noteKey, rawTitle, statusTargetEl) {
+    if (!noteKey || !notesCache[noteKey] || !isContextValid()) return;
+    const clean = String(rawTitle || "").trim().slice(0, 80);
+    if ((notesCache[noteKey].title || "") === clean) return;
+    const updated = {
+      ...notesCache[noteKey],
+      updatedAt: Date.now()
+    };
+    if (clean) {
+      updated.title = clean;
+    } else {
+      delete updated.title;
+    }
+    notesCache[noteKey] = updated;
+    try {
+      await api.storage.local.set({ [noteKey]: updated });
+      updateMiniDockUI();
+      if (statusTargetEl) {
+        statusTargetEl.textContent = T("cs.sticky_saved");
+        setTimeout(() => {
+          if (statusTargetEl) statusTargetEl.textContent = "";
+        }, 1400);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  async function saveStickyMeaning(noteKey, nextText, statusTargetEl) {
+    if (!noteKey || !notesCache[noteKey] || !isContextValid()) return;
+    const clean = String(nextText || "").trim();
+    if ((notesCache[noteKey].meaning || "") === clean) return;
+    const updated = {
+      ...notesCache[noteKey],
+      meaning: clean,
+      updatedAt: Date.now()
+    };
+    notesCache[noteKey] = updated;
+    try {
+      await api.storage.local.set({ [noteKey]: updated });
+      updateMiniDockUI();
+      if (statusTargetEl) {
+        statusTargetEl.textContent = T("cs.sticky_saved");
+        setTimeout(() => {
+          if (statusTargetEl) statusTargetEl.textContent = "";
+        }, 1400);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  function autoResizeStickyTextarea(textarea) {
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    const sc = Number(textarea.scrollHeight) || 0;
+    if (sc > 0) {
+      textarea.style.height = `${Math.max(36, sc)}px`;
+    }
+  }
+
+  function buildOrUpdateStickyElement(noteKey, note, meta) {
+    if (!stickyLayer || !noteKey || !note) return null;
+    let card = stickyElements.get(noteKey);
+    const isNew = !card;
+    if (!card) {
+      card = document.createElement("aside");
+      card.className = "sticky-note";
+      card.dataset.stickyKey = noteKey;
+      card.setAttribute("role", "region");
+
+      const header = document.createElement("header");
+      header.className = "sticky-header";
+      header.title = T("cs.sticky_drag");
+
+      const headerLeft = document.createElement("span");
+      headerLeft.className = "sticky-header-left";
+      const grip = document.createElement("span");
+      grip.className = "sticky-drag-grip";
+      grip.textContent = "⋮⋮";
+      grip.setAttribute("aria-hidden", "true");
+      const dot = document.createElement("span");
+      dot.className = "hover-tag-dot";
+      const titleInput = document.createElement("input");
+      titleInput.type = "text";
+      titleInput.className = "sticky-title-input";
+      titleInput.maxLength = 80;
+      titleInput.setAttribute("aria-label", T("cs.sticky_title_aria"));
+      headerLeft.append(grip, dot, titleInput);
+
+      const actions = document.createElement("div");
+      actions.className = "sticky-actions";
+
+      const jumpBtn = document.createElement("button");
+      jumpBtn.type = "button";
+      jumpBtn.className = "sticky-icon-btn sticky-jump-btn";
+      jumpBtn.textContent = "🎯";
+      jumpBtn.title = T("cs.sticky_jump");
+      jumpBtn.setAttribute("aria-label", jumpBtn.title);
+
+      const collapseBtn = document.createElement("button");
+      collapseBtn.type = "button";
+      collapseBtn.className = "sticky-icon-btn sticky-collapse-btn";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "sticky-icon-btn sticky-edit-btn";
+      editBtn.textContent = "✏️";
+      editBtn.title = T("common.edit");
+      editBtn.setAttribute("aria-label", editBtn.title);
+
+      const closeBtnEl = document.createElement("button");
+      closeBtnEl.type = "button";
+      closeBtnEl.className = "sticky-icon-btn sticky-close-btn";
+      closeBtnEl.textContent = "×";
+      closeBtnEl.title = T("cs.unpin_sticky");
+      closeBtnEl.setAttribute("aria-label", closeBtnEl.title);
+
+      actions.append(jumpBtn, collapseBtn, editBtn, closeBtnEl);
+      header.append(headerLeft, actions);
+
+      const body = document.createElement("div");
+      body.className = "sticky-body";
+
+      const quote = document.createElement("div");
+      quote.className = "sticky-quote";
+      quote.title = T("cs.sticky_jump");
+
+      const textarea = document.createElement("textarea");
+      textarea.className = "sticky-meaning-input";
+      textarea.rows = 1;
+      textarea.placeholder = T("cs.sticky_placeholder");
+      textarea.setAttribute("aria-label", T("cs.note_aria"));
+
+      const exampleEl = document.createElement("p");
+      exampleEl.className = "sticky-example";
+      exampleEl.hidden = true;
+
+      const linksEl = document.createElement("div");
+      linksEl.className = "sticky-links";
+      linksEl.hidden = true;
+
+      const statusElSticky = document.createElement("div");
+      statusElSticky.className = "sticky-status";
+
+      const resizeHandle = document.createElement("div");
+      resizeHandle.className = "sticky-resize-handle";
+      resizeHandle.setAttribute("role", "separator");
+      resizeHandle.setAttribute("aria-orientation", "both");
+      resizeHandle.title = T("cs.sticky_resize");
+      resizeHandle.setAttribute("aria-label", resizeHandle.title);
+
+      body.append(quote, textarea, exampleEl, linksEl, statusElSticky);
+      card.append(header, body, resizeHandle);
+
+      header.addEventListener("mousedown", (event) => {
+        if (event.button && event.button !== 0) return;
+        const target = event.target;
+        if (isElementNode(target) && typeof target.closest === "function" && target.closest("button, input")) {
+          return;
+        }
+        const pageKey = getCurrentPageSourceKey();
+        const curMeta = pageKey ? pinnedStickersAll[pageKey]?.[noteKey] : null;
+        if (curMeta) {
+          curMeta.z = ++stickyTopZ;
+          card.style.zIndex = String(curMeta.z);
+        }
+        const rect = card.getBoundingClientRect();
+        const curLeft = parseFloat(card.style.left) || rect.left || 40;
+        const curTop = parseFloat(card.style.top) || rect.top || 80;
+        stickyDragState = {
+          key: noteKey,
+          el: card,
+          startX: Number(event.clientX) || 0,
+          startY: Number(event.clientY) || 0,
+          startLeft: curLeft,
+          startTop: curTop,
+          currentLeft: curLeft,
+          currentTop: curTop,
+          width: card.offsetWidth || 268,
+          height: card.offsetHeight || 180,
+          moved: false
+        };
+        card.classList.add("is-dragging");
+        event.preventDefault();
+      });
+
+      card.addEventListener("mousedown", (event) => {
+        event.stopPropagation();
+        const pageKey = getCurrentPageSourceKey();
+        const curMeta = pageKey ? pinnedStickersAll[pageKey]?.[noteKey] : null;
+        if (curMeta) {
+          curMeta.z = ++stickyTopZ;
+          card.style.zIndex = String(curMeta.z);
+        }
+      });
+
+      jumpBtn.addEventListener("click", () => jumpToNoteHighlight(noteKey));
+      quote.addEventListener("click", () => jumpToNoteHighlight(noteKey));
+
+      collapseBtn.addEventListener("click", () => {
+        const pageKey = getCurrentPageSourceKey();
+        const curMeta = pageKey ? pinnedStickersAll[pageKey]?.[noteKey] : null;
+        if (!curMeta) return;
+        curMeta.collapsed = !curMeta.collapsed;
+        persistPinnedStickers();
+        renderPinnedStickers();
+      });
+
+      editBtn.addEventListener("click", () => {
+        const latest = notesCache[noteKey];
+        if (!latest) return;
+        openPopupForNote(noteKey, latest, card.getBoundingClientRect(), "meaning");
+      });
+
+      closeBtnEl.addEventListener("click", () => {
+        unpinSticker(noteKey);
+      });
+
+      titleInput.addEventListener("blur", () => {
+        saveStickyTitle(noteKey, titleInput.value, statusElSticky);
+      });
+      titleInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          saveStickyTitle(noteKey, titleInput.value, statusElSticky);
+          titleInput.blur();
+        } else if (event.key === "Escape") {
+          event.stopPropagation();
+          titleInput.value = notesCache[noteKey]?.title || "";
+          titleInput.blur();
+        }
+      });
+
+      resizeHandle.addEventListener("mousedown", (event) => {
+        if (event.button && event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const pageKey = getCurrentPageSourceKey();
+        const curMeta = pageKey ? pinnedStickersAll[pageKey]?.[noteKey] : null;
+        if (curMeta) {
+          curMeta.z = ++stickyTopZ;
+          card.style.zIndex = String(curMeta.z);
+        }
+        const rect = card.getBoundingClientRect();
+        const left = parseFloat(card.style.left) || rect.left || 40;
+        const top = parseFloat(card.style.top) || rect.top || 80;
+        const w = card.offsetWidth || parseFloat(card.style.width) || 268;
+        const h = card.offsetHeight || parseFloat(card.style.height) || 180;
+        stickyResizeState = {
+          key: noteKey,
+          el: card,
+          startX: Number(event.clientX) || 0,
+          startY: Number(event.clientY) || 0,
+          startWidth: w,
+          startHeight: h,
+          left,
+          top,
+          currentWidth: w,
+          currentHeight: h,
+          resized: false
+        };
+        card.classList.add("is-resizing");
+      });
+
+      resizeHandle.addEventListener("dblclick", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const pageKey = getCurrentPageSourceKey();
+        const curMeta = pageKey ? pinnedStickersAll[pageKey]?.[noteKey] : null;
+        if (curMeta) {
+          delete curMeta.height;
+          persistPinnedStickers();
+        }
+        card.style.height = "";
+        autoResizeStickyTextarea(textarea);
+      });
+
+      let stickySaveTimer = null;
+      textarea.addEventListener("input", () => {
+        autoResizeStickyTextarea(textarea);
+        clearTimeout(stickySaveTimer);
+        stickySaveTimer = setTimeout(() => {
+          saveStickyMeaning(noteKey, textarea.value, statusElSticky);
+        }, 600);
+      });
+      textarea.addEventListener("blur", () => {
+        clearTimeout(stickySaveTimer);
+        saveStickyMeaning(noteKey, textarea.value, statusElSticky);
+      });
+      textarea.addEventListener("keydown", (event) => {
+        if ((event.altKey || event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          clearTimeout(stickySaveTimer);
+          saveStickyMeaning(noteKey, textarea.value, statusElSticky);
+          textarea.blur();
+        }
+      });
+
+      card._refs = { dot, titleInput, collapseBtn, quote, textarea, exampleEl, linksEl, statusElSticky, resizeHandle };
+      stickyElements.set(noteKey, card);
+    }
+
+    const refs = card._refs;
+    const colorKey = COLORS[note.color] ? note.color : "yellow";
+    const colorObj = COLORS[colorKey];
+    card.dataset.color = colorKey;
+    card.classList.toggle("is-collapsed", Boolean(meta?.collapsed));
+    const zVal = Number(meta?.z) || 1;
+    if (zVal > stickyTopZ) stickyTopZ = zVal;
+    card.style.zIndex = String(zVal);
+
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const rawW = Number(meta?.width);
+    const effectiveWidth =
+      Number.isFinite(rawW) && rawW >= 200
+        ? Math.round(Math.min(rawW, Math.max(200, vw - 24)))
+        : 268;
+    card.style.width = Number.isFinite(rawW) && rawW >= 200 ? `${effectiveWidth}px` : "";
+    const rawH = Number(meta?.height);
+    card.style.height =
+      !meta?.collapsed && Number.isFinite(rawH) && rawH >= 110
+        ? `${Math.round(Math.min(rawH, Math.max(110, vh - 24)))}px`
+        : "";
+    const safeLeft = Math.min(Math.max(8, Number(meta?.left) || 24), Math.max(8, vw - effectiveWidth - 8));
+    const safeTop = Math.min(Math.max(8, Number(meta?.top) || 80), Math.max(8, vh - 120));
+    card.style.left = `${Math.round(safeLeft)}px`;
+    card.style.top = `${Math.round(safeTop)}px`;
+
+    if (refs.dot) refs.dot.style.background = colorObj.dot;
+    if (refs.titleInput) {
+      const fallbackTitle = formatStickyFallbackTitle(note);
+      refs.titleInput.placeholder = fallbackTitle;
+      const isTitleFocused =
+        shadow.activeElement === refs.titleInput || document.activeElement === refs.titleInput;
+      if (isNew || !isTitleFocused) {
+        refs.titleInput.value = note.title || "";
+      }
+      refs.titleInput.title = note.title
+        ? `${note.title} — ${note.phrase || ""}`.trim()
+        : `${note.phrase || fallbackTitle} (${T("cs.sticky_title_hint")})`;
+    }
+    if (refs.collapseBtn) {
+      refs.collapseBtn.textContent = meta?.collapsed ? "+" : "−";
+      refs.collapseBtn.title = T(meta?.collapsed ? "cs.sticky_expand" : "cs.sticky_collapse");
+      refs.collapseBtn.setAttribute("aria-label", refs.collapseBtn.title);
+    }
+    if (refs.quote) {
+      refs.quote.textContent = note.phrase ? `"${note.phrase}"` : "";
+      refs.quote.hidden = !note.phrase;
+    }
+    if (refs.textarea) {
+      const isFocused =
+        shadow.activeElement === refs.textarea || document.activeElement === refs.textarea;
+      if (isNew || !isFocused) {
+        refs.textarea.value = note.meaning || "";
+      }
+      refs.textarea.placeholder = T("cs.sticky_placeholder");
+      autoResizeStickyTextarea(refs.textarea);
+      requestAnimationFrame(() => autoResizeStickyTextarea(refs.textarea));
+    }
+    if (refs.exampleEl) {
+      if (note.example && note.example.trim()) {
+        renderHighlightedExample(refs.exampleEl, note.example, note.phrase, "💬 ");
+        refs.exampleEl.hidden = false;
+      } else {
+        refs.exampleEl.replaceChildren();
+        refs.exampleEl.hidden = true;
+      }
+    }
+    if (refs.linksEl) {
+      const validLinks = sanitizeLinksArray(note.links);
+      refs.linksEl.replaceChildren();
+      if (validLinks.length > 0) {
+        for (const item of validLinks) {
+          const a = document.createElement("a");
+          a.className = "hover-link-chip";
+          a.href = item.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.title = item.url;
+          a.textContent = `🔗 ${item.title} ↗`;
+          refs.linksEl.append(a);
+        }
+        refs.linksEl.hidden = false;
+      } else {
+        refs.linksEl.hidden = true;
+      }
+    }
+    return card;
+  }
+
+  function isPageStickersDocked() {
+    const pageKey = getCurrentPageSourceKey();
+    if (!pageKey || !stickersDockedAll || typeof stickersDockedAll !== "object") return false;
+    return Boolean(stickersDockedAll[pageKey]);
+  }
+
+  function persistStickersDocked() {
+    if (!isContextValid()) return;
+    try {
+      const keys = Object.keys(stickersDockedAll || {});
+      if (keys.length > MAX_STICKER_PAGES) {
+        for (const k of keys.slice(0, keys.length - MAX_STICKER_PAGES)) {
+          delete stickersDockedAll[k];
+        }
+      }
+      api.storage.local.set({ pnStickersDocked: stickersDockedAll }).catch(() => {});
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function setPageStickersDocked(docked) {
+    const pageKey = getCurrentPageSourceKey();
+    if (!pageKey) return false;
+    if (!stickersDockedAll || typeof stickersDockedAll !== "object") stickersDockedAll = {};
+    if (docked) {
+      stickersDockedAll[pageKey] = true;
+    } else {
+      delete stickersDockedAll[pageKey];
+    }
+    persistStickersDocked();
+    renderPinnedStickers();
+    return Boolean(docked);
+  }
+
+  function toggleAllStickersDocked() {
+    const pageMap = getPageStickersMap();
+    const hasActive = Object.keys(pageMap).some((k) => Boolean(notesCache[k]));
+    if (!hasActive) return false;
+    return setPageStickersDocked(!isPageStickersDocked());
+  }
+
+  function renderPinnedStickers() {
+    if (!stickyLayer) return;
+    if (!isExtensionActiveOnPage()) {
+      stickyLayer.replaceChildren();
+      stickyLayer.hidden = true;
+      if (stickyParkBtn) stickyParkBtn.hidden = true;
+      if (stickyDockTray) stickyDockTray.hidden = true;
+      syncCornerDockVisibility();
+      return;
+    }
+    const pageMap = getPageStickersMap();
+    const activeEntries = [];
+    for (const [k, meta] of Object.entries(pageMap)) {
+      const note = notesCache[k];
+      if (!note) continue;
+      if (isCrossPageNote(note) && (!crossPageEnabled || !isEligibleCrossPageNote(note))) continue;
+      activeEntries.push([k, note, meta]);
+    }
+    const activeKeys = new Set(activeEntries.map(([k]) => k));
+    for (const [k, el] of stickyElements.entries()) {
+      if (!activeKeys.has(k)) {
+        el.remove();
+        stickyElements.delete(k);
+      }
+    }
+    if (activeEntries.length === 0) {
+      stickyLayer.replaceChildren();
+      stickyLayer.hidden = true;
+      if (stickyParkBtn) stickyParkBtn.hidden = true;
+      if (stickyDockTray) stickyDockTray.hidden = true;
+      syncCornerDockVisibility();
+      return;
+    }
+
+    for (const [k, note, meta] of activeEntries) {
+      buildOrUpdateStickyElement(k, note, meta);
+    }
+    stickyLayer.replaceChildren(...stickyElements.values());
+
+    const docked = isPageStickersDocked();
+    const dockOpen = Boolean(miniDock && !miniDock.hidden);
+    if (docked) {
+      stickyLayer.hidden = true;
+      if (stickyParkBtn) stickyParkBtn.hidden = true;
+      if (stickyDockRestoreBtn) {
+        stickyDockRestoreBtn.textContent = `📌 ${T("cs.sticky_restore_all", { n: activeEntries.length })}`;
+      }
+      if (stickyDockList) {
+        stickyDockList.replaceChildren();
+        for (const [k, note] of activeEntries) {
+          const item = document.createElement("div");
+          item.className = "sticky-dock-item";
+          const colorKey = COLORS[note.color] ? note.color : "yellow";
+          item.dataset.color = colorKey;
+          item.dataset.stickyKey = k;
+          item.title = T("cs.sticky_restore_one");
+
+          const dot = document.createElement("span");
+          dot.className = "hover-tag-dot";
+          dot.style.background = COLORS[colorKey].dot;
+
+          const titleEl = document.createElement("span");
+          titleEl.className = "sticky-dock-item-title";
+          titleEl.textContent = (note.title && note.title.trim()) || formatStickyFallbackTitle(note);
+
+          const closeItemBtn = document.createElement("button");
+          closeItemBtn.type = "button";
+          closeItemBtn.className = "sticky-dock-item-close";
+          closeItemBtn.textContent = "×";
+          closeItemBtn.title = T("cs.unpin_sticky");
+          closeItemBtn.setAttribute("aria-label", closeItemBtn.title);
+          closeItemBtn.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            unpinSticker(k);
+          });
+
+          item.addEventListener("click", () => {
+            const pKey = getCurrentPageSourceKey();
+            if (pKey && pinnedStickersAll[pKey]?.[k]) {
+              pinnedStickersAll[pKey][k].z = ++stickyTopZ;
+              persistPinnedStickers();
+            }
+            setPageStickersDocked(false);
+            const restoredEl = stickyElements.get(k);
+            if (restoredEl) {
+              restoredEl.classList.add("is-pulse");
+              setTimeout(() => restoredEl.classList.remove("is-pulse"), 600);
+            }
+          });
+
+          item.append(dot, titleEl, closeItemBtn);
+          stickyDockList.append(item);
+        }
+      }
+      if (stickyDockTray) stickyDockTray.hidden = dockOpen;
+    } else {
+      stickyLayer.hidden = false;
+      if (stickyDockTray) stickyDockTray.hidden = true;
+      if (stickyParkBtn) {
+        stickyParkBtn.textContent = `📌 ${T("cs.sticky_park_all")}`;
+        stickyParkBtn.hidden = dockOpen;
+      }
+    }
+    syncCornerDockVisibility();
+  }
+
+  function pinNoteAsSticker(noteKey, anchorRect = null) {
+    const pageKey = getCurrentPageSourceKey();
+    if (!pageKey || !noteKey || !notesCache[noteKey]) return false;
+    if (!pinnedStickersAll[pageKey] || typeof pinnedStickersAll[pageKey] !== "object") {
+      pinnedStickersAll[pageKey] = {};
+    }
+    if (isPageStickersDocked()) {
+      delete stickersDockedAll[pageKey];
+      persistStickersDocked();
+    }
+    const pageMap = pinnedStickersAll[pageKey];
+    if (pageMap[noteKey]) {
+      pageMap[noteKey].collapsed = false;
+      pageMap[noteKey].z = ++stickyTopZ;
+      persistPinnedStickers();
+      renderPinnedStickers();
+      const existingEl = stickyElements.get(noteKey);
+      if (existingEl) {
+        existingEl.classList.add("is-pulse");
+        setTimeout(() => existingEl.classList.remove("is-pulse"), 600);
+      }
+      hoverCard.hidden = true;
+      return true;
+    }
+
+    const keys = Object.keys(pageMap);
+    if (keys.length >= MAX_STICKERS_PER_PAGE) {
+      const oldest = keys.sort((a, b) => (pageMap[a]?.pinnedAt || 0) - (pageMap[b]?.pinnedAt || 0))[0];
+      if (oldest) delete pageMap[oldest];
+    }
+
+    const pos = computeInitialStickerPos(anchorRect);
+    pageMap[noteKey] = {
+      left: pos.left,
+      top: pos.top,
+      collapsed: false,
+      z: ++stickyTopZ,
+      pinnedAt: Date.now()
+    };
+    persistPinnedStickers();
+    renderPinnedStickers();
+    hoverCard.hidden = true;
+    hoveredKey = null;
+    return true;
+  }
+
+  function unpinSticker(noteKey) {
+    const pageKey = getCurrentPageSourceKey();
+    if (pageKey && pinnedStickersAll[pageKey] && noteKey in pinnedStickersAll[pageKey]) {
+      delete pinnedStickersAll[pageKey][noteKey];
+      if (Object.keys(pinnedStickersAll[pageKey]).length === 0) {
+        delete pinnedStickersAll[pageKey];
+      }
+      persistPinnedStickers();
+    }
+    const el = stickyElements.get(noteKey);
+    if (el) {
+      el.remove();
+      stickyElements.delete(noteKey);
+    }
+    if (stickyLayer) {
+      stickyLayer.replaceChildren(...stickyElements.values());
+    }
+    renderPinnedStickers();
+    if (hoverPinBtn && hoveredKey === noteKey) {
+      hoverPinBtn.classList.remove("is-pinned");
+      hoverPinBtn.title = T("cs.pin_sticky");
+    }
+    if (popupPinBtn && existingKey === noteKey) {
+      popupPinBtn.classList.remove("active");
+      popupPinBtn.title = T("cs.pin_sticky");
+    }
+  }
+
+  function togglePinSticker(noteKey, anchorRect = null) {
+    if (!noteKey) return false;
+    if (isNotePinned(noteKey)) {
+      unpinSticker(noteKey);
+      return false;
+    }
+    return pinNoteAsSticker(noteKey, anchorRect);
+  }
+
   function showHoverCard(markEl) {
-    if (!popupEl.hidden) return;
+    if (!popupEl.hidden || !triggerBtn.hidden) return;
     const key = markEl.dataset.pnKey;
     const note = notesCache[key];
     if (!note) return;
@@ -4795,10 +6943,12 @@
     hoveredKey = key;
     currentAnchorRect = markEl.getBoundingClientRect();
 
-    const isCompactVocab = Boolean(note.isVocab && note.meaning && note.meaning.trim());
+    const crossPage = isCrossPageNote(note);
+    const isCompactVocab = Boolean(!crossPage && note.isVocab && note.meaning && note.meaning.trim());
     hoverCard.classList.toggle("is-vocab-compact", isCompactVocab);
     if (isCompactVocab && hoverVocabOnly) {
       hoverCard.classList.remove("is-cross-page");
+      hoverCard.style.borderTopColor = "";
       if (hoverOrigin) hoverOrigin.hidden = true;
       hoverVocabOnly.textContent = note.meaning.trim();
       hoverVocabOnly.hidden = false;
@@ -4810,7 +6960,6 @@
       hoverVocabOnly.hidden = true;
     }
 
-    const crossPage = isCrossPageNote(note);
     hoverCard.classList.toggle("is-cross-page", crossPage);
     if (hoverOrigin) {
       if (crossPage) {
@@ -4822,9 +6971,17 @@
     }
 
     const colorObj = COLORS[note.color] || COLORS.blue;
+    hoverCard.style.setProperty("--pn-hover-accent", colorObj.border);
+    hoverCard.style.borderTopColor = crossPage ? "" : colorObj.border;
     hoverDot.style.background = colorObj.dot;
     hoverCategory.textContent =
       categoryLabel(note.category) + (note.pdfPage ? ` • ${T("cs.page_n", { n: note.pdfPage })}` : "");
+    if (hoverPinBtn) {
+      const pinned = isNotePinned(key);
+      hoverPinBtn.classList.toggle("is-pinned", pinned);
+      hoverPinBtn.title = T(pinned ? "cs.unpin_sticky" : "cs.pin_sticky");
+      hoverPinBtn.setAttribute("aria-label", hoverPinBtn.title);
+    }
     if (hoverResearchGroup) {
       for (const linkEl of hoverResearchGroup.children) {
         const engId = linkEl.dataset?.engine || "scholar";
@@ -4837,9 +6994,10 @@
       note.meaning || T("cs.hover_default");
 
     if (note.example) {
-      hoverExample.textContent = "💬 " + note.example;
+      renderHighlightedExample(hoverExample, note.example, note.phrase, "💬 ");
       hoverExample.hidden = false;
     } else {
+      hoverExample.replaceChildren();
       hoverExample.hidden = true;
     }
 
@@ -4894,6 +7052,9 @@
         hoverCard.hidden = true;
         hoveredKey = null;
       }
+      if (isNotePinned(keyToRemove)) {
+        unpinSticker(keyToRemove);
+      }
       updateMiniDockUI();
       updateParaBtnState();
       window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
@@ -4904,6 +7065,7 @@
   }
 
   const onMouseOver = (event) => {
+    if (!isExtensionActiveOnPage()) return;
     const target = event.target;
     if (!isElementNode(target)) return;
     if (host.contains(target)) return;
@@ -4920,6 +7082,7 @@
   };
 
   const onMouseOut = (event) => {
+    if (!isExtensionActiveOnPage()) return;
     const target = event.target;
     if (!isElementNode(target)) return;
     const mark = typeof target.closest === "function" ? target.closest(".pn-highlight") : null;
@@ -4936,6 +7099,7 @@
   };
 
   const onFocusIn = (event) => {
+    if (!isExtensionActiveOnPage()) return;
     const target = event.target;
     if (!isElementNode(target) || host.contains(target)) return;
     const paraBlock = findParagraphTarget(target);
@@ -4945,6 +7109,7 @@
   };
 
   const onClickDoc = (event) => {
+    if (!isExtensionActiveOnPage()) return;
     const target = event.target;
     if (!isElementNode(target)) return;
     if (host.contains(target)) return;
@@ -4973,7 +7138,161 @@
     setTimeout(handleSelectionChange, 10);
   };
 
+  function isTextInputFocused(targetEl, event = null) {
+    const check = (el) => {
+      if (!isElementNode(el)) return false;
+      const tag = String(el.tagName || "").toUpperCase();
+      if (tag === "TEXTAREA") return true;
+      if (tag === "INPUT") {
+        const tp = String(el.type || "text").toLowerCase();
+        return tp !== "checkbox" && tp !== "radio" && tp !== "button" && tp !== "submit";
+      }
+      return Boolean(el.isContentEditable);
+    };
+    const pathTarget = typeof event?.composedPath === "function" ? event.composedPath()[0] : null;
+    return (
+      check(pathTarget) ||
+      check(targetEl) ||
+      check(shadow?.activeElement) ||
+      check(document.activeElement)
+    );
+  }
+
+  function submitPopupForm() {
+    if (typeof form.requestSubmit === "function") {
+      form.requestSubmit();
+    } else if (typeof form.fire === "function") {
+      form.fire("submit");
+    }
+  }
+
+  function triggerBtnClick(btn) {
+    if (!btn) return;
+    if (typeof btn.fire === "function") {
+      btn.fire("click");
+    } else if (typeof btn.click === "function") {
+      btn.click();
+    }
+  }
+
+  function handlePopupShortcut(event) {
+    if (!event || event.__pnHandled || popupEl.hidden) return false;
+    const key = String(event.key || "");
+    const lower = key.toLowerCase();
+    const inText = isTextInputFocused(event.target, event);
+
+    // 1) Save note: Alt+Enter or Ctrl/Cmd+Enter
+    if (
+      (event.altKey || event.ctrlKey || event.metaKey) &&
+      !event.shiftKey &&
+      key === "Enter" &&
+      popupViewMode === "edit"
+    ) {
+      event.__pnHandled = true;
+      event.preventDefault();
+      submitPopupForm();
+      return true;
+    }
+
+    // 2) Delete note: Alt+Delete / Alt+Backspace anywhere in popup, or bare Delete when card (not text input) is focused
+    if (
+      existingKey &&
+      deleteBtn &&
+      !deleteBtn.hidden &&
+      ((event.altKey && !event.ctrlKey && !event.metaKey && (key === "Delete" || key === "Backspace")) ||
+        (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && key === "Delete" && !inText))
+    ) {
+      event.__pnHandled = true;
+      event.preventDefault();
+      triggerBtnClick(deleteBtn);
+      return true;
+    }
+
+    // 3) Pin as Sticky Note: Alt+P anywhere in popup, or bare P when card (not text input) is focused
+    if (
+      (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && lower === "p") ||
+      (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && lower === "p" && !inText)
+    ) {
+      event.__pnHandled = true;
+      event.preventDefault();
+      if (existingKey && notesCache[existingKey]) {
+        const rect = popupEl.getBoundingClientRect();
+        togglePinSticker(existingKey, rect);
+        if (isNotePinned(existingKey)) hideAll();
+      } else if (popupViewMode === "edit") {
+        pinAfterPopupSave = true;
+        submitPopupForm();
+      }
+      return true;
+    }
+
+    // 4) Quick color selection: Alt+1..4, Alt+T translate, Alt+E example, Alt+L links
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && popupViewMode === "edit") {
+      const colorByKey = { "1": "blue", "2": "yellow", "3": "green", "4": "pink" };
+      if (colorByKey[key]) {
+        event.__pnHandled = true;
+        event.preventDefault();
+        setSelectedColor(colorByKey[key]);
+        return true;
+      }
+      if (lower === "t" && popupAutoTranslateBtn && !popupAutoTranslateBtn.hidden) {
+        event.__pnHandled = true;
+        event.preventDefault();
+        triggerBtnClick(popupAutoTranslateBtn);
+        return true;
+      }
+      if (lower === "e") {
+        event.__pnHandled = true;
+        event.preventDefault();
+        setExampleDrawerOpen(!exampleDrawerOpen);
+        if (exampleDrawerOpen) exampleInput?.focus();
+        return true;
+      }
+      if (lower === "l") {
+        event.__pnHandled = true;
+        event.preventDefault();
+        setLinksDrawerOpen(!linksDrawerOpen);
+        if (linksDrawerOpen) popupLinkUrlInput?.focus();
+        return true;
+      }
+    }
+
+    // 5) Recall view -> Edit (E when not typing)
+    if (
+      popupViewMode === "recall" &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      lower === "e" &&
+      !inText
+    ) {
+      event.__pnHandled = true;
+      event.preventDefault();
+      triggerBtnClick(recallEditBtn);
+      return true;
+    }
+
+    return false;
+  }
+
   const onKeyDown = (event) => {
+    if (!isExtensionActiveOnPage()) return;
+    if (!popupEl.hidden && handlePopupShortcut(event)) {
+      return;
+    }
+    if (
+      event.altKey &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      (event.key === "s" || event.key === "S")
+    ) {
+      if (toggleAllStickersDocked()) {
+        event.preventDefault();
+        return;
+      }
+    }
     if (event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey && (event.key === "t" || event.key === "T")) {
       const info = getSelectionInfo();
       const cand = info?.text || (!triggerBtn.hidden ? currentPhrase : "");
@@ -4989,7 +7308,7 @@
         return;
       }
     }
-    if (event.altKey && event.shiftKey && (event.key === "n" || event.key === "N")) {
+    if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && (event.key === "n" || event.key === "N")) {
       const activePara = paraTargetEl || findParagraphTarget(document.activeElement);
       if (paraEnabled && activePara) {
         event.preventDefault();
@@ -4997,13 +7316,14 @@
         return;
       }
     }
-    if (event.altKey && !event.shiftKey && (event.key === "n" || event.key === "N")) {
+    if (event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey && (event.key === "n" || event.key === "N")) {
       event.preventDefault();
       toggleMiniDock();
     }
   };
 
   const onKeyUp = (event) => {
+    if (!isExtensionActiveOnPage()) return;
     if (event.key === "Escape") {
       hideAll();
       return;
@@ -5025,6 +7345,7 @@
   };
 
   const onScroll = () => {
+    if (!isExtensionActiveOnPage()) return;
     if (!triggerBtn.hidden) {
       const info = getSelectionInfo();
       if (info) {
@@ -5047,6 +7368,9 @@
     }
     if (!popupEl.hidden && currentAnchorRect) {
       positionFloatingBox(popupEl, currentAnchorRect, 250, 8);
+    }
+    if (stickyElements.size > 0) {
+      renderPinnedStickers();
     }
     schedulePositionParaBtn();
   };
@@ -5098,6 +7422,15 @@
   window.addEventListener("phrase-notes:open-figure-note", onFigureNoteEvent);
 
   const onRuntimeMessage = (message, _sender, sendResponse) => {
+    if (
+      !isExtensionActiveOnPage() &&
+      (message?.type === "toggle-mini-dock" ||
+        message?.type === "open-popup-for-selection" ||
+        message?.type === "quick-vocab-translate")
+    ) {
+      sendResponse({ ok: false, disabled: true });
+      return true;
+    }
     if (message?.type === "toggle-mini-dock") {
       toggleMiniDock();
       sendResponse({ ok: true });
@@ -5184,6 +7517,44 @@
     scheduleHideHoverCard();
   });
 
+  if (stickyParkBtn) {
+    stickyParkBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setPageStickersDocked(true);
+    });
+  }
+
+  if (stickyDockRestoreBtn) {
+    stickyDockRestoreBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setPageStickersDocked(false);
+    });
+  }
+
+  if (hoverPinBtn) {
+    hoverPinBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!hoveredKey) return;
+      togglePinSticker(hoveredKey, currentAnchorRect);
+    });
+  }
+
+  if (popupPinBtn) {
+    popupPinBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!existingKey || !notesCache[existingKey]) return;
+      const rect = popupEl.getBoundingClientRect();
+      togglePinSticker(existingKey, rect);
+      if (isNotePinned(existingKey)) {
+        hideAll();
+      }
+    });
+  }
+
   hoverEditBtn.addEventListener("click", () => {
     if (!hoveredKey || !notesCache[hoveredKey]) return;
     openPopupForNote(hoveredKey, notesCache[hoveredKey], currentAnchorRect, "meaning");
@@ -5222,6 +7593,45 @@
         return;
       }
       quickVocabTranslateFromSelection();
+    });
+  }
+
+  if (pillSpeakBtn) {
+    pillSpeakBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const langHint = existingNote?.sourceLang || detectTextLanguage(currentPhrase);
+      speakText(currentPhrase, langHint);
+    });
+  }
+
+  if (pillVocabExample) {
+    pillVocabExample.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      openPopupFromSelection("meaning", { mode: "edit", presetVocab: true });
+    });
+  }
+
+  if (pillResearchMoreBtn) {
+    pillResearchMoreBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      pillResearchExpanded = true;
+      applyContextAwareResearchUI(Boolean(currentPhrase && isVocabCandidate(currentPhrase)));
+      if (currentAnchorRect) positionTrigger(currentAnchorRect);
+    });
+  }
+
+  if (popupExampleSuggestBtn) {
+    popupExampleSuggestBtn.addEventListener("click", () => {
+      const sug = popupExampleSuggestBtn.dataset.suggestText || "";
+      if (!sug || !exampleInput) return;
+      exampleInput.value = sug;
+      setExampleDrawerOpen(true);
+      autoResizeExampleInput();
+      updatePopupExampleSuggestBtn();
+      exampleInput.focus();
     });
   }
 
@@ -5264,18 +7674,40 @@
         statusEl.textContent = T("cs.vocab_failed");
         return;
       }
+      const isShortVocab = isVocabCandidate(currentPhrase);
       meaningInput.value = tr.translation;
       autoResizeMeaningInput();
-      setSelectedCategory("Kelime / İfade");
-      if (popupVocabCheckbox) {
-        popupVocabCheckbox.checked = true;
-        vocabModeChecked = true;
+      if (isShortVocab) {
+        setSelectedCategory("Kelime / İfade");
+        if (popupVocabCheckbox) {
+          popupVocabCheckbox.checked = true;
+          vocabModeChecked = true;
+        }
       }
-      pendingTranslationMeta = {
-        sourceLang: tr.detectedLang || detectTextLanguage(currentPhrase),
-        targetLang: tr.targetLang || resolveTranslationTarget(currentPhrase),
-        alternatives: Array.isArray(tr.alternatives) ? tr.alternatives.slice(0, 3) : []
-      };
+      pendingTranslationMeta = isShortVocab
+        ? {
+            sourceLang: tr.detectedLang || detectTextLanguage(currentPhrase),
+            targetLang: tr.targetLang || resolveTranslationTarget(currentPhrase),
+            alternatives: Array.isArray(tr.alternatives) ? tr.alternatives.slice(0, 3) : [],
+            pos: tr.pos || "",
+            example: tr.example || "",
+            primaryTranslation: tr.translation
+          }
+        : null;
+      if (isShortVocab && exampleInput && !exampleInput.value.trim()) {
+        const autoEx = tr.example || currentContextSentence || "";
+        if (autoEx) {
+          exampleInput.value = autoEx;
+          setExampleDrawerOpen(true);
+          autoResizeExampleInput();
+        }
+      }
+      updatePopupExampleSuggestBtn();
+      renderPopupAlternatives(
+        pendingTranslationMeta?.alternatives || [],
+        pendingTranslationMeta?.pos || "",
+        meaningInput.value
+      );
       meaningInput.focus();
     });
   }
@@ -5297,6 +7729,57 @@
 
   popupEl.addEventListener("mousedown", (event) => {
     event.stopPropagation();
+    const t = event.target;
+    if (!isElementNode(t) || typeof t.closest !== "function" || !t.closest("button, input, textarea, select, a, label")) {
+      popupEl.focus?.();
+    }
+  });
+
+  const stopHostKeyEvent = (event) => {
+    event.stopPropagation();
+  };
+
+  shadow.addEventListener("keydown", (event) => {
+    if (!popupEl.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        hideAll();
+        return;
+      }
+      handlePopupShortcut(event);
+    } else if (
+      isExtensionActiveOnPage() &&
+      event.altKey &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      (event.key === "s" || event.key === "S")
+    ) {
+      if (toggleAllStickersDocked()) {
+        event.preventDefault();
+      }
+    } else if (
+      isExtensionActiveOnPage() &&
+      event.altKey &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      (event.key === "n" || event.key === "N")
+    ) {
+      event.preventDefault();
+      toggleMiniDock();
+    }
+    event.stopPropagation();
+  });
+  shadow.addEventListener("keypress", stopHostKeyEvent);
+  shadow.addEventListener("keyup", stopHostKeyEvent);
+  host.addEventListener("keydown", stopHostKeyEvent);
+  host.addEventListener("keypress", stopHostKeyEvent);
+  host.addEventListener("keyup", stopHostKeyEvent);
+
+  popupEl.addEventListener("keydown", (event) => {
+    handlePopupShortcut(event);
   });
 
   miniDock.addEventListener("mousedown", (event) => {
@@ -5322,10 +7805,7 @@
   });
 
   form.addEventListener("keydown", (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-      event.preventDefault();
-      form.requestSubmit();
-    }
+    handlePopupShortcut(event);
   });
 
   form.addEventListener("submit", async (event) => {
@@ -5376,6 +7856,10 @@
         sourceLang: pendingTranslationMeta?.sourceLang || existingNote?.sourceLang || (isVocabSave ? detectTextLanguage(existingNote?.phrase ?? currentPhrase) : undefined),
         targetLang: pendingTranslationMeta?.targetLang || existingNote?.targetLang || (isVocabSave ? resolveTranslationTarget(existingNote?.phrase ?? currentPhrase) : undefined),
         alternatives: pendingTranslationMeta?.alternatives || existingNote?.alternatives || undefined,
+        ...(pendingTranslationMeta?.pos || existingNote?.pos
+          ? { pos: pendingTranslationMeta?.pos || existingNote?.pos }
+          : {}),
+        ...(existingNote?.title ? { title: existingNote.title } : {}),
         pdfPage: detectedPdfPage,
         pdfRects: existingNote?.pdfRects || currentPdfSelectionMeta?.rects || null,
         createdAt: existingNote?.createdAt || Date.now(),
@@ -5406,12 +7890,21 @@
       if (isDashboardPage) {
         window.dispatchEvent(new CustomEvent("phrase-notes:render-pdf-highlights"));
       }
+      if (isNotePinned(key)) {
+        renderPinnedStickers();
+      }
 
       window.getSelection()?.removeAllRanges?.();
       currentSelectionRange = null;
       currentPdfSelectionMeta = null;
       statusEl.textContent = noteData.meaning || noteData.links.length ? T("popup.saved") : T("popup.only_highlight");
+      if (pinAfterPopupSave) {
+        pinAfterPopupSave = false;
+        pinNoteAsSticker(key, popupEl.getBoundingClientRect());
+        hideAll();
+      }
     } catch {
+      pinAfterPopupSave = false;
       statusEl.classList.add("error");
       statusEl.textContent = isContextValid()
         ? T("cs.save_failed")
@@ -5482,6 +7975,19 @@
       if (changes.pnCrossPageHighlight) {
         crossPageEnabled = changes.pnCrossPageHighlight.newValue !== false;
       }
+      if (changes.pnEnabled) {
+        extensionEnabled = changes.pnEnabled.newValue !== false;
+      }
+      if (changes.pnDisabledSites) {
+        const arr = changes.pnDisabledSites.newValue;
+        disabledSitesSet = new Set(
+          Array.isArray(arr) ? arr.map(normalizeHostname).filter(Boolean) : []
+        );
+      }
+      if (!isExtensionActiveOnPage()) {
+        deactivateExtensionOnPage();
+        return;
+      }
       if (changes.pnAutoTranslatePreview) {
         autoTranslatePreviewEnabled = changes.pnAutoTranslatePreview.newValue !== false;
         if (!autoTranslatePreviewEnabled) {
@@ -5500,6 +8006,20 @@
       if (changes.pnSearchEngines) {
         searchEnginesList = sanitizeSearchEnginesList(changes.pnSearchEngines.newValue);
         renderQuickResearchButtons();
+      }
+      if (changes.pnCategories) {
+        categoriesList = sanitizeCategoriesList(changes.pnCategories.newValue);
+        renderCategoryChips();
+      }
+      if (changes.pnPinnedStickers) {
+        const val = changes.pnPinnedStickers.newValue;
+        pinnedStickersAll = val && typeof val === "object" && !Array.isArray(val) ? val : {};
+        renderPinnedStickers();
+      }
+      if (changes.pnStickersDocked) {
+        const val = changes.pnStickersDocked.newValue;
+        stickersDockedAll = val && typeof val === "object" && !Array.isArray(val) ? val : {};
+        renderPinnedStickers();
       }
       refreshNotesCache().then(applyDOMHighlights);
     }
@@ -5520,9 +8040,10 @@
   let highlightObserver = null;
   if (typeof MutationObserver === "function" && document.body && typeof document.body.nodeType === "number") {
     highlightObserver = new MutationObserver((mutations) => {
-      if (isApplyingHighlights) return;
+      if (isApplyingHighlights || !isExtensionActiveOnPage()) return;
       if (location.href !== lastObservedUrl) {
         lastObservedUrl = location.href;
+        renderPinnedStickers();
         scheduleHighlightRefresh(160);
         return;
       }
@@ -5556,6 +8077,11 @@
 
   const onPopState = () => {
     lastObservedUrl = location.href;
+    if (!isExtensionActiveOnPage()) {
+      deactivateExtensionOnPage();
+      return;
+    }
+    renderPinnedStickers();
     scheduleHighlightRefresh(120);
   };
   window.addEventListener("popstate", onPopState);
@@ -5623,8 +8149,13 @@
     pillResearchGroup,
     hoverResearchGroup,
     categoryChipBtns,
+    getCategoryChipBtns: () => categoryChipBtns,
+    sanitizeCategoriesList,
+    getCategories: () => categoriesList,
+    renderCategoryChips,
     colorSwatches,
     meaningInput,
+    exampleInput,
     form,
     extractParagraphText,
     isEligibleParagraph,
@@ -5648,6 +8179,25 @@
     hoverVocabOnly,
     hoverOrigin,
     hoverMeaning,
+    hoverPinBtn,
+    popupPinBtn,
+    cornerDockStack,
+    stickyLayer,
+    stickyParkBtn,
+    stickyDockTray,
+    stickyDockRestoreBtn,
+    stickyDockList,
+    pinNoteAsSticker,
+    unpinSticker,
+    togglePinSticker,
+    toggleAllStickersDocked,
+    isPageStickersDocked,
+    handlePopupShortcut,
+    isNotePinned,
+    renderPinnedStickers,
+    formatStickyFallbackTitle,
+    autoResizeStickyTextarea,
+    getStickyElements: () => stickyElements,
     recallView,
     recallMeaning,
     recallEditBtn,
@@ -5659,16 +8209,38 @@
     popupVocabCheckbox,
     pillNoteBtn,
     pillNoteLabel,
+    pillVocabPanel,
     pillVocabBtn,
     pillVocabLang,
     pillVocabLabel,
+    pillVocabMeta,
     pillVocabAction,
+    pillSpeakBtn,
+    pillVocabExample,
+    pillResearchMoreBtn,
+    popupAltsRow,
+    popupExampleWrap,
+    toggleExampleSectionBtn,
+    popupExampleSuggestBtn,
+    recallPos,
+    extractSelectionContextSentence,
+    applyContextAwareResearchUI,
     getSearchEngines: () => searchEnginesList,
     getParaEnabled: () => paraEnabled,
     getCrossPageEnabled: () => crossPageEnabled,
     getAutoTranslatePreviewEnabled: () => autoTranslatePreviewEnabled,
     getTargetLang: () => targetLang,
+    normalizeHostname,
+    isExtensionActiveOnPage,
+    deactivateExtensionOnPage,
+    normalizeSourceUrl,
+    normalizeSearchText,
+    dockSearch,
+    dockList,
+    toggleMiniDock,
     isCrossPageNote,
+    isEligibleCrossPageNote,
+    getPageNotesEntries,
     detectTextLanguage,
     isVocabCandidate,
     resolveTranslationTarget,

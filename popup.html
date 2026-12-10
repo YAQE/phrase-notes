@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Phrase Notes</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body data-theme="light">
+  <div class="pop-shell">
+    <header class="pop-header">
+      <div class="pop-brand">
+        <img src="icons/icon32.png" class="brand-icon" alt="">
+        <span class="brand-name" data-i18n="pop.title">Phrase Notes</span>
+        <span id="status-pill" class="status-pill is-on" data-i18n="pop.status_on">Active</span>
+      </div>
+      <button id="lang-toggle-btn" type="button" class="lang-btn" title="Language" data-i18n-title="common.language">EN</button>
+    </header>
+
+    <main class="pop-main">
+      <section class="switch-card" id="global-card">
+        <div class="switch-copy">
+          <div id="global-title" class="switch-title" data-i18n="pop.global_title">Phrase Notes</div>
+          <div id="global-sub" class="switch-sub" data-i18n="pop.global_sub_on">Active on web pages</div>
+        </div>
+        <label class="switch">
+          <input id="global-toggle" type="checkbox" role="switch" checked aria-label="Enable or disable Phrase Notes globally" data-i18n-aria="pop.global_aria">
+          <span class="slider"></span>
+        </label>
+      </section>
+
+      <section class="switch-card" id="site-card">
+        <div class="switch-copy">
+          <div class="site-head">
+            <span class="switch-title" data-i18n="pop.site_title">This site</span>
+            <span id="site-host" class="site-host-badge"></span>
+          </div>
+          <div id="site-sub" class="switch-sub" data-i18n="pop.site_sub_on">Enabled on this site</div>
+        </div>
+        <label class="switch">
+          <input id="site-toggle" type="checkbox" role="switch" checked aria-label="Enable or disable Phrase Notes on this site" data-i18n-aria="pop.site_aria">
+          <span class="slider"></span>
+        </label>
+      </section>
+
+      <p id="non-web-note" class="non-web-note" data-i18n="pop.non_web" hidden>Available on web pages. Open the full panel below for PDFs and all notes.</p>
+
+      <div id="stats-bar" class="stats-bar">
+        <span id="stat-site" class="stat-chip"></span>
+        <span id="stat-total" class="stat-chip"></span>
+      </div>
+
+      <div class="action-buttons">
+        <button id="open-dock-btn" type="button" class="action-btn secondary" data-i18n="pop.open_dock">📚 Page Notes (Alt+N)</button>
+        <button id="open-panel-btn" type="button" class="action-btn primary" data-i18n="pop.open_panel">🗂️ Full Panel &amp; PDF</button>
+      </div>
+    </main>
+
+    <footer class="pop-footer">
+      <span class="footer-hint" data-i18n="pop.footer_hint">Alt+N drawer · Alt+S stickers</span>
+    </footer>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

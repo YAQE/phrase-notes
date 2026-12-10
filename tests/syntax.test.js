@@ -5,7 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("./helpers/env");
 
-const files = ["background.js", "content.js", "notes.js"].filter((f) => fs.existsSync(path.join(ROOT, f)));
+const files = ["background.js", "content.js", "notes.js", "popup.js"].filter((f) => fs.existsSync(path.join(ROOT, f)));
 for (const f of files) {
   test(`node --check ${f}`, () => {
     const r = spawnSync(process.execPath, ["--check", path.join(ROOT, f)], { encoding: "utf8" });
@@ -26,7 +26,7 @@ test("kaynaklarda eval / new Function yok (MV3 CSP)", () => {
 });
 
 test("kaynaklarda uzak (CDN) script yüklenmiyor", () => {
-  for (const f of [...files, "notes.html"]) {
+  for (const f of [...files, "notes.html", "popup.html"].filter((p) => fs.existsSync(path.join(ROOT, p)))) {
     const src = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.ok(!/<script[^>]+src=["']https?:/i.test(src), f + " uzak script yüklüyor");
     assert.ok(!/importScripts\(\s*["']https?:/.test(src), f + " uzak importScripts");

@@ -108,17 +108,19 @@ const TR_CHARS = /[çğıöşüÇĞİÖŞÜ]/;
 
 test("i18n: kodda kullanılan t('anahtar') sabitleri sözlükte var", () => {
   const missing = [];
-  for (const f of ["content.js", "notes.js"]) {
+  for (const f of ["content.js", "notes.js", "popup.js"]) {
     const src = readSrc(f);
     for (const m of src.matchAll(/\bt\(\s*["'`]([\w.]+)["'`]/g)) if (!(m[1] in en)) missing.push(`${f}: ${m[1]}`);
   }
-  const html = readSrc("notes.html");
-  for (const m of html.matchAll(/data-i18n(?:-[\w-]+)?="([\w.]+)"/g)) if (!(m[1] in en)) missing.push(`notes.html: ${m[1]}`);
+  for (const h of ["notes.html", "popup.html"]) {
+    const html = readSrc(h);
+    for (const m of html.matchAll(/data-i18n(?:-[\w-]+)?="([\w.]+)"/g)) if (!(m[1] in en)) missing.push(`${h}: ${m[1]}`);
+  }
   assert.equal(missing.length, 0, "sözlükte yok: " + [...new Set(missing)].join(", "));
 });
 
-test("i18n: sabit Türkçe metin kalıntısı yok (content.js, notes.js, background.js)", () => {
-  for (const f of ["content.js", "notes.js", "background.js"]) {
+test("i18n: sabit Türkçe metin kalıntısı yok (content.js, notes.js, background.js, popup.js)", () => {
+  for (const f of ["content.js", "notes.js", "background.js", "popup.js"]) {
     const lines = stripComments(readSrc(f)).replace(/^\s*tr:\s*\{[\s\S]*?^\s*\},?\s*$/m, "").split("\n");
     const hits = [];
     lines.forEach((l, i) => { if (TR_CHARS.test(l) && /["'`]/.test(l) && !ALLOWED_TR_DATA.test(l)) hits.push(l.trim().slice(0, 100)); });
@@ -126,12 +128,14 @@ test("i18n: sabit Türkçe metin kalıntısı yok (content.js, notes.js, backgro
   }
 });
 
-test("i18n: notes.html görünen metinlerde sabit Türkçe yok", () => {
-  const html = readSrc("notes.html").replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "").replace(/<option value="tr">[^<]*<\/option>/, "");
-  const texts = [...html.matchAll(/>([^<>]+)</g)].map((m) => m[1].trim()).filter(Boolean);
-  const attrs = [...html.matchAll(/\b(?:title|placeholder|aria-label|alt)="([^"]*)"/g)].map((m) => m[1]);
-  const hits = [...texts, ...attrs].filter((s) => TR_CHARS.test(s));
-  assert.equal(hits.length, 0, "sabit Türkçe: " + hits.slice(0, 5).join(" | "));
+test("i18n: notes.html ve popup.html görünen metinlerde sabit Türkçe yok", () => {
+  for (const h of ["notes.html", "popup.html"]) {
+    const html = readSrc(h).replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "").replace(/<option value="tr">[^<]*<\/option>/, "");
+    const texts = [...html.matchAll(/>([^<>]+)</g)].map((m) => m[1].trim()).filter(Boolean);
+    const attrs = [...html.matchAll(/\b(?:title|placeholder|aria-label|alt)="([^"]*)"/g)].map((m) => m[1]);
+    const hits = [...texts, ...attrs].filter((s) => TR_CHARS.test(s));
+    assert.equal(hits.length, 0, h + " sabit Türkçe: " + hits.slice(0, 5).join(" | "));
+  }
 });
 
 test("i18n: manifest açıklaması/ismi İngilizce (Türkçe karakter yok)", () => {
@@ -181,6 +185,29 @@ test("i18n: paragraf butonu ve yeni UI anahtarları EN ve TR sözlüklerinde mev
     "cs.q_context", "cs.q_context_open", "cs.q_context_attach",
     "cs.pill_vocab_preview_title", "nt.auto_translate_label", "nt.a_auto_translate",
     "cs.pill_vocab_cta", "cs.pill_vocab_saved_cta",
+    "cs.pill_more_research", "cs.pill_example_dict", "cs.pill_example_ctx",
+    "cs.example_aria", "cs.example_placeholder",
+    "cs.toggle_example_show", "cs.toggle_example_hide",
+    "cs.use_page_context", "cs.use_dict_example", "cs.alt_pick_title",
+    "cs.pos_noun", "cs.pos_verb", "cs.pos_adjective", "cs.pos_adverb",
+    "cs.pos_pronoun", "cs.pos_preposition", "cs.pos_conjunction", "cs.pos_interjection",
+    "cs.pin_sticky", "cs.unpin_sticky", "cs.sticky_pinned",
+    "cs.sticky_drag", "cs.sticky_collapse", "cs.sticky_expand",
+    "cs.sticky_jump", "cs.sticky_placeholder", "cs.sticky_saved",
+    "cs.sticky_title_aria", "cs.sticky_title_hint", "cs.sticky_resize",
+    "cs.sticky_park_all", "cs.sticky_restore_all", "cs.sticky_restore_one",
+    "cs.shortcut_save", "cs.shortcut_delete", "cs.shortcut_pin",
+    "pop.title", "pop.status_on", "pop.status_off",
+    "pop.global_title", "pop.global_sub_on", "pop.global_sub_off", "pop.global_aria",
+    "pop.site_title", "pop.site_sub_on", "pop.site_sub_off", "pop.site_sub_global_off", "pop.site_aria",
+    "pop.non_web", "pop.stat_site", "pop.stat_total",
+    "pop.open_dock", "pop.open_panel", "pop.footer_hint",
+    "nt.profile_rename", "nt.profile_delete", "nt.profile_rename_ph", "nt.profile_save_name",
+    "nt.profile_renamed", "nt.profile_deleted", "nt.profile_delete_confirm", "nt.profile_cannot_delete_default",
+    "nt.cat_manage", "nt.cat_icon_ph", "nt.cat_name_ph", "nt.cat_add", "nt.cat_reset",
+    "nt.cat_move_up", "nt.cat_move_down", "nt.cat_delete", "nt.cat_drag_hint",
+    "nt.cat_saved", "nt.cat_deleted", "nt.cat_exists", "nt.cat_min_one",
+    "nt.filters_clear_all",
   ];
   for (const k of keys) {
     assert.ok(k in en && en[k].trim(), "EN eksik/boş: " + k);

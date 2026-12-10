@@ -1760,3 +1760,192 @@ a.link-badge-chip:hover {
 .lang-row { margin-top:.6rem; display:flex; flex-direction:column; gap:.3rem; }
 .setting-toggle-row { margin-top:.55rem; display:flex; align-items:center; gap:.5rem; font-size:.78rem; font-weight:500; color:var(--text-main); cursor:pointer; user-select:none; }
 .setting-toggle-row input[type="checkbox"] { width:15px; height:15px; accent-color:var(--accent); cursor:pointer; flex-shrink:0; }
+
+.sidebar-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.mini-sidebar-btn.danger:hover {
+  border-color: #ef4444;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
+}
+.new-profile-box input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cat-manager {
+  margin-top: 0.45rem;
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--sidebar-border);
+  background: var(--sidebar-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+.cat-manager[hidden],
+.active-filters-bar[hidden] {
+  display: none !important;
+}
+.cat-manager-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+.cat-manager-hint {
+  font-size: 0.68rem;
+  color: var(--sidebar-muted);
+}
+.cat-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.cat-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.38rem;
+  border-radius: 6px;
+  border: 1px solid var(--sidebar-border);
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: grab;
+  transition: border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+}
+.cat-manager-row.is-dragging {
+  opacity: 0.45;
+}
+.cat-manager-row.is-drag-over {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.cat-drag-grip {
+  font-size: 0.72rem;
+  color: var(--sidebar-muted);
+  letter-spacing: -1px;
+  flex-shrink: 0;
+  user-select: none;
+}
+.cat-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cat-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  flex-shrink: 0;
+}
+.cat-row-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--sidebar-surface);
+  color: var(--sidebar-text);
+  border: 1px solid var(--sidebar-border);
+  border-radius: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cat-row-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: #ffffff;
+}
+.cat-row-btn.del:hover:not(:disabled) {
+  border-color: #ef4444;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.18);
+}
+.cat-row-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.cat-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+.cat-icon-input {
+  width: 34px;
+  flex-shrink: 0;
+  text-align: center;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border: 1px solid var(--sidebar-border);
+  border-radius: 6px;
+  padding: 0.25rem 0.2rem;
+  font-size: 0.78rem;
+}
+.cat-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border: 1px solid var(--sidebar-border);
+  border-radius: 6px;
+  padding: 0.26rem 0.42rem;
+  font-size: 0.74rem;
+}
+
+.active-filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.15rem 0 0.75rem;
+}
+.active-filter-pill {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border, var(--border-strong));
+  background: var(--chip-bg, var(--surface-alt));
+  color: var(--chip-text, var(--text-main));
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.active-filter-pill:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+.active-filter-clear {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.active-filter-clear:hover {
+  color: var(--text-main);
+  border-color: var(--primary);
+}

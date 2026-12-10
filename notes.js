@@ -25,7 +25,15 @@ const navCountAll = document.querySelector("#nav-count-all");
 const notesView = document.querySelector("#notes-view");
 const readerView = document.querySelector("#reader-view");
 const navButtons = Array.from(document.querySelectorAll(".nav-btn"));
-const categoryButtons = Array.from(document.querySelectorAll("#category-filters .filter-chip"));
+const categoryFiltersEl = document.querySelector("#category-filters");
+const manageCategoriesBtn = document.querySelector("#manage-categories-btn");
+const categoryManagerEl = document.querySelector("#category-manager");
+const catManagerListEl = document.querySelector("#cat-manager-list");
+const catIconInput = document.querySelector("#cat-icon-input");
+const catNameInput = document.querySelector("#cat-name-input");
+const catAddBtn = document.querySelector("#cat-add-btn");
+const catResetBtn = document.querySelector("#cat-reset-btn");
+const activeFiltersBar = document.querySelector("#active-filters-bar");
 const colorButtons = Array.from(document.querySelectorAll("#color-filters .color-filter"));
 const sourceFiltersEl = document.querySelector("#source-filters");
 
@@ -51,9 +59,14 @@ const seResetBtn = document.querySelector("#se-reset-btn");
 // Profile elements
 const profileSelect = document.querySelector("#profile-select");
 const addProfileBtn = document.querySelector("#add-profile-btn");
+const renameProfileBtn = document.querySelector("#rename-profile-btn");
+const deleteProfileBtn = document.querySelector("#delete-profile-btn");
 const newProfileBox = document.querySelector("#new-profile-box");
 const newProfileInput = document.querySelector("#new-profile-input");
 const saveProfileBtn = document.querySelector("#save-profile-btn");
+const renameProfileBox = document.querySelector("#rename-profile-box");
+const renameProfileInput = document.querySelector("#rename-profile-input");
+const saveRenameProfileBtn = document.querySelector("#save-rename-profile-btn");
 
 // Toolbar & Share elements
 const toggleNewNoteBtn = document.querySelector("#toggle-new-note");
@@ -141,6 +154,14 @@ const DEFAULT_PROFILES = [
   { id: "collab", name: "🤝 Shared Work" }
 ];
 
+const DEFAULT_CATEGORIES = [
+  { id: "Ders Notu", icon: "📌", label: "", builtin: true },
+  { id: "Yorum", icon: "💭", label: "", builtin: true },
+  { id: "Önemli Tanım", icon: "⭐", label: "", builtin: true },
+  { id: "Kelime / İfade", icon: "🔤", label: "", builtin: true },
+  { id: "Soru / Araştır", icon: "❓", label: "", builtin: true }
+];
+
 const DEFAULT_STUDY_TEXT = {
   get title() {
     return T("sample_title");
@@ -170,6 +191,7 @@ let readerShowFigures = true;
 let readerMode = "split";
 let searchEnginesList = DEFAULT_SEARCH_ENGINES.map((x) => ({ ...x }));
 let profilesList = [...DEFAULT_PROFILES];
+let categoriesList = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
 let currentPdfBlobUrl = null;
 let currentPdfDocument = null;
 let hasActivePdfPreview = false;
@@ -283,7 +305,9 @@ function sanitizeSearchEngineItem(item) {
       "se_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_")
     ).slice(0, 40);
     const fullText = Boolean(
-      item.fullText || id === "translate" || /translate\.google\./i.test(withProtocol)
+      item.fullText ||
+        id === "translate" ||
+        /(translate\.google\.|deepl\.com|reverso\.net\/text-translation|translate\.yandex\.|chatgpt\.com|claude\.ai|perplexity\.ai)/i.test(withProtocol)
     );
     return { id, icon, label, url: withProtocol, fullText };
   } catch {
@@ -593,7 +617,8 @@ async function initPreferences() {
     "pnTargetLang",
     "pnReaderFigures",
     "pnReaderMode",
-    "pnSearchEngines"
+    "pnSearchEngines",
+    "pnCategories"
   ]);
   applyTheme(data.pnTheme || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   applyLayout(data.pnLayout || "grid");
@@ -606,6 +631,10 @@ async function initPreferences() {
   applyReaderMode(data.pnReaderMode || "split");
   searchEnginesList = sanitizeSearchEnginesList(data.pnSearchEngines);
   renderSearchEnginesSettings();
+  categoriesList = sanitizeCategoriesList(data.pnCategories);
+  renderCategoryFilters();
+  syncCategorySelects();
+  renderCategoryManager();
 }
 
 if (togglePaperFiguresBtn) {
@@ -802,8 +831,329 @@ const CATEGORY_KEYS = {
   "Kelime / İfade": "cat_concept",
   "Soru / Araştır": "cat_question"
 };
+const CATEGORY_PLAIN_KEYS = {
+  "Ders Notu": "cat.note",
+  "Yorum": "cat.idea",
+  "Önemli Tanım": "cat.important",
+  "Kelime / İfade": "cat.concept",
+  "Soru / Araştır": "cat.question"
+};
+
+function sanitizeCategoryItem(item) {
+  if (!item || typeof item !== "object") return null;
+  const id = String(item.id || "").trim().slice(0, 40);
+  if (!id || id === "all" || id === "__vocab__") return null;
+  const rawIcon = typeof item.icon === "string" ? item.icon.trim() : "";
+  const icon = rawIcon ? rawIcon.slice(0, 4) : "🏷️";
+  const label = typeof item.label === "string" ? item.label.trim().slice(0, 40) : "";
+  const builtin = Boolean(item.builtin || Object.prototype.hasOwnProperty.call(CATEGORY_PLAIN_KEYS, id));
+  return { id, icon, label, builtin };
+}
+
+function sanitizeCategoriesList(list) {
+  if (!Array.isArray(list)) return DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const clean = sanitizeCategoryItem(item);
+    if (!clean) continue;
+    const key = clean.id.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  return out.length ? out : DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+}
+
+function categoryPlainName(id) {
+  const cleanId = id || "Ders Notu";
+  const catObj = categoriesList.find((c) => c.id === cleanId);
+  if (catObj && catObj.label) return catObj.label;
+  if (CATEGORY_PLAIN_KEYS[cleanId] && typeof i18n !== "undefined" && typeof i18n.t === "function") {
+    return i18n.t(CATEGORY_PLAIN_KEYS[cleanId]);
+  }
+  return cleanId;
+}
+
 function categoryLabel(c) {
-  return CATEGORY_KEYS[c] ? T(CATEGORY_KEYS[c]) : c;
+  const cleanId = c || "Ders Notu";
+  const catObj = categoriesList.find((item) => item.id === cleanId);
+  if (catObj) {
+    return `${catObj.icon} ${categoryPlainName(cleanId)}`;
+  }
+  return CATEGORY_KEYS[cleanId] ? T(CATEGORY_KEYS[cleanId]) : cleanId;
+}
+
+function populateCategorySelectEl(sel) {
+  if (!sel) return;
+  const prevVal = sel.value;
+  sel.replaceChildren();
+  for (const cat of categoriesList) {
+    const opt = document.createElement("option");
+    opt.value = cat.id;
+    opt.textContent = `${cat.icon} ${categoryPlainName(cat.id)}`;
+    sel.append(opt);
+  }
+  if (prevVal && !categoriesList.some((c) => c.id === prevVal)) {
+    const legacyOpt = document.createElement("option");
+    legacyOpt.value = prevVal;
+    legacyOpt.textContent = categoryLabel(prevVal);
+    sel.append(legacyOpt);
+    sel.value = prevVal;
+  } else if (prevVal && categoriesList.some((c) => c.id === prevVal)) {
+    sel.value = prevVal;
+  } else if (categoriesList[0]) {
+    sel.value = categoriesList[0].id;
+  }
+}
+
+function syncCategorySelects() {
+  populateCategorySelectEl(createForm?.elements?.category);
+  const tmplSel = template?.content?.querySelector?.('select[name="category"]');
+  if (tmplSel) populateCategorySelectEl(tmplSel);
+  for (const sel of document.querySelectorAll('.edit-form select[name="category"]')) {
+    populateCategorySelectEl(sel);
+  }
+}
+
+function renderCategoryFilters() {
+  if (!categoryFiltersEl) return;
+  if (
+    activeCategory !== "all" &&
+    activeCategory !== "__vocab__" &&
+    !categoriesList.some((c) => c.id === activeCategory)
+  ) {
+    activeCategory = "all";
+  }
+  categoryFiltersEl.replaceChildren();
+
+  const makeChip = (catValue, labelText) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "filter-chip" + (activeCategory === catValue ? " active" : "");
+    btn.dataset.category = catValue;
+    btn.textContent = labelText;
+    btn.addEventListener("click", () => {
+      activeCategory = catValue;
+      for (const b of categoryFiltersEl.children) {
+        b.classList.toggle("active", b.dataset.category === activeCategory);
+      }
+      if (activeView === "reader") {
+        setActiveView("dashboard");
+      } else {
+        updateView();
+      }
+    });
+    categoryFiltersEl.append(btn);
+  };
+
+  makeChip("all", T("all"));
+  for (const cat of categoriesList) {
+    makeChip(cat.id, `${cat.icon} ${categoryPlainName(cat.id)}`);
+  }
+  makeChip("__vocab__", T("cat_vocab"));
+}
+
+let draggedCategoryIdx = -1;
+
+async function saveCategoriesList() {
+  categoriesList = sanitizeCategoriesList(categoriesList);
+  await storage.set({ pnCategories: categoriesList });
+  renderCategoryFilters();
+  syncCategorySelects();
+  renderCategoryManager();
+  await refreshAllStatsAndFilters();
+}
+
+async function moveCategory(fromIdx, delta) {
+  const toIdx = fromIdx + delta;
+  if (fromIdx < 0 || toIdx < 0 || fromIdx >= categoriesList.length || toIdx >= categoriesList.length) {
+    return;
+  }
+  const [moved] = categoriesList.splice(fromIdx, 1);
+  categoriesList.splice(toIdx, 0, moved);
+  await saveCategoriesList();
+  status.textContent = T("cat_saved");
+}
+
+async function handleAddCategory() {
+  if (!catNameInput) return;
+  const rawName = catNameInput.value.trim().slice(0, 40);
+  if (!rawName || rawName === "all" || rawName === "__vocab__") return;
+  const rawIcon = catIconInput ? catIconInput.value.trim() : "";
+  const icon = rawIcon ? rawIcon.slice(0, 4) : "🏷️";
+  const lower = rawName.toLowerCase();
+  if (
+    categoriesList.some(
+      (c) => c.id.toLowerCase() === lower || categoryPlainName(c.id).toLowerCase() === lower
+    )
+  ) {
+    status.textContent = T("cat_exists");
+    return;
+  }
+  categoriesList.push({ id: rawName, icon, label: rawName, builtin: false });
+  catNameInput.value = "";
+  await saveCategoriesList();
+  status.textContent = T("cat_saved");
+}
+
+async function handleDeleteCategory(catId) {
+  if (categoriesList.length <= 1) {
+    status.textContent = T("cat_min_one");
+    return;
+  }
+  const remaining = categoriesList.filter((c) => c.id !== catId);
+  if (remaining.length === categoriesList.length || !remaining.length) return;
+  const fallbackId = remaining[0].id;
+  categoriesList = remaining;
+
+  const entries = await getAllNotesEntries();
+  const updates = {};
+  for (const [k, note] of entries) {
+    if ((note.category || "Ders Notu") === catId) {
+      updates[k] = { ...note, category: fallbackId, updatedAt: Date.now() };
+    }
+  }
+  if (Object.keys(updates).length > 0) {
+    ignoreChangesUntil = Date.now() + 800;
+    await storage.set(updates);
+  }
+  if (activeCategory === catId) {
+    activeCategory = "all";
+  }
+  await storage.set({ pnCategories: categoriesList });
+  renderCategoryFilters();
+  syncCategorySelects();
+  renderCategoryManager();
+  await loadNotes();
+  showToast(T("cat_deleted", { target: categoryLabel(fallbackId) }));
+}
+
+async function handleResetCategories() {
+  categoriesList = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+  await saveCategoriesList();
+  status.textContent = T("cat_saved");
+}
+
+function renderCategoryManager() {
+  if (!catManagerListEl) return;
+  catManagerListEl.replaceChildren();
+  categoriesList.forEach((cat, idx) => {
+    const row = document.createElement("div");
+    row.className = "cat-manager-row";
+    row.draggable = true;
+    row.dataset.catIndex = String(idx);
+    row.dataset.categoryId = cat.id;
+
+    const grip = document.createElement("span");
+    grip.className = "cat-drag-grip";
+    grip.textContent = "⋮⋮";
+    grip.setAttribute("aria-hidden", "true");
+
+    const labelEl = document.createElement("span");
+    labelEl.className = "cat-row-label";
+    labelEl.textContent = `${cat.icon} ${categoryPlainName(cat.id)}`;
+
+    const actions = document.createElement("div");
+    actions.className = "cat-row-actions";
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "cat-row-btn up";
+    upBtn.textContent = "↑";
+    upBtn.title = T("cat_move_up");
+    upBtn.disabled = idx === 0;
+    upBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      moveCategory(idx, -1);
+    });
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "cat-row-btn down";
+    downBtn.textContent = "↓";
+    downBtn.title = T("cat_move_down");
+    downBtn.disabled = idx === categoriesList.length - 1;
+    downBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      moveCategory(idx, 1);
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "cat-row-btn del";
+    delBtn.textContent = "×";
+    delBtn.title = T("cat_delete");
+    delBtn.disabled = categoriesList.length <= 1;
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleDeleteCategory(cat.id);
+    });
+
+    row.addEventListener("dragstart", (e) => {
+      draggedCategoryIdx = idx;
+      row.classList.add("is-dragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(idx));
+      }
+    });
+    row.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      row.classList.add("is-drag-over");
+    });
+    row.addEventListener("dragleave", () => {
+      row.classList.remove("is-drag-over");
+    });
+    row.addEventListener("drop", (e) => {
+      e.preventDefault();
+      row.classList.remove("is-drag-over");
+      const from = draggedCategoryIdx;
+      draggedCategoryIdx = -1;
+      if (from >= 0 && from !== idx) {
+        moveCategory(from, idx - from);
+      }
+    });
+    row.addEventListener("dragend", () => {
+      draggedCategoryIdx = -1;
+      row.classList.remove("is-dragging");
+      for (const r of catManagerListEl.children) {
+        r.classList.remove("is-drag-over");
+      }
+    });
+
+    actions.append(upBtn, downBtn, delBtn);
+    row.append(grip, labelEl, actions);
+    catManagerListEl.append(row);
+  });
+}
+
+if (manageCategoriesBtn && categoryManagerEl) {
+  manageCategoriesBtn.addEventListener("click", () => {
+    categoryManagerEl.hidden = !categoryManagerEl.hidden;
+    manageCategoriesBtn.setAttribute("aria-expanded", String(!categoryManagerEl.hidden));
+    if (!categoryManagerEl.hidden) {
+      renderCategoryManager();
+    }
+  });
+}
+if (catAddBtn) {
+  catAddBtn.addEventListener("click", () => {
+    handleAddCategory();
+  });
+}
+if (catNameInput) {
+  catNameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddCategory();
+    }
+  });
+}
+if (catResetBtn) {
+  catResetBtn.addEventListener("click", () => {
+    handleResetCategories();
+  });
 }
 
 function displayProfileName(p) {
@@ -826,15 +1176,21 @@ function getProfileName(profileId) {
 async function initProfiles() {
   const data = await storage.get(["profiles", "activeProfileId"]);
   if (Array.isArray(data.profiles) && data.profiles.length > 0) {
-    const merged = [...DEFAULT_PROFILES];
-    for (const custom of data.profiles) {
-      if (custom && custom.id && custom.name && !merged.some((p) => p.id === custom.id)) {
-        merged.push({ id: String(custom.id), name: String(custom.name) });
-      }
+    const cleaned = [];
+    const seen = new Set();
+    for (const p of data.profiles) {
+      if (!p || !p.id || !p.name) continue;
+      const pid = String(p.id);
+      if (seen.has(pid)) continue;
+      seen.add(pid);
+      cleaned.push({ id: pid, name: String(p.name) });
     }
-    profilesList = merged;
+    if (!seen.has("default")) {
+      cleaned.unshift({ ...DEFAULT_PROFILES[0] });
+    }
+    profilesList = cleaned;
   } else {
-    profilesList = [...DEFAULT_PROFILES];
+    profilesList = DEFAULT_PROFILES.map((p) => ({ ...p }));
   }
 
   if (typeof data.activeProfileId === "string" && data.activeProfileId) {
@@ -865,15 +1221,26 @@ function renderProfileSelect() {
     activeProfileId = "default";
   }
   profileSelect.value = activeProfileId;
+
+  if (renameProfileBtn) {
+    renameProfileBtn.hidden = activeProfileId === "all";
+  }
+  if (deleteProfileBtn) {
+    deleteProfileBtn.hidden = activeProfileId === "all" || activeProfileId === "default";
+  }
 }
 
 profileSelect.addEventListener("change", async () => {
   activeProfileId = profileSelect.value;
+  if (renameProfileBox) renameProfileBox.hidden = true;
+  if (newProfileBox) newProfileBox.hidden = true;
+  renderProfileSelect();
   await storage.set({ activeProfileId });
   await refreshAllStatsAndFilters();
 });
 
 addProfileBtn.addEventListener("click", () => {
+  if (renameProfileBox) renameProfileBox.hidden = true;
   newProfileBox.hidden = !newProfileBox.hidden;
   if (!newProfileBox.hidden) {
     newProfileInput.focus();
@@ -894,6 +1261,60 @@ async function handleCreateProfile() {
   await refreshAllStatsAndFilters();
 }
 
+async function handleRenameProfile() {
+  if (!renameProfileInput || activeProfileId === "all") return false;
+  const rawName = renameProfileInput.value.trim().slice(0, 50);
+  if (!rawName) return false;
+  const target = profilesList.find((p) => p.id === activeProfileId);
+  if (!target) return false;
+  target.name = rawName;
+  await storage.set({ profiles: profilesList });
+  renameProfileInput.value = "";
+  if (renameProfileBox) renameProfileBox.hidden = true;
+  renderProfileSelect();
+  await loadNotes();
+  showToast(T("profile_renamed"));
+  return true;
+}
+
+async function handleDeleteProfile(targetId = activeProfileId) {
+  if (!targetId || targetId === "all" || targetId === "default") {
+    status.textContent = T("profile_cannot_delete_default");
+    return false;
+  }
+  const target = profilesList.find((p) => p.id === targetId);
+  if (!target) return false;
+
+  const entries = await getAllNotesEntries();
+  const affected = entries.filter(([, n]) => (n.profileId || "default") === targetId);
+  const msg = T("profile_delete_confirm", {
+    name: displayProfileName(target),
+    n: affected.length
+  });
+  if (typeof confirm === "function" && !confirm(msg)) {
+    return false;
+  }
+
+  const updates = {};
+  for (const [k, n] of affected) {
+    updates[k] = { ...n, profileId: "default", updatedAt: Date.now() };
+  }
+  if (Object.keys(updates).length > 0) {
+    ignoreChangesUntil = Date.now() + 800;
+    await storage.set(updates);
+  }
+  profilesList = profilesList.filter((p) => p.id !== targetId);
+  if (activeProfileId === targetId) {
+    activeProfileId = "default";
+  }
+  await storage.set({ profiles: profilesList, activeProfileId });
+  if (renameProfileBox) renameProfileBox.hidden = true;
+  renderProfileSelect();
+  await loadNotes();
+  showToast(T("profile_deleted"));
+  return true;
+}
+
 saveProfileBtn.addEventListener("click", handleCreateProfile);
 newProfileInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -901,6 +1322,40 @@ newProfileInput.addEventListener("keydown", (e) => {
     handleCreateProfile();
   }
 });
+
+if (renameProfileBtn && renameProfileBox && renameProfileInput) {
+  renameProfileBtn.addEventListener("click", () => {
+    if (activeProfileId === "all") return;
+    if (newProfileBox) newProfileBox.hidden = true;
+    renameProfileBox.hidden = !renameProfileBox.hidden;
+    if (!renameProfileBox.hidden) {
+      const cur = profilesList.find((p) => p.id === activeProfileId);
+      renameProfileInput.value = cur ? displayProfileName(cur) : "";
+      renameProfileInput.focus();
+      renameProfileInput.select?.();
+    }
+  });
+}
+if (saveRenameProfileBtn) {
+  saveRenameProfileBtn.addEventListener("click", () => {
+    handleRenameProfile();
+  });
+}
+if (renameProfileInput) {
+  renameProfileInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleRenameProfile();
+    } else if (e.key === "Escape") {
+      renameProfileBox.hidden = true;
+    }
+  });
+}
+if (deleteProfileBtn) {
+  deleteProfileBtn.addEventListener("click", () => {
+    handleDeleteProfile(activeProfileId);
+  });
+}
 
 function getSourceLabel(note) {
   if (note.pageTitle && note.pageTitle.trim()) {
@@ -992,7 +1447,11 @@ function renderSourceFilters(entries) {
   allBtn.addEventListener("click", () => {
     activeSource = "all";
     renderSourceFilters(entries);
-    updateView();
+    if (activeView === "reader") {
+      setActiveView("dashboard");
+    } else {
+      updateView();
+    }
   });
   sourceFiltersEl.append(allBtn);
 
@@ -1014,10 +1473,22 @@ function renderSourceFilters(entries) {
     btn.addEventListener("click", () => {
       activeSource = label;
       renderSourceFilters(entries);
-      updateView();
+      if (activeView === "reader") {
+        setActiveView("dashboard");
+      } else {
+        updateView();
+      }
     });
     sourceFiltersEl.append(btn);
   }
+}
+
+function normalizeSearchText(str) {
+  return String(str || "")
+    .replace(/\u0130/g, "i")
+    .replace(/I/g, "i")
+    .replace(/\u0131/g, "i")
+    .toLocaleLowerCase("tr");
 }
 
 function updateView() {
@@ -1027,10 +1498,11 @@ function updateView() {
   if (isReview) document.querySelector("#new-note-panel").hidden = true;
   for (const el of list.querySelectorAll(".card-footer")) el.hidden = isReview;
 
-  const query = search.value.trim().toLocaleLowerCase("tr");
+  const query = normalizeSearchText(search.value.trim());
   let visible = 0;
   let reviewTotal = 0;
   let reviewDone = 0;
+  let reviewUnknown = 0;
 
   for (const card of list.children) {
     const matchesProfile =
@@ -1049,23 +1521,13 @@ function updateView() {
     if (baseMatch) {
       reviewTotal++;
       if (reviewedThisSession.has(card.id)) reviewDone++;
+      if (card.dataset.reviewLast === "unknown") reviewUnknown++;
     }
     const matchesUnknown =
       !isReview || !reviewOnlyUnknown || card.dataset.reviewLast === "unknown";
     card.hidden = !(baseMatch && matchesUnknown);
 
     const profileBadge = card.querySelector(".profile-badge");
-    if (vocabBadge) {
-      if (note.isVocab) {
-        const sL = typeof note.sourceLang === "string" && note.sourceLang ? note.sourceLang.toUpperCase() : "";
-        const tL = typeof note.targetLang === "string" && note.targetLang ? note.targetLang.toUpperCase() : "";
-        vocabBadge.textContent = sL && tL ? `✦ ${sL} → ${tL}` : T("vocab_badge");
-        vocabBadge.hidden = false;
-      } else {
-        vocabBadge.hidden = true;
-      }
-    }
-
     if (profileBadge) {
       profileBadge.hidden = activeProfileId !== "all";
     }
@@ -1079,7 +1541,8 @@ function updateView() {
     if (!card.hidden) visible++;
   }
 
-  renderReviewProgress(isReview, reviewDone, reviewTotal);
+  renderReviewProgress(isReview, reviewDone, reviewTotal, reviewUnknown);
+  renderActiveFiltersBar();
   renderEmptyState(list.children.length, visible);
 
   if (!list.children.length) {
@@ -1089,6 +1552,74 @@ function updateView() {
       ? T(visible === 1 ? "showing_one" : "showing_many", { n: visible })
       : T("no_match");
   }
+}
+
+function renderActiveFiltersBar() {
+  if (!activeFiltersBar) return;
+  activeFiltersBar.replaceChildren();
+  const chips = [];
+
+  const q = search.value.trim();
+  if (q) {
+    chips.push({
+      label: `🔍 "${q}" ×`,
+      onRemove: () => {
+        search.value = "";
+        updateView();
+      }
+    });
+  }
+  if (activeCategory !== "all") {
+    const catText =
+      activeCategory === "__vocab__" ? T("cat_vocab") : categoryLabel(activeCategory);
+    chips.push({
+      label: `${catText} ×`,
+      onRemove: () => {
+        activeCategory = "all";
+        renderCategoryFilters();
+        updateView();
+      }
+    });
+  }
+  if (activeColor !== "all") {
+    chips.push({
+      label: `${T("c_" + activeColor)} ×`,
+      onRemove: () => {
+        activeColor = "all";
+        colorButtons.forEach((b) => b.classList.toggle("active", b.dataset.color === "all"));
+        updateView();
+      }
+    });
+  }
+  if (activeSource !== "all") {
+    chips.push({
+      label: `📄 ${activeSource} ×`,
+      onRemove: () => {
+        activeSource = "all";
+        renderSourceFilters(allNotesCache);
+        updateView();
+      }
+    });
+  }
+
+  activeFiltersBar.hidden = chips.length === 0;
+  if (!chips.length) return;
+
+  for (const ch of chips) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "active-filter-pill";
+    btn.textContent = ch.label;
+    btn.addEventListener("click", ch.onRemove);
+    activeFiltersBar.append(btn);
+  }
+
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.className = "active-filter-clear";
+  clearBtn.textContent = T("filters_clear_all");
+  clearBtn.addEventListener("click", clearAllFilters);
+  activeFiltersBar.append(clearBtn);
 }
 
 function ensureUiBits() {
@@ -1152,13 +1683,16 @@ function showToast(message, actionLabel, onAction, ms = 8000) {
   toastTimer = setTimeout(() => (t.hidden = true), ms);
 }
 
-function renderReviewProgress(isReview, done, total) {
+function renderReviewProgress(isReview, done, total, unknownCount = null) {
   ensureUiBits();
   const box = document.querySelector("#review-progress");
   box.hidden = !isReview;
   box.querySelector(".rp-reset").textContent = T("rp_reset");
   if (!isReview) return;
-  const unknown = [...list.children].filter((c) => c.dataset.reviewLast === "unknown").length;
+  const unknown =
+    typeof unknownCount === "number"
+      ? unknownCount
+      : [...list.children].filter((c) => c.dataset.reviewLast === "unknown").length;
   box.querySelector(".rp-text").textContent =
     total && done >= total
       ? T("rp_done", { total })
@@ -1200,7 +1734,7 @@ function clearAllFilters() {
   activeColor = "all";
   activeSource = "all";
   reviewOnlyUnknown = false;
-  categoryButtons.forEach((b) => b.classList.toggle("active", b.dataset.category === "all"));
+  renderCategoryFilters();
   colorButtons.forEach((b) => b.classList.toggle("active", b.dataset.color === "all"));
   renderSourceFilters(allNotesCache);
   updateView();
@@ -1289,16 +1823,17 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
     card.dataset.category = category;
     card.dataset.profileId = profileId;
     card.dataset.sourceLabel = sourceLabel;
-    card.dataset.search = [
-      note.phrase,
-      note.meaning,
-      note.example,
-      category,
-      sourceLabel,
-      linksSearchText
-    ]
-      .join(" ")
-      .toLocaleLowerCase("tr");
+    card.dataset.search = normalizeSearchText(
+      [
+        note.title,
+        note.phrase,
+        note.meaning,
+        note.example,
+        category,
+        sourceLabel,
+        linksSearchText
+      ].join(" ")
+    );
 
     categoryBadge.textContent = categoryLabel(category);
     colorPill.textContent = T("c_" + color);
@@ -1367,6 +1902,18 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
     }
     renderReadonlyLinksChips(cardLinksReview, validLinks);
 
+    populateCategorySelectEl(editForm.elements.category);
+    if (
+      category &&
+      editForm.elements.category &&
+      !categoriesList.some((c) => c.id === category) &&
+      typeof document.createElement === "function"
+    ) {
+      const legacyOpt = document.createElement("option");
+      legacyOpt.value = category;
+      legacyOpt.textContent = categoryLabel(category);
+      editForm.elements.category.append(legacyOpt);
+    }
     editForm.elements.category.value = category;
     editForm.elements.color.value = color;
     editForm.elements.meaning.value = note.meaning || "";
@@ -1457,13 +2004,6 @@ function addCard(key, note) {  const card = template.content.firstElementChild.c
       await storage.set({ [key]: updated });
       note = updated;
       populateCard();
-
-  if (speakBtn) {
-    speakBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      speakDashboardPhrase(note.phrase, note.sourceLang || "en");
-    });
-  }
       editForm.hidden = true;
       await refreshAllStatsAndFilters();
       status.textContent = T("updated_ok");
@@ -1579,19 +2119,6 @@ window.addEventListener("phrase-notes:switch-view", (event) => {
   const targetView = event.detail?.view || "dashboard";
   const targetKey = event.detail?.key || null;
   setActiveView(targetView, targetKey);
-});
-
-// Category Filter Chips
-categoryButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    activeCategory = btn.dataset.category;
-    categoryButtons.forEach((b) => b.classList.toggle("active", b === btn));
-    if (activeView === "reader") {
-      setActiveView("dashboard");
-    } else {
-      updateView();
-    }
-  });
 });
 
 // Color Filter Buttons
@@ -1859,6 +2386,12 @@ importNotesFile.addEventListener("change", async (event) => {
           .map((a) => a.trim().slice(0, 80))
           .slice(0, 5);
         if (cleanAlts.length) toSave[key].alternatives = cleanAlts;
+      }
+      if (typeof item.pos === "string" && item.pos.trim()) {
+        toSave[key].pos = item.pos.trim().slice(0, 24);
+      }
+      if (typeof item.title === "string" && item.title.trim()) {
+        toSave[key].title = item.title.trim().slice(0, 80);
       }
       importedCount++;
     }
@@ -3716,6 +4249,13 @@ api.storage.onChanged.addListener((changes, area) => {
     searchEnginesList = sanitizeSearchEnginesList(changes.pnSearchEngines.newValue);
     renderSearchEnginesSettings();
   }
+  if (changes.pnCategories) {
+    categoriesList = sanitizeCategoriesList(changes.pnCategories.newValue);
+    renderCategoryFilters();
+    syncCategorySelects();
+    renderCategoryManager();
+    updateView();
+  }
 
   const hasNoteChange = Object.keys(changes).some(
     (k) => k.startsWith("note:") || k === "activeProfileId" || k === "profiles"
@@ -3740,6 +4280,12 @@ importNotesFile.parentElement.addEventListener("keydown", (e) => {
 });
 if (sortSelect) sortSelect.addEventListener("change", () => loadNotes().catch(() => {}));
 document.addEventListener("keydown", (e) => {
+  if (
+    e.target?.id === "phrase-notes-root" ||
+    (typeof e.composedPath === "function" && e.composedPath().some((n) => n?.id === "phrase-notes-root"))
+  ) {
+    return;
+  }
   const tag = (e.target.tagName || "").toLowerCase();
   if (e.key === "/" && !["input", "textarea", "select"].includes(tag)) {
     e.preventDefault();
@@ -3792,6 +4338,9 @@ async function onLanguageChange() {
   activeSource = "all";
   renderProfileSelect();
   renderSearchEnginesSettings();
+  renderCategoryFilters();
+  syncCategorySelects();
+  renderCategoryManager();
   await loadNotes();
   const saved = await storage.get("studyDoc");
   if (!saved.studyDoc) {

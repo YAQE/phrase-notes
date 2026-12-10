@@ -1,142 +1,193 @@
-# Phrase Notes
+<div align="center">
 
-> **Web sayfalarÄ±ndan ve PDF'lerden alÄ±ntÄ±, not ve fikirleri tek tÄ±kla kaydedin; hatÄ±rlama modunda dÃ¼zenli olarak gÃ¶zden geÃ§irin.**
+# 📝 Phrase Notes
 
-Phrase Notes, tarayÄ±cÄ±nÄ±zda gezinirken veya PDF okurken dikkatinizi Ã§eken ifadeleri, alÄ±ntÄ±larÄ±, kavramlarÄ± ve yapÄ±lacaklarÄ± kaydetmenizi saÄŸlayan, tamamen yerel (gizlilik Ã¶ncelikli) bir Chrome MV3 eklentisidir.
+**Web sayfalarından ve PDF'lerden alıntı, not ve kelime kartlarını tek tıkla kaydedin; yapışkan notlar (sticker) ile sayfa üzerinde çalışmaya devam edin ve hatırlama modunda pekiştirin.**
 
----
+[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](manifest.json)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-22c55e)](#mimari-ve-gizlilik)
+[![Tests](https://img.shields.io/badge/Tests-88%20Passing-16a34a)](#testler)
+[![License: MIT](https://img.shields.io/badge/License-MIT-eab308.svg)](LICENSE)
 
-## ğŸ¯ Kimler Ä°Ã§in?
+[Özellikler](#-öne-çıkan-özellikler) · [Ekran Görüntüleri & Demolar](#-canlı-akış-ve-ekran-görüntüleri) · [Klavye Kısayolları](#-klavye-kısayolları) · [Kurulum](#-kurulum-geliştirici-modu) · [Yayınlama Rehberi](docs/PUBLISHING_GUIDE.md)
 
-Phrase Notes tek bir kitleyle sÄ±nÄ±rlÄ± deÄŸildir; her okur iÃ§in pratik bir Ã§alÄ±ÅŸma arkadaÅŸÄ±dÄ±r:
-
-- ğŸ“ **Ã–ÄŸrenciler:** Ders Ã§alÄ±ÅŸÄ±rken, akademik makale ve PDF okurken Ã¶nemli tanÄ±mlarÄ±, formÃ¼lleri ve alÄ±ntÄ±larÄ± kaynak baÄŸlantÄ±sÄ±yla birlikte saklayÄ±n.
-- ğŸ’¼ **Ã‡alÄ±ÅŸanlar ve Profesyoneller:** SektÃ¶rel makaleleri, dokÃ¼mantasyonlarÄ± incelerken fikirleri, yapÄ±lacak iÅŸleri ve referans linkleri anÄ±nda not edin.
-- ğŸ“– **Yazarlar ve AraÅŸtÄ±rmacÄ±lar:** Web Ã¼zerindeki kaynaklardan dikkat Ã§eken cÃ¼mleleri, istatistikleri ve kitap alÄ±ntÄ±larÄ±nÄ± derleyin; Markdown olarak dÄ±ÅŸa aktarÄ±n.
-- ğŸŒ **Dil Ã–ÄŸrenenler:** YabancÄ± dilde okuma yaparken bilinmeyen kelimeleri veya deyimleri kendi cÃ¼mlelerinizle kaydedin, hatÄ±rlama modunda bilip bilmediÄŸinizi test edin.
-- ğŸŒ **Genel Web Okuyucusu:** OkuduÄŸunuz hiÃ§bir deÄŸerli fikri kaybetmeyin, sayfa iÃ§inde dilediÄŸiniz gibi renklendirip kategorize edin.
+</div>
 
 ---
 
-## âš¡ 3 AdÄ±mda KullanÄ±m
+<p align="center">
+  <img src="docs/assets/hero-dashboard.png" alt="Phrase Notes Çalışma Panosu" width="100%">
+</p>
 
-1. **Metni SeÃ§in:** Web sayfasÄ±nda veya PDF'te herhangi bir metni seÃ§in.
-2. **HÄ±zlÄ± Not AlÄ±n:** YanÄ±nda beliren Phrase Notes ikonuna tÄ±klayÄ±n (veya saÄŸ tÄ±k menÃ¼sÃ¼nden seÃ§in). Dilerseniz kendi aÃ§Ä±klamanÄ±zÄ±, Ã¶rnek cÃ¼mlenizi veya etiketini ekleyip **Ctrl+Enter** ile kaydedin.
-3. **GÃ¶zden GeÃ§irin ve Ã‡alÄ±ÅŸÄ±n:** Eklenti ikonundan veya `Alt+Shift+P` kÄ±sayoluyla panoyu aÃ§Ä±n. **HatÄ±rlama Modu** ile notlarÄ±nÄ±zÄ± gÃ¶zden geÃ§irin, *Bildim / Bilemedim* butonlarÄ±yla ilerlemenizi takip edin.
+## 🎯 Neden Phrase Notes?
 
----
+Phrase Notes; **öğrenciler, araştırmacılar, yazılımcılar ve dil öğrenenler** için tasarlanmış, derleme veya harici paket gerektirmeyen saf JavaScript tabanlı, **%100 yerel veri depolamalı** (gizlilik öncelikli) bir Chrome MV3 eklentisidir.
 
-## âœ¨ Ã–ne Ã‡Ä±kan Ã–zellikler
-
-### ğŸš€ Sayfadan AyrÄ±lmadan HÄ±zlÄ± KayÄ±t
-- **SeÃ§im Pop-up'Ä± (Shadow DOM):** Sayfa stillerinden izole pop-up ile anÄ±nda not alÄ±n.
-- **Paragraf YanÄ± Not Butonu & Vurgu Kutusu:** `p`, `li`, `blockquote` ve `dd` bloklarÄ±nÄ±n (en az 40 karakter) Ã¼zerine gelindiÄŸinde veya odaklanÄ±ldÄ±ÄŸÄ±nda saÄŸ kenarda yuvarlak not butonu ve paragrafÄ± saran yumuÅŸak mavi vurgu kutusu gÃ¶rÃ¼nÃ¼r. Metin seÃ§meden tÄ±klayarak (veya `Alt+Shift+N` ile) bÃ¼tÃ¼n paragraf iÃ§in not alabilirsiniz; notu olan paragraflarda buton dolu/iÅŸaretli gÃ¶rÃ¼nÃ¼r. *Ayarlar & AraÃ§lar* panelinden aÃ§Ä±lÄ±p kapatÄ±labilir (varsayÄ±lan aÃ§Ä±k).
-- **Yinelenen KayÄ±t KorumasÄ±:** Ã–nceden kaydettiÄŸiniz bir metni seÃ§tiÄŸinizde mevcut not otomatik gelir ve *"Bu metin zaten kayÄ±tlÄ± â€” dÃ¼zenliyorsun"* uyarÄ±sÄ± verilir.
-- **Tek TÄ±kla Vurgulama:** AÃ§Ä±klama girmeden de sadece renk seÃ§erek hÄ±zlÄ±ca kaydedebilirsiniz.
-- **Geri Al (Undo):** Sayfada bir notu sildiÄŸinizde not ve renk anÄ±nda silinir; yanlÄ±ÅŸlÄ±kla silmelere karÅŸÄ± pop-up iÃ§inde **Geri al** baÄŸlantÄ±sÄ± sunulur.
-
-### ğŸ“‹ Zengin Ã‡alÄ±ÅŸma Panosu (`notes.html`)
-- **Filtreleme & Arama:** Renk, profil, kaynak site ve kategoriye gÃ¶re sÃ¼zÃ¼n.
-- **HÄ±zlÄ± Arama KÄ±sayolu:** `/` tuÅŸuna basarak doÄŸrudan arama kutusuna odaklanÄ±n; `Esc` ile aramayÄ± temizleyin.
-- **HatÄ±rlama / Tekrar Modu:** Not kartlarÄ±nÄ±n anlamlarÄ±nÄ± gizleyerek kendinizi sÄ±nayÄ±n. *Bildim* veya *Bilemedim* ile iÅŸaretleyin; ilerleme sayacÄ± (x/y) ve *"YalnÄ±zca bilemediklerim"* filtresiyle eksiklerinize odaklanÄ±n.
-- **KorumalÄ± Silme:** Panodan not sildiÄŸinizde 8 saniye boyunca ekranÄ±n altÄ±nda **Geri al** bildirimi gÃ¶rÃ¼ntÃ¼lenir; veriniz kaybolmaz.
-- **Ä°Ã§e / DÄ±ÅŸa Aktarma (AkÄ±llÄ± BirleÅŸtirme):** NotlarÄ±nÄ±zÄ± JSON formatÄ±nda yedekleyin veya baÅŸka bir cihazdan iÃ§e aktarÄ±n. Ä°Ã§e aktarma sÄ±rasÄ±nda mevcut notlar ezilmez; en gÃ¼ncel zaman damgasÄ±na sahip not korunur ve tekrar istatistikleri muhafaza edilir.
-- **Markdown Ã–zeti:** Tek tÄ±kla tÃ¼m seÃ§ili notlarÄ±nÄ±zÄ± Markdown formatÄ±nda panoya kopyalayÄ±n.
-
-### ğŸ“„ Dahili PDF Okuyucu
-- `lib/` altÄ±nda baÄŸÄ±msÄ±z `pdf.js` motoru ile yerel ve web Ã¼zerindeki PDF'leri doÄŸrudan Phrase Notes iÃ§inde aÃ§Ä±p metin seÃ§erek not alabilirsiniz.
-
-### ğŸ”’ Gizlilik & GÃ¼venlik
-- **%100 Yerel Depolama:** TÃ¼m verileriniz tarayÄ±cÄ±nÄ±zÄ±n `chrome.storage.local` deposunda tutulur.
-- **SÄ±fÄ±r Ä°zleme, SÄ±fÄ±r Uzak Kod:** Harici sunuculara hiÃ§bir veri iletilmez; harici CDN veya dinamik kod (`eval`) bulunmaz.
+Okuduğunuz teknik dokümanlarda, makalelerde veya PDF dosyalarında:
+- Önemli satırları **4 farklı renkte** tek tıkla vurgulayabilir,
+- Bilmediğiniz kelimelerin **çevirisini, türünü, alternatif anlamlarını, telaffuzunu ve örnek cümlesini** seçer seçmez görebilir,
+- Aldığınız notları **ekranın üzerine yapışkan not (sticker)** olarak iğneleyip istediğiniz gibi taşıyıp boyutlandırabilir,
+- İşiniz bitince tek tuşla (`Alt+S`) tüm sticker'ları sağ alt köşede alt alta toplayıp gerektiğinde tam bıraktığınız yerden geri açabilirsiniz.
 
 ---
 
-## ğŸ¨ ArayÃ¼z SadeleÅŸtirme
+## 🎬 Canlı Akış ve Ekran Görüntüleri
 
-Gereksiz kalabalÄ±ÄŸÄ± Ã¶nlemek ve odaÄŸÄ± korumak amacÄ±yla arayÃ¼z sadeleÅŸtirilmiÅŸtir:
+### 1. Yapışkan Notlar (Sticker) & Köşe Rafı (`Alt+S`)
+Vurguladığınız bir notun üzerine gelip **`📌`** ile sayfa üzerine yapışkan not olarak sabitleyin. Özel başlık yazın *(yazmazsanız otomatik olarak ilgili cümlenin başını gösterir)*, istediğiniz yere sürükleyin, köşesinden büyütüp küçültün; **`Alt+S`** ile sağ alt köşede alt alta toplayıp tekrar aynı yerlerinde açın.
 
-- **HÄ±zlÄ± KayÄ±t Pop-up'Ä± (`content.js`):**
-  - Pop-up baÅŸlÄ±ÄŸÄ±ndaki kitapÃ§Ä±k butonu (ğŸ“š) kaldÄ±rÄ±ldÄ±; pop-up yalnÄ±zca hÄ±zlÄ± not alma amacÄ±yla temiz tutuldu. Not Ã§ekmecesine sayfa kenarÄ±ndaki "Sayfa NotlarÄ±" rozeti veya `Alt+N` kÄ±sayoluyla eriÅŸilebilir.
-  - YalnÄ±zca temel kontroller bÄ±rakÄ±ldÄ±: Renk paleti, kategori seÃ§imi, not alanÄ±, baÄŸlantÄ± ekleme, arama kÄ±sayolu, sil (yalnÄ±zca mevcut notlarda) ve kaydet.
-- **Ã‡alÄ±ÅŸma Panosu (`notes.html` / `notes.js`):**
-  - **Ayarlar & AraÃ§lar BÃ¶lÃ¼mÃ¼:** Tema seÃ§ici (AÃ§Ä±k / Koyu / Sistem) ve DÄ±ÅŸa / Ä°Ã§e Aktar butonlarÄ± kenar Ã§ubuÄŸundaki *"Ayarlar & AraÃ§lar"* akordeon paneli altÄ±na toplandÄ±.
-  - **HatÄ±rlama Modunda SadeleÅŸme:** HatÄ±rlama moduna geÃ§ildiÄŸinde istatistik kartlarÄ±, "Yeni Not" formu, dÃ¼zen/sÄ±ralama butonlarÄ± ve kart dÃ¼zenleme aksiyonlarÄ± otomatik gizlenir; kullanÄ±cÄ± yalnÄ±zca Ã¶ÄŸrenme sÃ¼recine odaklanÄ±r.
+<p align="center">
+  <img src="docs/assets/sticky-notes-demo.gif" alt="Yapışkan Notlar ve Alt+S Köşe Rafı Demosu" width="88%">
+</p>
 
 ---
 
-## âŒ¨ï¸ Klavye KÄ±sayollarÄ±
+### 2. Anında Kelime Çevirisi, Alternatif Anlamlar & Örnek Cümle
+Kısa bir kelime veya ifade seçtiğinizde açılan araç çubuğu **otomatik olarak kelime moduna** geçer: çeviriyi, kelime türünü (`isim`, `sf.`, `fiil`), alternatif anlamları, **`🔊` telaffuz** butonunu ve **sözlük örnek cümlesini** *(yoksa sayfadaki gerçek bağlam cümlesini)* anında gösterir.
 
-| KÄ±sayol | Ä°ÅŸlev |
-|---|---|
-| `Alt+Shift+P` | Mini Ã§ekmeceyi / panoyu aÃ§ / kapat (`chrome://extensions/shortcuts` ile deÄŸiÅŸtirilebilir) |
-| `Ctrl+Enter` | Pop-up'ta notu kaydet |
-| `Esc` | AÃ§Ä±k pop-up'Ä± kapat veya arama kutusunu temizle |
-| `/` | Ã‡alÄ±ÅŸma panosunda doÄŸrudan arama Ã§ubuÄŸuna odaklan |
-| `Alt+N` | Web sayfasÄ±nda sayfa notlarÄ± Ã§ekmecesini aÃ§ |
-| `Alt+Shift+N` | OdaklanÄ±lan/aktif paragraf iÃ§in paragraf notu pop-up'Ä±nÄ± aÃ§ |
+<p align="center">
+  <img src="docs/assets/selection-vocab-pill.png" alt="Seçim Baloncuğu ve Anlık Kelime Çevirisi" width="88%">
+</p>
 
----
+### 3. Akıllı Not Pop-up'ı & Hızlı Kısayollar
+`✏️ Not` ile açılan pop-up; tıklanabilir alternatif anlam çipleri, düzenlenebilir örnek cümle kutusu, bağlama duyarlı araştırma siteleri ve tek elle kontrol edilebilen kısayollar (`Alt+Enter`, `Alt+1..4`, `Alt+P`, `Delete`) sunar.
 
-## ğŸ“¦ Kurulum (GeliÅŸtirici Modu)
-
-1. Proje dosyalarÄ±nÄ± bir klasÃ¶re indirin (kÃ¶kte doÄŸrudan `manifest.json` bulunmalÄ±dÄ±r).
-2. Chrome'da `chrome://extensions` sayfasÄ±na gidin.
-3. SaÄŸ Ã¼stteki **GeliÅŸtirici modu** (Developer mode) anahtarÄ±nÄ± aÃ§Ä±n.
-4. **PaketlenmemiÅŸ Ã¶ÄŸe yÃ¼kle** (Load unpacked) dÃ¼ÄŸmesine tÄ±klayÄ±p bu klasÃ¶rÃ¼ seÃ§in.
-5. Ä°steÄŸe baÄŸlÄ±: Eklenti simgesini tarayÄ±cÄ± araÃ§ Ã§ubuÄŸuna sabitleyin.
+<p align="center">
+  <img src="docs/assets/popup-workflow.gif" alt="Not Pop-up Akışı Demosu" width="88%">
+</p>
 
 ---
 
-## ğŸ§ª Testler
+### 4. Dahili PDF & Metin Çalışma Tahtası
+Tarayıcı içinde yerleşik `pdf.js` motoruyla çalışan **PDF & Metin Tahtası**; PDF'lerdeki başlık hiyerarşisini (`H1`–`H3`), maddeli listeleri, şekil/grafik kırpımlarını ve İçindekiler (`Outline`) panelini okuma kağıdına dönüştürür. Bölünmüş (`Split`), Odak (`Focus`) ve Çalışma Notları (`Notes`) modları arasında anında geçiş yapabilirsiniz.
 
-Eklenti baÄŸÄ±mlÄ±lÄ±ksÄ±z yerel Node.js test paketine (`node:test` ve `node:assert`) sahiptir.
+<p align="center">
+  <img src="docs/assets/pdf-reader-split.png" alt="PDF ve Metin Çalışma Tahtası" width="100%">
+</p>
 
-```bash
-# TÃ¼m testleri Ã§alÄ±ÅŸtÄ±rma (Node 24+ uyumlu)
-node --test
+---
 
-# veya desen belirterek
-node --test tests/*.test.js
+## ✨ Öne Çıkan Özellikler
+
+### 🚀 Sayfa Üzerinde Akıllı Not & Çeviri (`content.js`)
+- **Bağlama Duyarlı Sade Araç Çubuğu:** Kısa kelime seçtiğinizde sözlük araçları (`📚 Tureng`, `💬 Context`), uzun metin seçtiğinizde araştırma siteleri (`🎓 Scholar`, `📖 Wiki`, `🌐 Web`) öne çıkar; diğerleri tek tıkla açılan `⋯` altında kalır.
+- **Tam Paragraf Çevirisi & Araştırma:** Uzun bir paragraf seçildiğinde metin ilk cümleye kesilmez; pop-up içindeki `✦ Otomatik çevir` butonu ve araştırma motorları seçtiğiniz **tam metni** kullanır (`> 120` karakterlik paragraflarda `💬 Context` otomatik olarak Google Translate tam metin çevirisine yönlendirir).
+- **Çift Yönlü Çeviri & Minimal Kelime Hover'ı:** Hem **İngilizce → Türkçe** hem **Türkçe → İngilizce** (aksansız Türkçe dahil) çalışır; kelime kartlarının üzerine gelindiğinde sadece çeviriyi gösteren sade baloncuk çıkar.
+- **Sıkı Sayfa İzolasyonu & Terim Hatırlatma:** Bir sitede (ör. Wikipedia) alınan normal ders notları veya boş vurgular başka bir siteye (ör. `espressif.com`) asla sızmaz. Yalnızca anlamlı kelime/kavram kartları sayfalar arası kesikli alt çizgiyle hatırlatma modunda gösterilir *(Ayarlar'dan kapatılabilir)*.
+- **Paragraf Yanı Not Butonu (`Alt+Shift+N`):** Metin seçmeden herhangi bir paragrafın sağ kenarında beliren düğmeyle bütün paragrafa not ekleyin.
+
+### 📌 Yapışkan Notlar / Sticker Sistemi
+- **Taşınabilir & Boyutlandırılabilir:** Üst çubuğundan sürükleyin, sağ alt köşesinden istediğiniz en/boy oranına getirin, köşeye çift tıklayarak otomatik yazı uzunluğuna sıfırlayın.
+- **Kaydırma Çubuksuz Otomatik Yükseklik:** Sticker metin kutusu yazının uzunluğuna göre otomatik açılır.
+- **Özel Başlık + Otomatik Fallback:** Başlık yazmazsanız vurgulanan cümlenin başını gösterir; daralttığınızda (`−`) bile hangi nota ait olduğunu hemen görürsünüz.
+- **Köşe Rafı (`Alt+S`):** Tüm sticker'ları sağ alt köşede alt alta toplayıp tekrar aynı yerlerinde açın.
+
+### 📋 Çalışma Panosu & Tekrar Modu (`notes.html`)
+- **5 Hazır Tema:** `☀️ Açık`, `🌙 Gece`, `📜 Sepya`, `🌊 Nord`, `🌿 Adaçayı` — tüm sekmelerde canlı senkronize.
+- **Çift Dil Desteği (EN / TR):** Arayüz dili tek tıkla canlı değişir; çeviri hedef dili (`TR`, `EN`, `DE`, `FR`, `ES`) özelleştirilebilir.
+- **Çalışma Profilleri & Akıllı JSON Birleştirme:** Farklı ders veya projeler için profiller oluşturun; JSON dışa/içe aktarmada yerel daha yeni kayıtlar ezilmez, tekrar istatistikleri korunur. Tek tıkla **Markdown** özeti kopyalayın.
+- **Tekrar (Recall) Modu:** Anlamları gizleyip *Bildim / Bilemedim* ile kendinizi test edin; ilerleme sayacı (`x/y`) ve *"Yalnızca bilemediklerim"* filtresiyle eksiklerinize odaklanın.
+- **Özelleştirilebilir Araştırma Motorları:** Ayarlar altından `{q}` şablonuyla kendi araştırma veya yapay zeka sitelerinizi ekleyip sıralayabilirsiniz.
+
+---
+
+## ⌨️ Klavye Kısayolları
+
+Tüm kısayolların tam ve detaylı listesi için **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)** dosyasına göz atabilirsiniz.
+
+| Kısayol | Kapsam | İşlev |
+|---|---|---|
+| `Alt + Shift + P` | Genel | Mini not çekmecesini aç / kapat (`chrome://extensions/shortcuts`) |
+| `Alt + N` | Sayfa | Sayfa içi not çekmecesini (Bu Sayfa / Tüm Notlar) aç / kapat |
+| `Alt + Shift + N` | Sayfa | İmlecin/odağın bulunduğu paragraf için not pop-up'ı aç |
+| `Alt + T` | Sayfa / Pop-up | Seçili kelimeyi anında çevir ve kelime kartı olarak kaydet |
+| `Alt + S` | Sayfa (Sticker) | Tüm sticker'ları sağ alt köşede alt alta topla / eski yerlerinde aç |
+| `Alt + Enter` / `Ctrl + Enter` | Pop-up / Sticker | Notu kaydet |
+| `Delete` *(kart odaklı)* / `Alt + Delete` | Pop-up | Kayıtlı notu ve vurguyu sil |
+| `Alt + P` *(veya kartta `P`)* | Pop-up | Notu sticker (yapışkan not) olarak sabitle / kaldır |
+| `Alt + 1..4` | Pop-up | Vurgu rengini hızlı seç (`1` Mavi, `2` Sarı, `3` Yeşil, `4` Pembe) |
+| `Alt + E` / `Alt + L` | Pop-up | Örnek cümle veya kaynak link alanını aç / kapat |
+| `/` | Pano | Çalışma panosunda arama kutusuna odaklan |
+| `Esc` | Genel | Açık pop-up'ı / kartı / modalı kapat |
+
+---
+
+## 📦 Kurulum (Geliştirici Modu)
+
+1. Bu depoyu indirin veya klonlayın:
+   ```bash
+   git clone https://github.com/<kullanici-adin>/phrase-notes.git
+   ```
+2. Chrome'da `chrome://extensions` adresine gidin.
+3. Sağ üstteki **Geliştirici modu** (*Developer mode*) anahtarını açın.
+4. **Paketlenmemiş öğe yükle** (*Load unpacked*) düğmesine tıklayıp proje kök klasörünü (içinde doğrudan `manifest.json` bulunan klasör) seçin.
+5. İsteğe bağlı: Eklenti simgesini tarayıcı araç çubuğuna sabitleyin.
+
+---
+
+## 📁 Proje Yapısı
+
+```text
+├── manifest.json            # Chrome MV3 yapılandırması, izinler ve kısayollar
+├── background.js            # Service worker: bağlam menüleri, çeviri motoru & önbellek
+├── content.js               # Shadow DOM pop-up, vurgu motoru, hover kartı & sticker sistemi
+├── i18n.js                  # EN / TR çoklu dil sözlüğü ve canlı dil senkronizasyonu
+├── notes.html / .css / .js  # Çalışma panosu, Tekrar modu & PDF/Metin Tahtası
+├── notes-i18n.js            # Pano için HTML i18n bağlayıcı
+├── lib/                     # Yerel paketli pdf.js (harici CDN yok)
+├── icons/                   # 16, 32, 48, 128 PNG ikonlar ve üreteci
+├── docs/
+│   ├── assets/              # README ekran görüntüleri ve animasyonlu GIF'ler
+│   ├── SHORTCUTS.md         # Kapsamlı klavye kısayolları rehberi
+│   └── PUBLISHING_GUIDE.md  # GitHub & Chrome Web Mağazası yayınlama kılavuzu
+└── tests/                   # Bağımlılıksız Node.js (node:test) birim testleri
 ```
 
-SÃ¶zdizimi kontrolleri:
+---
+
+## 🧪 Testler
+
+Proje harici bağımlılık olmadan Node.js yerleşik `node:test` ve `node:assert` modülleriyle test edilir:
+
 ```bash
+# Tüm birim testlerini çalıştır (Node 24+ uyumlu)
+node --test tests/*.test.js
+
+# Sözdizimi kontrolleri
 node --check background.js
 node --check content.js
 node --check notes.js
-```
-
-Ä°konlarÄ± pÃ¼rÃ¼zsÃ¼z PNG olarak yeniden Ã¼retmek iÃ§in:
-```bash
-node icons/generate-icons.js
+node --check i18n.js
 ```
 
 ---
 
-## â“ SÄ±k Sorulan Sorular (SSS)
+## 🔒 Mimari ve Gizlilik
 
-**S: Verilerim sunucuya yÃ¼kleniyor mu?**  
-C: HayÄ±r. Phrase Notes sunucusuzdur. TÃ¼m kayÄ±tlar cihazÄ±nÄ±zda `chrome.storage.local` Ã¼zerinde saklanÄ±r.
-
-**S: FarklÄ± bilgisayarlar arasÄ±nda eÅŸitleme var mÄ±?**  
-C: Otomatik bulut eÅŸitlemesi yoktur; verilerinizi korumak iÃ§in Ayarlar bÃ¶lÃ¼mÃ¼nden JSON olarak dÄ±ÅŸa aktarabilir ve diÄŸer tarayÄ±cÄ±nÄ±zda iÃ§e aktararak akÄ±llÄ± birleÅŸtirme ile birleÅŸtirebilirsiniz.
-
-**S: KÄ±sayol tuÅŸunu deÄŸiÅŸtirebilir miyim?**  
-C: Evet, `chrome://extensions/shortcuts` adresinden dilediÄŸiniz tuÅŸ kombinasyonunu atayabilirsiniz.
-
-**S: Hangi diller destekleniyor?**  
-C: Ä°ngilizce (varsayÄ±lan) ve TÃ¼rkÃ§e Ã§oklu dil desteÄŸi mevcuttur; *Ayarlar & AraÃ§lar* bÃ¶lÃ¼mÃ¼nden dil deÄŸiÅŸtirilebilir.
+- **%100 Yerel Depolama:** Tüm notlarınız, sticker konumlarınız, çalışma profilleriniz ve PDF önbelleğiniz cihazınızda (`chrome.storage.local` ve `IndexedDB`) saklanır.
+- **Sıfır Takip / Sıfır Analitik:** Eklenti hiçbir kullanıcı verisini, tarama geçmişini veya kimlik bilgisini toplamaz, sunucuya göndermez.
+- **İsteğe Bağlı Çeviri İstekleri:** Yalnızca kelime/ifade çevirisi talep ettiğinizde veya *otomatik çeviri önizlemesi* açıkken seçilen ifade çeviri API'sine (`translate.googleapis.com` / yedek `mymemory.translated.net`) gönderilir; Ayarlar'dan tamamen kapatılabilir.
+- **CSP Uyumlu & Uzak Kodsuz:** `eval`, `new Function` veya harici CDN betiği içermez; `pdf.js` yerel `lib/` klasöründen çalışır.
 
 ---
 
-## ğŸ“„ Lisans
+## ❓ Sık Sorulan Sorular (SSS)
 
-## Gelişmiş PDF Çalışma Tahtası & Pop-up UX
+- **Farklı cihazlarda notlarımı nasıl taşırım?**  
+  Çalışma panosundaki *Ayarlar & Araçlar → Dışa Aktar* ile `.json` yedeği alıp diğer cihazda *İçe Aktar* yapabilirsiniz. Akıllı birleştirme sayesinde mevcut güncel notlarınız ezilmez.
+- **Başka sitedeki eski notlarım görünür mü?**  
+  Normal notlar ve vurgular yalnızca alındıkları sayfada görünür. Sadece anlam/örnek içeren kelime ve kavram kartları (*Kelime / İfade*) hatırlatma amacıyla diğer sayfalarda ince kesikli alt çizgiyle vurgulanır; dilerseniz Ayarlar'dan kapatabilirsiniz.
+- **İngilizce / Türkçe dışında çeviri hedef dili seçebilir miyim?**  
+  Evet, *Ayarlar & Araçlar → Çeviri Hedef Dili* menüsünden `TR`, `EN`, `DE`, `FR`, `ES` dillerinden birini seçebilirsiniz.
 
-- **Akıllı PDF Yapı & Görsel Ayrıştırma:** PDF belgelerindeki başlık hiyerarşisini (`H1`/`H2`/`H3`), madde işaretli ve numaralı listeleri (`ul`/`ol`, asılı girintili devam satırları dahil) ve sayfa görsellerini gerçek dikey konumlarına (`topY`) göre okuma kağıdına yerleştirir.
-- **Çalışma Ortamı Özelleştirme:** Araç çubuğundan **Bölünmüş (`split`)**, **Odak Okuma (`focus`)** ve **Çalışma Notları (`notes`)** modları arasında geçiş yapılabilir; **🖼️ Görseller: Açık / 📝 Sadece Yazılar** anahtarıyla görseller açılıp kapatılabilir.
-- **İçindekiler (Outline) & Sayfa Eşleşmesi:** Katlanabilir İçindekiler paneli (`#paper-toc`) başlık, sayfa ve görsellere hızlı atlama sağlar; alınan notlara `data-pdf-page` üzerinden otomatik sayfa numarası atanır.
-- **Gelişmiş Not Pop-up'ı & Hızlı Araştırma Siteleri:** Uzun alıntılarda *Devamını gör / Daralt*, tek tıkla kopyalama, 5. kategori (**💭 Fikir**), sürüklenebilir başlık ve *Ayarlar & Araçlar* altından özelleştirilebilen (`pnSearchEngines`) hızlı araştırma motorları (Scholar, Wikipedia, Web, Çeviri — uzun paragraflarda akıllı sorgu kırpma ile) sunar.
+---
+
+## 🚀 GitHub & Chrome Web Mağazası Yayınlama
+
+Projeyi GitHub'a yüklerken dikkat edilmesi gereken güvenlik/temizlik adımları ve eklentiyi **Chrome Web Store**'da yayınlamak için adım adım kılavuz **[docs/PUBLISHING_GUIDE.md](docs/PUBLISHING_GUIDE.md)** içinde hazırlanmıştır.
+
+---
+
+## 📄 Lisans
 
 Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
